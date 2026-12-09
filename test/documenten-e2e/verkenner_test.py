@@ -115,7 +115,19 @@ def main() -> None:
         expect(pg.locator(".dv-rij")).to_have_count(3)
         expect(pg.locator(".dv-kruimel")).to_contain_text("Hoofdstuk 1 Functies")
         assert pg.url.endswith(f"/parentID/101/ssID/{SS}"), pg.url
-        print("ok  map openen, pad, url")
+        # Dichtklappen in de boom, ook de map waar je nu in zit, en weer open.
+        pijl = knoop("Hoofdstuk 1 Functies").locator(".dv-pijl")
+        expect(knoop("Oplossingen")).to_be_visible()
+        pijl.click()
+        expect(pg.locator(".dv-knoop", has_text="Oplossingen")).to_have_count(0)
+        expect(pg.locator(".dv-rij")).to_have_count(3)  # de inhoud blijft staan
+        pijl.click()
+        expect(knoop("Oplossingen")).to_be_visible()
+        knoop("Documenten").locator(".dv-pijl").click()
+        expect(pg.locator(".dv-knoop")).to_have_count(1)
+        knoop("Documenten").locator(".dv-pijl").click()
+        expect(knoop("Hoofdstuk 2 Afgeleiden")).to_be_visible()
+        print("ok  map openen, pad, url, boom dicht- en openklappen")
 
         # 3. Nieuwe map in deze map.
         pg.locator(".dv-nieuwemap").click()
@@ -306,6 +318,70 @@ def main() -> None:
         expect(pg.locator(".dv-status")).to_contain_text("Herexamens")
         assert [d for d in staat().values() if d["naam"] == "Herexamens"][0]["ouder"] == 104
         print("ok  snelmenu in de boom")
+
+        # 15b. Kopiëren en plakken (Ctrl+C, Ctrl+V). Eerst in een verborgen vak:
+        # dan kan het niet, en dat zegt de verkenner.
+        knoop("Hoofdstuk 2 Afgeleiden").click()
+        rij("Notities").click()
+        pg.keyboard.press("Control+c")
+        zet("verborgenVak=1")
+        pg.keyboard.press("Control+v")
+        expect(pg.locator(".dv-status")).to_contain_text("kopieerkiezer")
+        zet("verborgenVak=0")
+        # Het klembord blijft: nog eens plakken, nu lukt het, in dezelfde map.
+        pg.keyboard.press("Control+v")
+        expect(rij("Notities")).to_have_count(2)
+        notities = [d for d in staat().values() if d["naam"] == "Notities"]
+        assert len(notities) == 2 and all(d["ouder"] == 102 for d in notities), notities
+        # Een map met inhoud kopiëren naar een andere map.
+        knoop("Documenten").click()
+        rij("Project statistiek").click()
+        pg.keyboard.press("Control+c")
+        rij("Toetsen 4B").dblclick()
+        expect(pg.locator(".dv-kruimel")).to_contain_text("Toetsen 4B")
+        pg.locator(".dv-lijst").focus()
+        pg.keyboard.press("Control+v")
+        expect(rij("Project statistiek")).to_be_visible()
+        s = staat()
+        kopie = [d for d in s.values() if d["naam"] == "Project statistiek" and d["ouder"] == 104][0]
+        data = [d for d in s.values() if d["naam"] == "Data" and d["ouder"] == kopie["id"]]
+        assert data and any(d["naam"] == "metingen" and d["ouder"] == data[0]["id"] for d in s.values())
+        assert len([d for d in s.values() if d["naam"] == "Project statistiek"]) == 2
+        print("ok  kopiëren en plakken (Ctrl+C, Ctrl+V), ook een map met inhoud")
+
+        # 15c. Ctrl+slepen kopieert: Project statistiek in Herexamens.
+        bron = rij("Project statistiek").bounding_box()
+        doel = rij("Herexamens").bounding_box()
+        pg.mouse.move(bron["x"] + 60, bron["y"] + bron["height"] / 2)
+        pg.mouse.down()
+        pg.keyboard.down("Control")
+        pg.mouse.move(doel["x"] + 80, doel["y"] + doel["height"] / 2, steps=8)
+        pg.mouse.up()
+        pg.keyboard.up("Control")
+        expect(pg.locator(".dv-status")).to_contain_text('gekopieerd naar "Herexamens"')
+        s = staat()
+        her = [d for d in s.values() if d["naam"] == "Herexamens"][0]
+        assert any(d["naam"] == "Project statistiek" and d["ouder"] == her["id"] for d in s.values())
+        assert kopie["id"] in s and s[kopie["id"]]["ouder"] == 104, "het origineel moet blijven staan"
+        print("ok  kopiëren met Ctrl+slepen")
+
+        # 15d. Infokaart bij de schakelaars.
+        knoop("Hoofdstuk 1 Functies").click()
+        knoop("Oplossingen hoofdstuk 1").click()
+        rij("Cursus").locator(".dv-zicht").hover()
+        info = pg.locator("#dv-info")
+        expect(info).to_be_visible()
+        expect(info).to_contain_text("Zichtbaar voor leerlingen")
+        expect(info).to_contain_text('de map "Oplossingen hoofdstuk 1" erboven is verborgen')
+        expect(info).to_contain_text("Klik om te verbergen")
+        pg.mouse.move(5, 400)
+        expect(info).to_be_hidden()
+        pg.locator(".dv-schakel__label").hover()
+        expect(info).to_contain_text("Verkenner staat aan")
+        expect(info).to_contain_text("Ctrl+C, Ctrl+X, Ctrl+V")
+        pg.mouse.move(5, 400)
+        expect(info).to_be_hidden()
+        print("ok  infokaart bij de schakelaars")
 
         if prent:
             zet("verborgenVak=0")

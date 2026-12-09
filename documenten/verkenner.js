@@ -183,6 +183,10 @@
   const kinderenVan = async (k) => (Array.isArray(k.children) && k.children.length ? k.children : kiezer(k));
 
   async function bestemming(doel) {
+    // Elke keer vers: een map die net gemaakt, verplaatst of hernoemd is,
+    // staat anders niet in de kiezer, en een vak kan intussen verborgen zijn.
+    // Binnen één opzoeking hergebruiken we wel wat we al lazen.
+    kiezerCache.clear();
     let vak = null;
     for (const w of ["myc", "allc"]) {
       vak = (await kiezer({ id: w, courseid: w, parentid: 0, isItem: false }))
@@ -226,6 +230,25 @@
       f.velden.set("parentID", doel);
       await post(f.actie, f.velden);
     }
+    return items.length;
+  }
+
+  // Kopiëren gaat altijd via Copymove/copy: het origineel blijft staan, en
+  // een map gaat mee met alles erin. Een vak dat niet in de kopieerkiezer
+  // staat (verborgen vak), kan geen bestemming zijn; daar is geen terugval.
+  async function kopieer(items, doel) {
+    doel = String(doel);
+    if (!items.length) return 0;
+    for (const i of items) {
+      if (i.map && L.ligtIn(staat.boom, doel, i.id)) throw new Error(`"${i.naam}" kan niet in zichzelf gekopieerd worden`);
+    }
+    const knoop = await bestemming(doel);
+    if (!knoop) throw new Error("kopiëren lukt alleen in een vak dat in de kopieerkiezer van Smartschool staat (een zichtbaar vak)");
+    const t = await post("/Documents/Copymove/copy", L.jqParam({
+      selection: [knoop], id: items.map((i) => i.id), courseid: C, ssid: SS, module: "Documents",
+    }));
+    const a = L.kopieerAntwoord(t);
+    if (!a.gelukt) throw new Error(a.reden);
     return items.length;
   }
 
@@ -419,8 +442,9 @@
     gekozen: new Set(),
     anker: null,
     open: new Set(["0"]),
+    padOpen: null, // voor welke map de weg in de boom al opengeklapt is
     zicht: new Map(), // docID van een map -> zichtbaar, zodra we zijn ouder lazen
-    knip: null,
+    klembord: null, // { soort: "knip" | "kopie", ids, items }
     bezig: 0,
   };
 
@@ -458,7 +482,12 @@
   function tekenBoom() {
     boomEl.replaceChildren();
     if (!staat.boom) return;
-    for (const k of L.pad(staat.boom, staat.map)) staat.open.add(k.id);
+    // De weg naar de huidige map klapt open als je er naartoe gaat, één keer.
+    // Niet bij elke hertekening: dan kan je een map erboven niet meer dichtklappen.
+    if (staat.padOpen !== staat.map) {
+      for (const k of L.pad(staat.boom, staat.map)) staat.open.add(k.id);
+      staat.padOpen = staat.map;
+    }
     const tak = (k, ul) => {
       const li = el("li");
       li.setAttribute("role", "treeitem");
@@ -489,6 +518,10 @@
   }
 
   function tekenLijst() {
+    // Wie in de lijst stond, blijft er staan: anders komt een volgende toets
+    // (Ctrl+V na Ctrl+C) nergens aan.
+    const focus = lijstEl.contains(document.activeElement) && document.activeElement.dataset
+      ? document.activeElement.dataset.id || "" : null;
     lijstEl.replaceChildren();
     for (const it of staat.items) {
       const r = el("div", "dv-rij");
@@ -499,7 +532,7 @@
       r.tabIndex = -1;
       if (staat.gekozen.has(it.id)) { r.classList.add("dv-gekozen"); r.setAttribute("aria-selected", "true"); } else r.setAttribute("aria-selected", "false");
       if (it.zichtbaar === false) r.classList.add("dv-verborgen");
-      if (staat.knip && staat.knip.ids.includes(it.id)) r.classList.add("dv-geknipt");
+      if (staat.klembord && staat.klembord.soort === "knip" && staat.klembord.ids.includes(it.id)) r.classList.add("dv-geknipt");
       const ico = el("span", "dv-ico");
       ico.style.backgroundImage = mimeIcoon(it.mime);
       const naam = el("span", "dv-kol-naam");
@@ -507,8 +540,9 @@
       const soort = el("span", "dv-kol-soort", it.map ? "Map" : (it.mime || "bestand").replace(/_/g, " "));
       const zicht = el("span", "dv-kol-zicht");
       if (it.zichtbaar !== null) {
-        const z = knop("dv-zicht" + (it.zichtbaar ? "" : " dv-zicht--uit"), it.zichtbaar ? "Zichtbaar" : "Verborgen",
-          it.zichtbaar ? "Leerlingen zien dit. Klik om te verbergen." : "Leerlingen zien dit niet. Klik om zichtbaar te maken.");
+        // Geen title: de infokaart (zie onder) zegt meer, en twee ballonnen tegelijk is er een te veel.
+        const z = knop("dv-zicht" + (it.zichtbaar ? "" : " dv-zicht--uit"), it.zichtbaar ? "Zichtbaar" : "Verborgen");
+        z.setAttribute("aria-label", (it.zichtbaar ? "Zichtbaar" : "Verborgen") + " voor leerlingen: " + it.naam);
         z.dataset.zicht = it.id;
         zicht.append(z);
       }
@@ -516,6 +550,10 @@
       lijstEl.append(r);
     }
     leegEl.hidden = staat.items.length > 0;
+    if (focus !== null) {
+      const r = focus && document.getElementById("dv-rij-" + focus);
+      (r || lijstEl).focus({ preventScroll: true });
+    }
   }
 
   // Alleen de klassen: de rijen zelf blijven staan, anders breekt een
@@ -720,9 +758,19 @@
         meld(`${n} item${n > 1 ? "s" : ""} verplaatst naar "${k ? k.naam : "de map"}".`);
       }
     });
-    if (staat.knip) staat.knip = null;
+    if (staat.klembord && staat.klembord.soort === "knip") staat.klembord = null;
     await vernieuw(items.some((i) => i.map));
   }
+  async function kopieerNaar(items, doel) {
+    if (!items.length) return;
+    await bezig(async () => {
+      const n = await kopieer(items, doel);
+      const k = staat.boom && staat.boom.alle.get(String(doel));
+      meld(`${n} item${n > 1 ? "s" : ""} gekopieerd naar "${k ? k.naam : "de map"}".`);
+    });
+    await vernieuw(items.some((i) => i.map));
+  }
+
 
   async function herschikNaar(ids, voor) {
     const nieuw = L.herschik(staat.items.map((i) => i.id), ids, voor);
@@ -838,6 +886,114 @@
     };
   }
 
+  // ---------- de infokaart bij een schakelaar ----------
+  //
+  // Wie over een schakelaar hangt (of er met Tab op komt), krijgt na een
+  // korte pauze een kaartje: hoe hij nu staat, wat dat betekent, en wat een
+  // klik doet. Bij de schakelaar Verkenner ook de sneltoetsen.
+
+  const infoEl = el("div", "dv-info");
+  infoEl.id = "dv-info";
+  infoEl.setAttribute("role", "tooltip");
+  infoEl.hidden = true;
+  document.body.append(infoEl);
+  let infoTimer = null;
+  let infoVan = null;
+
+  function toonInfo(doel, { titel, regels = [], toetsen = [] }) {
+    infoEl.replaceChildren(el("div", "dv-info__titel", titel));
+    for (const r of regels.filter(Boolean)) infoEl.append(el("p", "dv-info__regel", r));
+    if (toetsen.length) {
+      const dl = el("dl", "dv-info__toetsen");
+      for (const [t, uitleg] of toetsen) dl.append(el("dt", "", t), el("dd", "", uitleg));
+      infoEl.append(dl);
+    }
+    infoEl.hidden = false;
+    doel.setAttribute("aria-describedby", "dv-info");
+    const b = doel.getBoundingClientRect();
+    const w = infoEl.offsetWidth;
+    const h = infoEl.offsetHeight;
+    const onder = b.bottom + 8 + h <= innerHeight;
+    infoEl.style.left = Math.max(8, Math.min(b.left + b.width / 2 - w / 2, innerWidth - w - 8)) + "px";
+    infoEl.style.top = (onder ? b.bottom + 8 : Math.max(8, b.top - h - 8)) + "px";
+  }
+
+  function verbergInfo() {
+    clearTimeout(infoTimer);
+    infoEl.hidden = true;
+    if (infoVan) infoVan.removeAttribute("aria-describedby");
+    infoVan = null;
+  }
+
+  function infoBij(zone, selector, maak) {
+    zone.addEventListener("mouseover", (e) => {
+      const t = e.target.closest(selector);
+      if (!t || t === infoVan) return;
+      clearTimeout(infoTimer);
+      infoTimer = setTimeout(() => { if (t.isConnected) { infoVan = t; toonInfo(t, maak(t)); } }, 400);
+    });
+    zone.addEventListener("mouseout", (e) => {
+      const t = e.target.closest(selector);
+      if (t && !t.contains(e.relatedTarget)) verbergInfo();
+    });
+    zone.addEventListener("focusin", (e) => {
+      const t = e.target.closest(selector);
+      if (t && t.matches(":focus-within") && e.target.matches(":focus-visible")) { infoVan = t; toonInfo(t, maak(t)); }
+    });
+    zone.addEventListener("focusout", verbergInfo);
+  }
+  document.addEventListener("mousedown", verbergInfo, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") verbergInfo(); }, true);
+  window.addEventListener("scroll", verbergInfo, true);
+
+  // Ligt dit item in een verborgen map? Dan vindt een leerling het niet, ook
+  // als het zelf op zichtbaar staat.
+  function verborgenBoven(it) {
+    const keten = staat.boom ? L.pad(staat.boom, it.ouder).slice(1) : [];
+    return keten.find((k) => staat.zicht.get(k.id) === false) || null;
+  }
+
+  infoBij(lijstEl, ".dv-zicht", (z) => {
+    const it = item(z.dataset.zicht);
+    if (!it) return { titel: "" };
+    const boven = verborgenBoven(it);
+    const regels = [];
+    if (it.map) {
+      regels.push(it.zichtbaar
+        ? "Leerlingen zien deze map, en daarin alles wat zelf op zichtbaar staat."
+        : "Leerlingen zien deze map niet, en dus ook niets wat erin zit, ook niet wat daar op zichtbaar staat.");
+    } else {
+      regels.push(it.zichtbaar ? "Leerlingen kunnen dit document openen." : "Leerlingen zien dit document niet.");
+    }
+    if (boven && it.zichtbaar) regels.push(`Let op: de map "${boven.naam}" erboven is verborgen, dus leerlingen vinden dit nu niet.`);
+    if (it.van || it.tot) regels.push(`Alleen zichtbaar${it.van ? " vanaf " + it.van : ""}${it.tot ? " tot " + it.tot : ""}.`);
+    regels.push(it.zichtbaar ? "Klik om te verbergen." : "Klik om zichtbaar te maken.");
+    if (staat.gekozen.size > 1 && staat.gekozen.has(it.id)) {
+      regels.push("Een klik geldt alleen voor dit item. Voor de hele selectie: rechtermuisknop.");
+    }
+    return { titel: it.zichtbaar ? "Zichtbaar voor leerlingen" : "Verborgen voor leerlingen", regels };
+  });
+
+  infoBij(schakel, ".dv-schakel__label", () => ({
+    titel: staat.aan ? "Verkenner staat aan" : "Verkenner staat uit",
+    regels: [
+      "Aan: de documenten van dit vak als verkenner, met een mappenboom, slepen en een snelmenu.",
+      "Uit: de gewone pagina van Smartschool.",
+      "Je keuze blijft bewaard voor de volgende keer.",
+    ],
+    toetsen: [
+      ["Dubbelklik, Enter", "openen"],
+      ["Ctrl+klik, Shift+klik", "meer selecteren"],
+      ["Ctrl+C, Ctrl+X, Ctrl+V", "kopiëren, knippen, plakken"],
+      ["Slepen", "verplaatsen of volgorde"],
+      ["Ctrl+slepen", "kopiëren"],
+      ["F2", "hernoemen"],
+      ["Delete", "verwijderen"],
+      ["Backspace", "map omhoog"],
+      ["Rechtermuisknop", "snelmenu"],
+    ],
+  }));
+
   // ---------- het snelmenu ----------
 
   let menuEl = null;
@@ -890,8 +1046,9 @@
     }
     if (regels.length) regels.push("-");
     regels.push({ tekst: "Hernoemen", toets: "F2", uit: !een || !een.bewerk || /\/Documents\/File\//.test(een.bewerk), doe: () => hernoemInline(een) });
-    regels.push({ tekst: "Knippen", toets: "Ctrl+X", doe: () => knip(items) });
-    if (een && een.map) regels.push({ tekst: "Plakken in deze map", toets: "", uit: !staat.knip, doe: () => plak(een.id) });
+    regels.push({ tekst: "Knippen", toets: "Ctrl+X", doe: () => naarKlembord("knip", items) });
+    regels.push({ tekst: "Kopiëren", toets: "Ctrl+C", doe: () => naarKlembord("kopie", items) });
+    if (een && een.map) regels.push({ tekst: "Plakken in deze map", toets: "", uit: !staat.klembord, doe: () => plak(een.id) });
     regels.push("-");
     if (verborgen) regels.push({ tekst: "Zichtbaar maken voor leerlingen", doe: () => zetZicht(items, true) });
     if (zichtbaar) regels.push({ tekst: "Verbergen voor leerlingen", doe: () => zetZicht(items, false) });
@@ -908,7 +1065,7 @@
     regels.push({ tekst: "Nieuwe map", doe: () => nieuweMap(map) });
     regels.push({ tekst: "Bestanden uploaden...", doe: () => { if (map !== staat.map) ga(map).then(() => kiesBestanden(false)); else kiesBestanden(false); } });
     regels.push({ tekst: "Map uploaden...", doe: () => { if (map !== staat.map) ga(map).then(() => kiesBestanden(true)); else kiesBestanden(true); } });
-    regels.push({ tekst: "Plakken", toets: "Ctrl+V", uit: !staat.knip, doe: () => plak(map) });
+    regels.push({ tekst: "Plakken", toets: "Ctrl+V", uit: !staat.klembord, doe: () => plak(map) });
     if (!achtergrond && map !== "0") {
       regels.push("-", { tekst: "Hernoemen", doe: () => hernoemMap(map) });
       regels.push({
@@ -924,15 +1081,22 @@
     toonMenu(x, y, regels);
   }
 
-  // Knippen en plakken: verplaatsen zonder slepen, ook naar een map ver weg.
-  function knip(items) {
-    staat.knip = { ids: items.map((i) => i.id), items: items.slice() };
-    meld(`${items.length} item${items.length > 1 ? "s" : ""} geknipt. Kies een map en plak met Ctrl+V.`);
+  // Knippen, kopiëren en plakken, zoals in Windows. Knippen + plakken =
+  // verplaatsen (daarna is het klembord leeg); kopiëren + plakken = een kopie,
+  // en dat kan meer dan eens. Het klembord is dat van de verkenner, niet dat
+  // van je computer.
+  function naarKlembord(soort, items) {
+    if (!items.length) return;
+    staat.klembord = { soort, ids: items.map((i) => i.id), items: items.slice() };
+    const n = `${items.length} item${items.length > 1 ? "s" : ""}`;
+    meld(`${n} ${soort === "knip" ? "geknipt" : "gekopieerd"}. Kies een map en plak met Ctrl+V.`);
     tekenLijst();
   }
   function plak(map) {
-    if (!staat.knip) return;
-    verplaatsNaar(staat.knip.items, map);
+    const k = staat.klembord;
+    if (!k) return;
+    if (k.soort === "knip") verplaatsNaar(k.items, map);
+    else kopieerNaar(k.items, map);
   }
 
   // ---------- muis en toetsen in de lijst ----------
@@ -1005,12 +1169,15 @@
       werkKeuzeBij();
     } else if (ctrl && e.key.toLowerCase() === "x") {
       e.preventDefault();
-      if (items.length) knip(items);
+      naarKlembord("knip", items);
+    } else if (ctrl && e.key.toLowerCase() === "c") {
+      e.preventDefault();
+      naarKlembord("kopie", items);
     } else if (ctrl && e.key.toLowerCase() === "v") {
       e.preventDefault();
       plak(items.length === 1 && items[0].map ? items[0].id : staat.map);
     } else if (e.key === "Escape") {
-      if (staat.knip) { staat.knip = null; meld(""); }
+      if (staat.klembord) { staat.klembord = null; meld(""); }
       staat.gekozen.clear();
       tekenLijst();
     } else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
@@ -1027,7 +1194,7 @@
     const p = e.target.closest("[data-pijl]");
     if (p && !p.classList.contains("dv-pijl--geen")) {
       const id = p.dataset.pijl;
-      if (staat.open.has(id) && id !== "0") staat.open.delete(id); else staat.open.add(id);
+      if (staat.open.has(id)) staat.open.delete(id); else staat.open.add(id);
       tekenBoom();
       return;
     }
@@ -1076,7 +1243,7 @@
     if (!r) return;
     if (!staat.gekozen.has(r.dataset.id)) kies(r.dataset.id);
     sleep = gekozenItems();
-    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.effectAllowed = "copyMove";
     e.dataTransfer.setData(SOORT, sleep.map((i) => i.id).join(","));
     e.dataTransfer.setData("text/plain", sleep.map((i) => i.naam).join("\n"));
     for (const i of sleep) { const x = document.getElementById("dv-rij-" + i.id); if (x) x.classList.add("dv-sleept"); }
@@ -1105,9 +1272,12 @@
       const f = (e.clientY - b.top) / b.height;
       const gesleept = sleep && sleep.some((i) => i.id === it.id);
       if (it.map && !gesleept && (vanComputer(e) || (f > 0.25 && f < 0.75))) return { soort: "in", map: it.id, el: r };
+      if (sleep && (e.ctrlKey || e.metaKey)) return { soort: "in", map: staat.map, el: null };
       if (sleep) return { soort: f < 0.5 ? "voor" : "na", id: it.id, el: r };
     }
     if (vanComputer(e)) return { soort: "in", map: staat.map, el: null };
+    // Met Ctrl naast de rijen loslaten: een kopie in deze map.
+    if (sleep && (e.ctrlKey || e.metaKey)) return { soort: "in", map: staat.map, el: null };
     return null;
   }
 
@@ -1117,9 +1287,14 @@
     if (!sleep && !types.includes("Files")) return;
     const d = bepaal(e);
     wisDoel();
-    if (!d || (sleep && d.soort === "in" && d.map === staat.map)) { e.dataTransfer.dropEffect = "none"; return; }
+    // Ctrl ingedrukt tijdens het slepen = kopiëren, ook naar dezelfde map.
+    const kopie = sleep && (e.ctrlKey || e.metaKey);
+    if (!d || (sleep && !kopie && d.soort === "in" && d.map === staat.map) || (kopie && d.soort !== "in")) {
+      e.dataTransfer.dropEffect = "none";
+      return;
+    }
     e.preventDefault();
-    e.dataTransfer.dropEffect = sleep ? "move" : "copy";
+    e.dataTransfer.dropEffect = sleep && !kopie ? "move" : "copy";
     if (d.el) {
       doelEl = d.el;
       d.el.classList.add(d.soort === "in" ? "dv-doel" : d.soort === "voor" ? "dv-doel--voor" : "dv-doel--na");
@@ -1135,7 +1310,8 @@
     if (sleep) {
       const items = sleep;
       sleep = null;
-      if (d.soort === "in") await verplaatsNaar(items, d.map);
+      if (e.ctrlKey || e.metaKey) { if (d.soort === "in") await kopieerNaar(items, d.map); }
+      else if (d.soort === "in") await verplaatsNaar(items, d.map);
       else {
         const ids = staat.items.map((i) => i.id);
         const pos = ids.indexOf(d.id) + (d.soort === "na" ? 1 : 0);

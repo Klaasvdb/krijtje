@@ -100,6 +100,10 @@ assert.equal(L.zichtAntwoord("NA"), null);
 assert.deepEqual(L.verplaatsAntwoord('"2;201_202"'), { gelukt: true, ids: ["201", "202"] });
 assert.equal(L.verplaatsAntwoord("2;0").gelukt, false);
 assert.equal(L.verplaatsAntwoord("NA").gelukt, false);
+assert.equal(L.kopieerAntwoord('"1;RELOAD"').gelukt, true);
+assert.equal(L.kopieerAntwoord("1;0").gelukt, false);
+assert.equal(L.kopieerAntwoord("2;201").gelukt, false);
+assert.equal(L.kopieerAntwoord("NA").gelukt, false);
 assert.ok(L.verwijderd("201", "201"));
 assert.ok(!L.verwijderd("NA", "201"));
 

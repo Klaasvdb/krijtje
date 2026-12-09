@@ -67,10 +67,15 @@ beheert (de pagina met **Voeg toe**). Aan: de map werkt zoals de verkenner van
 Windows. Uit: de gewone pagina van Smartschool.
 
 - **Mappenboom** links, de inhoud rechts. Dubbelklik opent een map; het pad
-  bovenaan en de knop omhoog (of Backspace) brengen je terug.
+  bovenaan en de knop omhoog (of Backspace) brengen je terug. De pijltjes in
+  de boom klappen een map open en dicht.
 - **Nieuwe map** en **Hernoemen** (F2, of in de lijst zelf).
 - **Verplaatsen** door te slepen: op een map in de lijst, in de boom of in het
   pad. Of met **Knippen** en **Plakken** (Ctrl+X, Ctrl+V).
+- **Kopiëren** met Ctrl+C en Ctrl+V, of door te slepen met Ctrl ingedrukt. Een
+  map gaat mee met alles erin; het origineel blijft staan. Plakken kan meer dan
+  eens. Kopiëren lukt alleen in een vak dat in de kopieerkiezer van Smartschool
+  staat, dus een zichtbaar vak.
 - **Volgorde**: sleep een item tussen twee andere; de leerlingen zien dezelfde
   volgorde.
 - **Uploaden**: sleep bestanden en hele mappen van je computer in de lijst of
@@ -79,10 +84,15 @@ Windows. Uit: de gewone pagina van Smartschool.
   bestand er al, dan vraagt Krijtje of het overslaan of toch toevoegen moet.
   Een balk toont de voortgang, en **Stoppen** houdt op na het lopende bestand.
 - **Zichtbaar of verborgen**: wat leerlingen niet zien, staat grijs. Het
-  knopje **Zichtbaar**/**Verborgen** schakelt om, ook voor een hele selectie.
+  knopje **Zichtbaar**/**Verborgen** schakelt om; voor een hele selectie gaat
+  het via het snelmenu.
+- **Infokaartje**: hang met de muis over een schakelaar en je ziet hoe hij
+  staat en wat een klik doet. Bij **Zichtbaar** staat erbij als een map erboven
+  verborgen is (dan vinden leerlingen het toch niet), bij de schakelaar
+  **Verkenner** alle sneltoetsen.
 - **Snelmenu** met de rechtermuisknop: openen, downloaden, **afdrukken** (via
-  Stuur naar Afdrukdienst), hernoemen, knippen en plakken, zichtbaar of
-  verborgen, nieuwe map, uploaden, verwijderen.
+  Stuur naar Afdrukdienst), hernoemen, knippen, kopiëren en plakken, zichtbaar
+  of verborgen, nieuwe map, uploaden, verwijderen.
 - **Selecteren** met Ctrl en Shift, Ctrl+A voor alles; **Delete** verwijdert,
   altijd na een bevestiging. Een map gaat weg met alles erin.
 

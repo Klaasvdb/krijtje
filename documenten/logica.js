@@ -193,6 +193,16 @@ function verplaatsAntwoord(t) {
   return { gelukt: true, ids: rest.split("_").filter(Boolean) };
 }
 
+// Kopiëren: `1;...` gelukt (`1;RELOAD` laat de pagina herladen), `1;0`
+// mislukt, `NA...` geen rechten.
+function kopieerAntwoord(t) {
+  const s = String(t || "").trim().replace(/^"|"$/g, "");
+  if (!s || s.startsWith("NA")) return { gelukt: false, reden: "geen rechten" };
+  const [soort, rest] = s.split(";");
+  if (soort !== "1" || !rest || rest === "0") return { gelukt: false, reden: "Smartschool weigerde het" };
+  return { gelukt: true };
+}
+
 // Verwijderen: het docID terug is gelukt.
 const verwijderd = (t, id) => String(t || "").trim() === String(id);
 
@@ -258,7 +268,7 @@ function grootte(n) {
 
 const DocLogica = {
   ontsnap, schoon, plaats, rijen, isMappagina, boomUitKeuzelijst, pad, ligtIn,
-  jqParam, volgordeBody, herschik, zichtAntwoord, verplaatsAntwoord, verwijderd,
+  jqParam, volgordeBody, herschik, zichtAntwoord, verplaatsAntwoord, kopieerAntwoord, verwijderd,
   weergavenaam, uploadPlan, itemsUitEntries, grootte,
 };
 if (typeof module !== "undefined") module.exports = DocLogica;

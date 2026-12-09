@@ -162,6 +162,25 @@ html.dv-aan #smscMain > table { display: none; }
 .dv-voortgang__baan { height: 8px; border-radius: 4px; background: #eee; overflow: hidden; }
 .dv-voortgang__vul { height: 100%; width: 0; background: #278dd7; transition: width .2s; }
 
+/* ---------- de infokaart bij een schakelaar ---------- */
+
+.dv-info {
+  position: fixed; z-index: 100002; max-width: 320px; padding: 10px 12px;
+  background: #fff; border: 1px solid #ccc; border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .18); color: #262626;
+  font-family: inherit; font-size: 13px; line-height: 1.45; pointer-events: none;
+}
+.dv-info[hidden] { display: none; }
+.dv-info__titel { font-weight: 600; margin-bottom: 4px; }
+.dv-info__regel { margin: 0 0 4px; }
+.dv-info__regel:last-child { margin-bottom: 0; }
+.dv-info__toetsen {
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 12px;
+  margin: 8px 0 0; padding-top: 8px; border-top: 1px solid #eee;
+}
+.dv-info__toetsen dt { color: #4a4a4a; font-weight: 600; white-space: nowrap; }
+.dv-info__toetsen dd { margin: 0; color: #4a4a4a; }
+
 /* ---------- snelmenu en vensters ---------- */
 
 .dv-menu {
