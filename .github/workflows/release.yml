@@ -1,0 +1,30 @@
+# Een tag v1.2.3 pushen maakt een release met krijtje.zip, klaar om uit te
+# pakken en te laden. De versie in manifest.json moet met de tag kloppen.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: versie nakijken
+        run: |
+          v=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "manifest.json zegt $v, de tag $GITHUB_REF_NAME"; exit 1; }
+      - name: tests
+        run: node test/gesprekken.test.cjs && node test/aanwezigheid.test.mjs
+      - name: zip
+        run: |
+          git archive --format zip --prefix krijtje/ -o krijtje.zip HEAD
+          git archive --format zip -o krijtje-winkel.zip HEAD
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" krijtje.zip krijtje-winkel.zip \
+            --title "Krijtje $GITHUB_REF_NAME" \
+            --notes "Installeren: download **krijtje.zip**, pak uit en laad de map in Chrome. Stap voor stap: https://github.com/Klaasvdb/krijtje#installeren"
