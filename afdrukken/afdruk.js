@@ -12,9 +12,10 @@
 // `{type: "group", identifier: "<platform>_<id>"}`, met het aantal als totaal
 // voor die groep. Groepen zoeken gaat over dezelfde zoekvraag als bij de
 // deelnemers van een vak.
-(() => {
+(async () => {
   "use strict";
   if (window.top !== window || globalThis.SdAfdruk) return;
+  if (!(await KrijtjeAan("afdrukken"))) return;
 
   const PC = "/printing-center/api/v1";
   const el = (tag, cls, tekst) => {

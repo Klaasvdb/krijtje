@@ -212,7 +212,11 @@ Klik op **Uitgepakte extensie laden** en kies de map `krijtje` (de map waarin
 
 Open Smartschool en ga naar je berichten. Linksboven staat de schakelaar
 **Gesprekken**. Klik op het puzzelstukje rechtsboven in Chrome en zet Krijtje
-vast met de punaise; een klik op het icoon opent de instellingen.
+vast met de punaise. Een klik op het icoon opent het menu: elke functie
+(Gesprekken, Afdrukdienst, Documentenverkenner, Skore-Vakcommentaar, de
+zoomreparatie van Skore en de aanwezigheidsmelding) heeft daar een eigen
+schakelaar. Standaard staat alles aan; een wijziging geldt vanaf het volgende
+laden van de pagina, en de knop "Smartschool-tabblad herladen" doet dat meteen.
 
 Gebruik je de aanwezigheidsmelding, kijk dan of Windows meldingen van Chrome
 toelaat: *Instellingen > Systeem > Meldingen > Google Chrome*.
@@ -246,7 +250,7 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `documenten/` | de verkenner voor de documenten van een vak |
 | `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
-| `instellingen/` | de instellingenpagina |
+| `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
 | `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright) |

@@ -9,3 +9,7 @@ section { padding: 1rem; border: 1px solid #ddd; border-radius: 6px; }
 .voet { color: #6b6b6b; font-size: 12px; }
 button { padding: .35rem .8rem; border: 1px solid #1c4a3a; border-radius: 4px; background: #1c4a3a; color: #fff; font: inherit; cursor: pointer; }
 #uitkomst { margin-left: .5rem; color: #6b6b6b; }
+body { min-width: 360px; }
+#functies { display: flex; flex-direction: column; gap: .7rem; }
+#herlaad { margin-top: .8rem; }
+.rij input { flex: none; }

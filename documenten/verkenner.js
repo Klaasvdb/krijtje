@@ -18,9 +18,10 @@
 //               formulier, dan het formulier naar Upload/Save
 // Er gaat niets naar buiten, en er wordt pas iets geschreven na een klik, een
 // toets of een sleepbeweging van jou.
-(() => {
+(async () => {
   "use strict";
   if (window.top !== window) return;
+  if (!(await KrijtjeAan("documenten"))) return;
   const L = globalThis.DocLogica;
   const hier = L && L.plaats(location.pathname);
   if (!hier) return;

@@ -10,9 +10,10 @@
 // subsysteem `postboxes`), met jouw sessie. Er gaat niets naar buiten. Wat de
 // extensie hier schrijft, is alleen de leesstand: gelezen bij openen en met
 // "Alles gelezen", ongelezen met de knop onder een bericht.
-(() => {
+(async () => {
   "use strict";
   if (window.top !== window) return;
+  if (!(await KrijtjeAan("gesprekken"))) return;
   const q = new URLSearchParams(location.search);
   if (q.get("module") !== "Messages") return;
   if (q.get("file") && q.get("file") !== "index") return; // niet in het opstelvenster

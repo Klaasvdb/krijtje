@@ -8,17 +8,17 @@
  * "Evaluaties" die alleen boven blijft hangen.
  *
  * Een flexrij kan niet omslaan: het puntenboek neemt wat overblijft. */
-#smscMain {
+html.kr-zoom #smscMain {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
 }
 /* De titel stond gecentreerd boven het puntenboek omdat de panelen links
    ernaast in de tekstregel staken; in een flexrij moet dat expliciet. */
-#smscMain > .smscFrameTitleContainer { flex: 0 0 100%; order: -1; box-sizing: border-box; padding-left: 360px; }
-#smscMain > .smscLeftBlockContainer,
-#smscMain > .smscToolbar { float: none; flex: 0 0 auto; }
-#smscMain > .smscMainBlockContainer {
+html.kr-zoom #smscMain > .smscFrameTitleContainer { flex: 0 0 100%; order: -1; box-sizing: border-box; padding-left: 360px; }
+html.kr-zoom #smscMain > .smscLeftBlockContainer,
+html.kr-zoom #smscMain > .smscToolbar { float: none; flex: 0 0 auto; }
+html.kr-zoom #smscMain > .smscMainBlockContainer {
   float: none;
   flex: 1 1 0;
   min-width: 0;
@@ -26,7 +26,7 @@
 }
 /* De rest van de rij mag niet naar een tweede regel: alleen de titel staat
    op een eigen regel, de drie panelen samen op de volgende. */
-#smscMain > .smscLeftBlockContainer { margin-left: 10px; }
+html.kr-zoom #smscMain > .smscLeftBlockContainer { margin-left: 10px; }
 
 /* ---------- Krijtje: knop in de werkbalk ---------- */
 .kr-sk-knop { display: block; width: 40px; height: 40px; margin-top: 6px; padding: 0; border: 0; background: none; cursor: pointer; border-top: 1px solid #e3e3e3; }

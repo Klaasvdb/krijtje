@@ -32,8 +32,9 @@
 // kiest dan het puntenboek ernaast, verandert dat dus ook voor de pagina; bij
 // het sluiten herladen we de pagina daarom als we een boek geopend hebben.
 
-(() => {
+(async () => {
   if (window.top !== window || !document.querySelector("#smscMain")) return;
+  if (!(await KrijtjeAan("skoreCommentaar"))) return;
 
   const RPC = "/modules/Skore/backend/gradebook/rpc.php";
   const COMMENTAAR_RPC = "/modules/Skore/backend/gradebook/commenteditorRpc.php";

@@ -3,5 +3,5 @@
 import { start as aanwezigheid } from "./aanwezigheid/achtergrond.js";
 aanwezigheid();
 
-// Een klik op het icoon in de werkbalk opent de instellingen.
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+// Een klik op het icoon in de werkbalk opent het menu met de schakelaars
+// (action.default_popup in manifest.json).

@@ -1,9 +1,22 @@
-const vak = document.getElementById("aanwezigheid");
-chrome.storage.local.get({ aanwezigheid: true, school: null }, (s) => {
-  vak.checked = s.aanwezigheid;
+// Elke schakelaar is een sleutel in chrome.storage.local; standaard staat alles aan.
+const vakken = [...document.querySelectorAll("[data-sleutel]")];
+const standaard = Object.fromEntries(vakken.map((v) => [v.dataset.sleutel, true]));
+chrome.storage.local.get({ ...standaard, school: null }, (s) => {
+  for (const v of vakken) v.checked = s[v.dataset.sleutel] !== false;
   if (s.school) document.getElementById("school").textContent = new URL(s.school).host;
 });
-vak.addEventListener("change", () => chrome.storage.local.set({ aanwezigheid: vak.checked }));
+for (const v of vakken) {
+  v.addEventListener("change", () => {
+    chrome.storage.local.set({ [v.dataset.sleutel]: v.checked });
+    if (v.dataset.sleutel !== "aanwezigheid") document.getElementById("herlaad").hidden = false;
+  });
+}
+// Het actieve tabblad herladen, als dat Smartschool is: dan zie je de wijziging meteen.
+document.getElementById("herlaadknop").addEventListener("click", async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab && tab.url && /^https:\/\/[^/]+\.smartschool\.be\//.test(tab.url)) chrome.tabs.reload(tab.id);
+  window.close();
+});
 document.getElementById("nu").addEventListener("click", async () => {
   const uit = document.getElementById("uitkomst");
   uit.textContent = "Bezig...";

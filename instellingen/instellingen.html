@@ -8,24 +8,49 @@
 <body>
 <header><img src="../iconen/icoon-48.png" alt=""><h1>Krijtje</h1></header>
 
-<section>
+<p class="voet">Zet aan wat je wil gebruiken. Een wijziging geldt vanaf het volgende
+laden van een pagina.</p>
+
+<section id="functies">
   <label class="rij">
-    <input type="checkbox" id="aanwezigheid">
-    <span>
-      <b>Aanwezigheidsmelding</b>
-      Bij het begin van elk lesuur een Windows-melding: "Is iedereen aanwezig bij 4B?",
-      met wie gewettigd afwezig is. <i>Ja</i> vult het uurregister in (aanwezig, en
-      afwezig voor wie een officiële afwezigheid heeft); <i>Nee</i> opent het
-      afwezigheidsscherm. Wat al ingevuld is, blijft staan.
-    </span>
+    <input type="checkbox" data-sleutel="gesprekken">
+    <span><b>Gesprekken</b>
+      Berichten als gesprekken, met datumkoppen, voorstellen om te beantwoorden,
+      antwoorden in het venster en een snelmenu.</span>
   </label>
-  <p class="voet">Werkt zolang Chrome draait en je aangemeld bent bij Smartschool, ook
-  zonder open tabblad. School: <span id="school">nog niet gezien, open Smartschool een keer</span>.</p>
-  <p><button id="nu">Nu controleren</button> <span id="uitkomst"></span></p>
+  <label class="rij">
+    <input type="checkbox" data-sleutel="afdrukken">
+    <span><b>Stuur naar Afdrukdienst</b>
+      Een printerknop bij documenten, bijlagen en Mijn documenten, naar jezelf of een groep.</span>
+  </label>
+  <label class="rij">
+    <input type="checkbox" data-sleutel="documenten">
+    <span><b>Documentenverkenner</b>
+      De documenten van een vak als verkenner: mappenboom, slepen, kopiëren, mappen uploaden.</span>
+  </label>
+  <label class="rij">
+    <input type="checkbox" data-sleutel="skoreCommentaar">
+    <span><b>Skore: Vakcommentaar</b>
+      Alle punten en het rapportcommentaar van een klas in één tabel, met voorbeeldcommentaren.</span>
+  </label>
+  <label class="rij">
+    <input type="checkbox" data-sleutel="skoreZoom">
+    <span><b>Skore: puntenboek bij inzoomen</b>
+      Houdt het puntenboek naast de werkbalk als je inzoomt.</span>
+  </label>
+  <label class="rij">
+    <input type="checkbox" data-sleutel="aanwezigheid">
+    <span><b>Aanwezigheidsmelding</b>
+      Bij het begin van elk lesuur: "Is iedereen aanwezig bij 4B?" <i>Ja</i> vult het
+      uurregister in, <i>Nee</i> opent het afwezigheidsscherm.</span>
+  </label>
+  <p class="voet">De melding werkt zolang Chrome draait en je aangemeld bent bij
+  Smartschool, ook zonder open tabblad. School: <span id="school">nog niet gezien, open
+  Smartschool een keer</span>.</p>
+  <p><button id="nu">Melding nu controleren</button> <span id="uitkomst"></span></p>
 </section>
 
-<p class="voet">Gesprekken en Stuur naar Afdrukdienst staan altijd aan; schakelaars
-daarvoor komen later.</p>
+<p id="herlaad" hidden><button id="herlaadknop">Smartschool-tabblad herladen</button></p>
 <script src="instellingen.js"></script>
 </body>
 </html>
