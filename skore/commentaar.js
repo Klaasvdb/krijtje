@@ -15,6 +15,19 @@
 // Bij saveComment komen leerling en klas uit de rij (pupil_<id>_<klas>) en het
 // vak uit de kolom (<vak>_info), precies zoals openCommentEditor in de bundel.
 //
+// Voorbeeldcommentaren komen uit het archief van Skore zelf (dezelfde lijst als
+// "Eigen commentaren" en "Schoolcommentaren" in de editor van Skore):
+//   getArchive(0, userID) en getArchive(0, 0)    eigen en school
+//   saveTextToArchive(userID, tekst)             nieuw voorbeeld, geeft miniID
+//   saveChanges(miniID, tekst, tags)             tekst of tags aanpassen
+// De tags staan in het veld "Hints" van Skore, dus de filter daar werkt mee.
+// Krijtje rangschikt op drie soorten tags: het soort rapport (dw, kr, t, ex),
+// het semester (sem1, sem2) en het niveau van de leerling op het rapport
+// (onvoldoende <50, krap 50-60, voldoende 60-70, goed 70-85, sterk vanaf 85).
+// $voornaam$ (ook $naam$) en $familienaam$ worden bij het invoegen ingevuld.
+// Een voorbeeld met de tag `slot` is een slotzin ("Veel succes met de
+// examens!"): die komt achteraan, bij een leerling of bij de hele klas.
+//
 // `init` zet aan de serverkant welk boek open staat. Wie hier een ander boek
 // kiest dan het puntenboek ernaast, verandert dat dus ook voor de pagina; bij
 // het sluiten herladen we de pagina daarom als we een boek geopend hebben.
@@ -109,7 +122,44 @@
 
   let venster = null;
   let boekGeopend = false;
-  const staat = { boeken: [], boek: null, init: null, rapport: null, rijen: [], vuil: new Set() };
+  const staat = { boeken: [], boek: null, init: null, rapport: null, rijen: [], vuil: new Set(), archief: null, actief: null, namenCache: new Map() };
+
+  // ---------- tags ----------
+
+  const SOORTEN = ["dw", "kr", "t", "ex"];
+  const SEMESTERS = ["sem1", "sem2"];
+  const NIVEAUS = ["onvoldoende", "krap", "voldoende", "goed", "sterk"];
+  const tagsVan = (s) => String(s || "").toLowerCase().split(/[\s,;#]+/).filter(Boolean);
+  function soortVan(rapport) {
+    const n = String(rapport.name || rapport.title || "").toUpperCase();
+    if (/EX/.test(n)) return "ex";
+    if (/^KR|[-\s]KR/.test(n)) return "kr";
+    if (/DW/.test(n)) return "dw";
+    if (/(^|[-\s])T\d*$|^T\d/.test(n)) return "t";
+    return "";
+  }
+  function semesterVan(rapport) {
+    const d = new Date(rapport.timestamp || Date.now());
+    // Tot eind januari hoort een rapport bij het eerste semester (kerstexamens).
+    return d.getMonth() >= 1 && d.getMonth() <= 7 ? "sem2" : "sem1";
+  }
+  function niveauVan(pct) {
+    if (pct == null || isNaN(pct)) return "";
+    return pct < 50 ? "onvoldoende" : pct < 60 ? "krap" : pct < 70 ? "voldoende" : pct < 85 ? "goed" : "sterk";
+  }
+  // Hoe goed een voorbeeld past: een tag uit dezelfde soort die klopt telt
+  // mee, een die tegenspreekt telt zwaar tegen, geen tag is neutraal.
+  function score(item, ctx) {
+    const t = new Set(tagsVan(item.tags));
+    let sc = 0;
+    for (const [lijst, waarde, gewicht] of [[NIVEAUS, ctx.niveau, 3], [SOORTEN, ctx.soort, 2], [SEMESTERS, ctx.sem, 1]]) {
+      if (!waarde) continue;
+      const heeft = lijst.filter((x) => t.has(x));
+      if (!heeft.length) continue;
+      sc += heeft.includes(waarde) ? gewicht : -gewicht * 2;
+    }
+    return sc;
+  }
 
   function sleutelBoek(b) { return b.pad.join("|") + "|" + b.course; }
 
@@ -129,7 +179,10 @@
           <button type="button" class="kr-sk__sluit" title="Sluiten (Esc)">×</button>
         </div>
         <div class="kr-sk__uitleg"></div>
-        <div class="kr-sk__tabel"></div>
+        <div class="kr-sk__lijf">
+          <div class="kr-sk__tabel"></div>
+          <aside class="kr-sk__vb" hidden aria-label="Voorbeeldcommentaren"></aside>
+        </div>
       </div>`;
     document.body.append(venster);
     venster.querySelector(".kr-sk__sluit").addEventListener("click", sluit);
@@ -139,6 +192,7 @@
     venster.querySelector(".kr-sk__alles").addEventListener("click", allesBewaren);
 
     zetStatus("Puntenboeken ophalen...");
+    laadArchief();
     try {
       staat.boeken = await boeken();
     } catch (e) { zetStatus("Kon de puntenboeken niet ophalen: " + e.message, true); return; }
@@ -339,7 +393,10 @@
       if (infoKol) {
         const cel = commentaarUit(cellen.get(r + "|" + infoKol));
         const courseID = infoKol.split("_")[0];
-        const rij = { pupilID, classID, courseID, origineel: cel.tekst, tr };
+        const pcts = rapportKolommen.map((c) => parseFloat(tekstVan(cellen.get(r + "|" + c) || "").replace(",", "."))).filter((x) => !isNaN(x));
+        const pct = pcts.length ? pcts[pcts.length - 1] : null;
+        const rij = { pupilID, classID, courseID, origineel: cel.tekst, tr, naam: namen.get(r) || "",
+          ctx: { soort: soortVan(staat.rapport), sem: semesterVan(staat.rapport), niveau: niveauVan(pct), pct } };
         const veld = el("textarea", "kr-sk__veld");
         veld.value = cel.tekst;
         veld.rows = 1;
@@ -360,6 +417,7 @@
           teller.classList.toggle("kr-sk__teller--vol", lengte && veld.value.length > lengte * 0.9);
         };
         const groei = () => { veld.style.height = "auto"; veld.style.height = Math.min(veld.scrollHeight + 2, 400) + "px"; };
+        veld.addEventListener("focus", () => toonVoorbeelden(rij));
         veld.addEventListener("input", () => {
           tel(); groei();
           const vuil = veld.value !== rij.origineel;
@@ -385,6 +443,9 @@
     }
     tabel.append(tbody);
     venster.querySelector(".kr-sk__tabel").replaceChildren(tabel);
+    staat.actief = null;
+    const vb = venster.querySelector(".kr-sk__vb");
+    if (vb) vb.hidden = true;
     venster.querySelector(".kr-sk__alles").disabled = true;
     zetStatus(`${staat.rijen.length} leerlingen · ${kolommen.length} toetsen en taken`);
   }
@@ -418,6 +479,237 @@
   }
 
   window.addEventListener("beforeunload", (e) => { if (venster && staat.vuil.size) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---------- voorbeeldcommentaren ----------
+
+  async function laadArchief() {
+    try {
+      const [eigen, school] = await Promise.all([
+        rpc("getArchive", [0, userID], COMMENTAAR_RPC),
+        rpc("getArchive", [0, 0], COMMENTAAR_RPC).catch(() => null),
+      ]);
+      const lijst = (r, bron) => ((r && r.items) || []).filter((x) => x && String(x.content || "").trim())
+        .map((x) => ({ id: Number(x.miniID), tekst: String(x.content || ""), tags: String(x.tags || ""), bron }));
+      staat.archief = [...lijst(eigen, "eigen"), ...lijst(school, "school")];
+    } catch (e) {
+      staat.archief = [];
+      staat.archiefFout = e.message;
+    }
+    if (staat.actief) toonVoorbeelden(staat.actief);
+  }
+
+  // Voornaam en familienaam, voor $naam$ en $familienaam$. Skore kent ze apart
+  // in getProperties; de naam in de lijst is een weergave.
+  async function naamDelen(rij) {
+    const k = rij.pupilID + "_" + rij.classID;
+    if (staat.namenCache.has(k)) return staat.namenCache.get(k);
+    let delen = null;
+    try {
+      const p = await rpc("getProperties", [rij.classID, String(staat.rapport.id), rij.courseID, rij.pupilID, false, staat.boek.pad], COMMENTAAR_RPC);
+      if (p && (p.name || p.surname)) delen = { naam: String(p.name || "").trim(), familienaam: String(p.surname || "").trim() };
+    } catch (_) { /* terugval hieronder */ }
+    if (!delen) {
+      const [a, b] = rij.naam.includes(",") ? rij.naam.split(",").map((x) => x.trim()) : [rij.naam, ""];
+      delen = b ? { naam: b, familienaam: a } : { naam: rij.naam, familienaam: "" };
+    }
+    staat.namenCache.set(k, delen);
+    return delen;
+  }
+
+  function invullen(tekst, d) {
+    return tekst.replace(/\$(voornaam|naam)\$/gi, d.naam).replace(/\$(familienaam|achternaam)\$/gi, d.familienaam);
+  }
+
+  function toonVoorbeelden(rij) {
+    staat.actief = rij;
+    staat.rijen.forEach((x) => x.tr.classList.toggle("kr-sk__rij--actief", x === rij));
+    const vb = venster && venster.querySelector(".kr-sk__vb");
+    if (!vb) return;
+    vb.hidden = false;
+    const filterOud = vb.querySelector(".kr-sk__vbzoek");
+    const zoekTerm = filterOud ? filterOud.value : "";
+    const bronOud = vb.dataset.bron || "eigen";
+    vb.replaceChildren();
+
+    const kop = el("div", "kr-sk__vbkop");
+    kop.append(el("h3", "", "Voorbeelden"));
+    const sluitKnop = el("button", "kr-sk__vbsluit", "×");
+    sluitKnop.type = "button"; sluitKnop.title = "Voorbeelden verbergen";
+    sluitKnop.addEventListener("click", () => { vb.hidden = true; });
+    kop.append(sluitKnop);
+    vb.append(kop);
+
+    const c = rij.ctx;
+    const wie = el("div", "kr-sk__vbwie");
+    wie.append(el("strong", "", rij.naam || "Leerling"));
+    const chips = el("div", "kr-sk__chips");
+    for (const t of [c.soort, c.sem, c.niveau].filter(Boolean)) chips.append(el("span", "kr-sk__chip kr-sk__chip--" + t, t));
+    if (c.pct != null) chips.append(el("span", "kr-sk__vbpct", `${String(c.pct).replace(".", ",")}%`));
+    wie.append(chips);
+    vb.append(wie);
+
+    const tabs = el("div", "kr-sk__vbtabs");
+    for (const [b, label] of [["eigen", "Eigen"], ["school", "School"]]) {
+      const t = el("button", "kr-sk__vbtab" + (b === bronOud ? " kr-sk__vbtab--aan" : ""), label);
+      t.type = "button";
+      t.addEventListener("click", () => { vb.dataset.bron = b; toonVoorbeelden(rij); });
+      tabs.append(t);
+    }
+    const zoek = el("input", "kr-sk__vbzoek");
+    zoek.type = "search"; zoek.placeholder = "Zoek in tekst of tags"; zoek.value = zoekTerm;
+    tabs.append(zoek);
+    vb.append(tabs);
+    vb.dataset.bron = bronOud;
+
+    const lijstEl = el("div", "kr-sk__vblijst");
+    vb.append(lijstEl);
+    const teken = () => {
+      lijstEl.replaceChildren();
+      if (!staat.archief) { lijstEl.append(el("p", "kr-sk__vbleeg", "Voorbeelden laden...")); return; }
+      if (staat.archiefFout) { lijstEl.append(el("p", "kr-sk__vbleeg", "Kon de voorbeelden niet ophalen: " + staat.archiefFout)); return; }
+      const termen = zoek.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const isSlot = (x) => tagsVan(x.tags).includes("slot");
+      const slots = staat.archief.filter((x) => x.bron === vb.dataset.bron && isSlot(x))
+        .map((x) => ({ x, sc: score(x, c) })).sort((a, b) => b.sc - a.sc);
+      if (slots.length) {
+        const blok = el("div", "kr-sk__vbslots");
+        blok.append(el("div", "kr-sk__vbsub", "Slotzinnen"));
+        for (const { x, sc } of slots) {
+          const rijEl = el("div", "kr-sk__vbslot" + (sc < 0 ? " kr-sk__vbitem--past-niet" : ""));
+          rijEl.append(el("span", "kr-sk__vbslottekst", x.tekst));
+          const een = el("button", "kr-sk__vbtagknop", "achteraan");
+          een.type = "button"; een.title = "Achteraan dit commentaar toevoegen";
+          een.addEventListener("mousedown", (e) => e.preventDefault());
+          een.addEventListener("click", () => voegSlotToe([rij], x));
+          const alle = el("button", "kr-sk__vbtagknop", "bij iedereen");
+          alle.type = "button"; alle.title = "Achteraan bij elke leerling in deze lijst toevoegen (nog niet bewaard)";
+          alle.addEventListener("click", () => voegSlotToe(staat.rijen, x));
+          rijEl.append(een, alle);
+          blok.append(rijEl);
+        }
+        lijstEl.append(blok);
+      }
+      const items = staat.archief.filter((x) => x.bron === vb.dataset.bron && !isSlot(x))
+        .filter((x) => termen.every((t) => (x.tekst + " " + x.tags).toLowerCase().includes(t)))
+        .map((x) => ({ x, sc: score(x, c) }))
+        .sort((a, b) => b.sc - a.sc);
+      if (!items.length && !slots.length) {
+        lijstEl.append(el("p", "kr-sk__vbleeg", vb.dataset.bron === "school" ? "De school heeft geen voorbeelden in Skore." : "Geen voorbeelden gevonden."));
+        return;
+      }
+      for (const { x, sc } of items) lijstEl.append(voorbeeldKaart(x, sc, rij));
+    };
+    zoek.addEventListener("input", teken);
+    teken();
+
+    // Het huidige commentaar als voorbeeld bewaren, met de tags van deze leerling.
+    const nieuw = el("div", "kr-sk__vbnieuw");
+    const knop = el("button", "kr-sk__vbbewaar", "Huidige tekst als voorbeeld bewaren");
+    knop.type = "button";
+    const tagsVeld = el("input", "kr-sk__vbtags");
+    tagsVeld.value = [c.soort, c.sem, c.niveau].filter(Boolean).join(" ");
+    tagsVeld.placeholder = "tags, bv. dw sem1 goed";
+    tagsVeld.setAttribute("aria-label", "Tags voor het nieuwe voorbeeld");
+    const melding = el("span", "kr-sk__vbmelding");
+    knop.addEventListener("click", async () => {
+      let tekst = rij.veld.value.trim();
+      if (!tekst) { melding.textContent = "Het tekstvak is leeg."; return; }
+      // Net als Skore: de naam van de leerling wordt weer $voornaam$.
+      const d = await naamDelen(rij);
+      const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (d.naam) tekst = tekst.replace(new RegExp("\\b" + esc(d.naam) + "\\b", "g"), "$voornaam$");
+      if (d.familienaam) tekst = tekst.replace(new RegExp("\\b" + esc(d.familienaam) + "\\b", "g"), "$familienaam$");
+      if (!confirm("Dit voorbeeld bewaren in je archief in Skore?\n\n" + tekst + "\n\nTags: " + tagsVeld.value)) return;
+      knop.disabled = true; melding.textContent = "Bewaren...";
+      try {
+        const res = await rpc("saveTextToArchive", [userID, tekst], COMMENTAAR_RPC);
+        const id = Number(res && res.miniID);
+        if (!id) throw new Error("Skore gaf geen nummer terug");
+        if (tagsVeld.value.trim()) await rpc("saveChanges", [id, tekst, tagsVeld.value.trim()], COMMENTAAR_RPC);
+        staat.archief.push({ id, tekst, tags: tagsVeld.value.trim(), bron: "eigen" });
+        melding.textContent = "Bewaard.";
+        teken();
+      } catch (e) { melding.textContent = "Niet bewaard: " + e.message; }
+      knop.disabled = false;
+    });
+    nieuw.append(tagsVeld, knop, melding);
+    vb.append(nieuw);
+  }
+
+  // Een slotzin achteraan, tenzij hij er al staat. De rijen worden vuil en
+  // staan klaar om te bewaren; er gaat nog niets naar Skore.
+  async function voegSlotToe(rijen, x) {
+    let n = 0, te = 0;
+    for (const rij of rijen) {
+      const v = rij.veld;
+      if (!v || v.readOnly) continue;
+      const zin = invullen(x.tekst, await naamDelen(rij)).trim();
+      if (v.value.includes(zin)) continue;
+      const nieuw = (v.value.trimEnd() ? v.value.trimEnd() + " " : "") + zin;
+      if (v.maxLength > 0 && nieuw.length > v.maxLength) { te++; continue; }
+      v.value = nieuw;
+      v.dispatchEvent(new Event("input"));
+      n++;
+    }
+    if (rijen.length > 1) zetStatus(`Slotzin toegevoegd bij ${n} ${n === 1 ? "leerling" : "leerlingen"}` + (te ? `, ${te} keer niet omdat het commentaar dan te lang wordt` : "") + ". Nog niet bewaard.", !!te);
+  }
+
+  function voorbeeldKaart(x, sc, rij) {
+    const k = el("div", "kr-sk__vbitem" + (sc > 0 ? " kr-sk__vbitem--past" : sc < 0 ? " kr-sk__vbitem--past-niet" : ""));
+    const tekst = el("div", "kr-sk__vbtekst", x.tekst);
+    tekst.title = "Klik om in te voegen";
+    tekst.tabIndex = 0;
+    const voegIn = async () => {
+      const d = await naamDelen(rij);
+      const ins = invullen(x.tekst, d);
+      const v = rij.veld;
+      if (v.readOnly) return;
+      const [a, b] = [v.selectionStart ?? v.value.length, v.selectionEnd ?? v.value.length];
+      const voor = v.value.slice(0, a), na = v.value.slice(b);
+      const tussen = voor && !/\s$/.test(voor) ? " " : "";
+      v.value = (voor + tussen + ins + na).slice(0, v.maxLength > 0 ? v.maxLength : undefined);
+      const pos = Math.min(v.value.length, (voor + tussen + ins).length);
+      v.focus(); v.setSelectionRange(pos, pos);
+      v.dispatchEvent(new Event("input"));
+    };
+    tekst.addEventListener("click", voegIn);
+    tekst.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); voegIn(); } });
+    // Klikken op een voorbeeld mag het tekstvak niet laten blurren voor we de cursor kennen.
+    tekst.addEventListener("mousedown", (e) => e.preventDefault());
+    k.append(tekst);
+
+    const onder = el("div", "kr-sk__vbonder");
+    const chips = el("div", "kr-sk__chips");
+    for (const t of tagsVan(x.tags)) chips.append(el("span", "kr-sk__chip kr-sk__chip--" + t, t));
+    onder.append(chips);
+    if (x.bron === "eigen") {
+      const bewerk = el("button", "kr-sk__vbtagknop", x.tags ? "tags" : "+ tags");
+      bewerk.type = "button";
+      bewerk.title = "Tags aanpassen";
+      bewerk.addEventListener("click", () => {
+        const inp = el("input", "kr-sk__vbtags");
+        inp.value = x.tags;
+        inp.placeholder = "dw kr t ex · sem1 sem2 · onvoldoende krap voldoende goed sterk · slot";
+        const ok = el("button", "kr-sk__vbbewaar", "Opslaan");
+        ok.type = "button";
+        const bewaar = async () => {
+          ok.disabled = true;
+          try {
+            await rpc("saveChanges", [x.id, x.tekst, inp.value.trim()], COMMENTAAR_RPC);
+            x.tags = inp.value.trim();
+            toonVoorbeelden(rij);
+          } catch (e) { ok.disabled = false; ok.textContent = "Mislukt, opnieuw"; }
+        };
+        ok.addEventListener("click", bewaar);
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); bewaar(); } if (e.key === "Escape") { e.stopPropagation(); toonVoorbeelden(rij); } });
+        onder.replaceChildren(inp, ok);
+        inp.focus();
+      });
+      onder.append(bewerk);
+    }
+    k.append(onder);
+    return k;
+  }
 
   // ---------- de knop ----------
 

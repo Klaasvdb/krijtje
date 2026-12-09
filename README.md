@@ -73,6 +73,21 @@ Twee dingen in het puntenboek.
   Ctrl+Enter bewaart de rij waarin je typt. Een gesloten rapport toon je
   alleen. Wat je niet bewaard hebt, blijft geel, en sluiten vraagt dan eerst.
 
+- **Voorbeeldcommentaren, op maat van de leerling.** Klik in een tekstvak en
+  rechts verschijnen je voorbeelden uit het archief van Skore (Eigen en
+  School), gerangschikt op wat past bij die leerling: het soort rapport
+  (`dw`, `kr`, `t`, `ex`), het semester (`sem1`, `sem2`) en het niveau op het
+  rapport (`onvoldoende` onder 50, `krap` tot 60, `voldoende` tot 70, `goed`
+  tot 85, `sterk` daarboven). Klik op een voorbeeld om het in te voegen;
+  `$voornaam$` en `$familienaam$` worden ingevuld. Tags pas je aan bij elk
+  voorbeeld, en **Huidige tekst als voorbeeld bewaren** zet een nieuw voorbeeld
+  in je archief met de tags van die leerling. De tags staan in het veld Hints
+  van Skore, dus de filter in Skore zelf werkt er ook mee.
+- **Slotzinnen.** Een voorbeeld met de tag `slot` ("Veel succes met de
+  examens!") staat apart, met **achteraan** voor deze leerling en **bij
+  iedereen** voor de hele lijst. Dat vult alleen de tekstvakken; bewaren doe
+  je daarna zelf.
+
 Het venster gebruikt dezelfde aanroepen als de commentaareditor van Skore.
 Kies je er een ander puntenboek, dan herlaadt de pagina bij het sluiten, want
 Skore onthoudt aan de serverkant welk boek open staat.
