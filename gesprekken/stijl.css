@@ -112,7 +112,7 @@ html.sd-slepen .sd-body { pointer-events: none; }
 .sd-bericht.sd-dicht .msgHeader.sd-bkop { padding-bottom: .333rem; }
 .sd-bericht.sd-dicht .msgHeaderVal--sender { color: #868686; }
 .sd-bericht.sd-nieuw .msgHeaderVal--sender { color: red; font-weight: 600; }
-.sd-aan { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-aanlijn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sd-bericht .msgContent { padding: .333rem 0 1.333rem; }
 .sd-bericht .msgContentVal { padding-bottom: 0; }
 .sd-body { display: block; width: 100%; min-height: 40px; border: 0; }
@@ -226,3 +226,15 @@ html.sd-sleept #folders [oriclass][boxtype="inbox"] { outline: 1px dashed #278dd
 .sd-antwoord__groot { margin-right: auto; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: #278dd7; cursor: pointer; }
 .sd-antwoord__groot:hover { text-decoration: underline; }
 .sd-antwoord__ok { color: #2e7d32; font-weight: 600; }
+
+/* Een bericht dat openklapt: alles onder de kop wacht onzichtbaar (maar op
+   volle breedte, om te kunnen meten) tot het kader zijn hoogte heeft. */
+.sd-bericht .msgContent { position: relative; }
+.sd-wacht { visibility: hidden; position: absolute; left: 0; right: 0; top: 0; }
+.sd-bericht.sd-dicht .sd-ontv { display: none; }
+/* "Aan:" blijft staan tot de ontvangers eronder komen, anders springt het twee keer. */
+.sd-bericht:not(.sd-dicht) .sd-bkop:has(.sd-ontv) .sd-aanlijn { display: none; }
+
+.sd-laadbalk { height: 3px; margin: -.25rem 0 .5rem; background: #e3e3e3; border-radius: 2px; overflow: hidden; }
+.sd-laadbalk[hidden] { display: none; }
+.sd-laadbalk > div { height: 100%; width: 0; background: #278dd7; transition: width .3s ease; }

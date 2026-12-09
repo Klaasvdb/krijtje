@@ -28,7 +28,36 @@
     return "<![CDATA[" + String(v).replace(/]]>/g, "]]]]><![CDATA[>") + "]]>";
   }
 
-  async function commando(actie, params, subsysteem = "postboxes") {
+  // Voorrang voor wat je zelf doet. Smartschool behandelt de aanroepen van
+  // een sessie een voor een (PHP houdt de sessie vast zolang een aanroep
+  // loopt), dus een lijst die op de achtergrond binnenkomt, liet een bericht
+  // dat je opent achteraan aanschuiven. Nu wacht de achtergrond zolang er iets
+  // van jou onderweg is, en nog even daarna: openen is meestal drie aanroepen
+  // kort na elkaar (bericht, bijlagen, op gelezen zetten).
+  let voorgrond = 0;
+  let wachtenden = [];
+  let vrijgave = null;
+  function achtergrondWacht() {
+    if (!voorgrond && !vrijgave) return Promise.resolve();
+    return new Promise((r) => wachtenden.push(r)).then(achtergrondWacht);
+  }
+  function voorgrondKlaar() {
+    if (--voorgrond) return;
+    clearTimeout(vrijgave);
+    vrijgave = setTimeout(() => {
+      vrijgave = null;
+      if (voorgrond) return;
+      const w = wachtenden; wachtenden = [];
+      w.forEach((f) => f());
+    }, 400);
+  }
+
+  async function commando(actie, params, subsysteem = "postboxes", achtergrond = false) {
+    if (achtergrond) await achtergrondWacht(); else voorgrond++;
+    try { return await commandoNu(actie, params, subsysteem); } finally { if (!achtergrond) voorgrondKlaar(); }
+  }
+
+  async function commandoNu(actie, params, subsysteem) {
     const p = Object.entries(params).map(([k, v]) => `<param name="${k}">${cdata(v)}</param>`).join("");
     const body = new URLSearchParams({
       command: `<request><command><subsystem>${subsysteem}</subsystem><action>${actie}</action><params>${p}</params></command></request>`,
@@ -56,11 +85,11 @@
   // alle sorteringen langs gaan brengt je dieper.
   const SORTERINGEN = ["date", "from", "status", "attachment", "label"].flatMap((f) => [[f, "desc"], [f, "asc"]]);
 
-  async function koppen(map, veldNaam, richting) {
+  async function koppen(map, veldNaam, richting, achtergrond) {
     const xml = await commando(LIJSTACTIE[map.type] || "message list", {
       boxType: map.type, boxID: map.id, sortField: veldNaam, sortKey: richting,
       poll: "false", poll_ids: "", layout: "new",
-    });
+    }, "postboxes", achtergrond);
     return [...xml.getElementsByTagName("message")].map((m) => {
       const box = veld(m, "realBox") || map.type;
       return {
@@ -289,6 +318,7 @@
           <button type="button" class="sd-actie sd-bijlagenknop" title="Alle bijlagen in deze lijst">Bijlagen</button>
         </div>
         <div class="sd-status" aria-live="polite"></div>
+        <div class="sd-laadbalk" hidden><div></div></div>
         <div class="list new sd-lijst" role="listbox" aria-label="Gesprekken"></div>
       </div>
       <div class="sd-greep" role="separator" aria-orientation="vertical" aria-label="Breedte van de lijst" tabindex="0" title="Sleep om de lijst breder of smaller te maken"></div>
@@ -306,6 +336,7 @@
   const lijstEl = $(".sd-lijst");
   const leesEl = $(".sd-detail");
   const statusEl = $(".sd-status");
+  const laadbalk = $(".sd-laadbalk");
 
   // De hoogte rekent Smartschool zelf uit in `window.onresize`, voor zijn eigen
   // kolommen. Wij doen hetzelfde voor de onze: tot onderaan het venster.
@@ -510,72 +541,133 @@
     window.open(url, "", "width=800,height=775,left=125,top=40,toolbar=no,menubar=no,status=no,location=no,resizable=yes");
   }
 
+  // Wat er nu in het leesvenster staat, per bericht zijn kaart. Openklappen,
+  // dichtklappen en een bericht dat op de achtergrond binnenkomt, werken die
+  // kaarten bij in plaats van alles opnieuw op te bouwen: een kader dat
+  // opnieuw gemaakt wordt, begint klein en groeit, en dan verspringt alles
+  // eronder. Een kaart die blijft, houdt haar kader en haar hoogte.
+  let getekend = null;
+
   function tekenGesprek() {
-    if (staat.gekozen === BIJLAGEN) { tekenBijlagenOverzicht(); return; }
+    if (staat.gekozen === BIJLAGEN) { getekend = null; tekenBijlagenOverzicht(); return; }
     const d = staat.draden.find((x) => x.id === staat.gekozen);
-    leesEl.replaceChildren();
-    if (!d) { leesEl.append(el("div", "msgDetail--empty")); return; }
+    if (!d) { getekend = null; leesEl.replaceChildren(el("div", "msgDetail--empty")); return; }
+
+    // Bijwerken mag zolang het hetzelfde gesprek is: een bericht dat er al stond.
+    const behoud = getekend && d.berichten.some((b) => getekend.kaarten.has(b.box + b.id));
+    if (!behoud) {
+      leesEl.replaceChildren();
+      getekend = { kaarten: new Map(), kopEl: el("div"), bijlagenEl: el("div"), berichtenEl: el("div", "sd-berichten"), bijlagenSleutel: null };
+      leesEl.append(getekend.kopEl, getekend.bijlagenEl, getekend.berichtenEl);
+    }
+    const g = getekend;
 
     const titelrij = el("div", "sd-titelrij");
     titelrij.append(el("h2", "msgSubject smsc-title--1 sd-titel", d.onderwerp));
     if (d.berichten.some((b) => b.box === "inbox" && b.map.startsWith("inbox_"))) titelrij.append(verplaatsKeuze(d));
-    leesEl.append(titelrij);
+    const kopDelen = [titelrij];
     const meerdere = new Set(d.berichten.filter((b) => b.box === "inbox").map((b) => b.van)).size > 1;
-    if (meerdere) {
-      // Eerlijk zeggen hoe de draad tot stand kwam: hij is gereconstrueerd.
-      leesEl.append(el("p", "sd-noot", "Samengesteld op onderwerp en deelnemers; Smartschool zelf houdt geen gesprekken bij."));
+    // Eerlijk zeggen hoe de draad tot stand kwam: hij is gereconstrueerd.
+    if (meerdere) kopDelen.push(el("p", "sd-noot", "Samengesteld op onderwerp en deelnemers; Smartschool zelf houdt geen gesprekken bij."));
+    // De keuzelijst niet vervangen terwijl je ze openhebt.
+    if (!g.kopEl.contains(document.activeElement)) g.kopEl.replaceChildren(...kopDelen);
+
+    // Bijlagen bovenaan: alleen opnieuw als er een bericht met bijlagen bijkwam,
+    // en het nieuwe blok pas in de plaats van het oude als het gevuld is.
+    const bijlagenSleutel = d.berichten.filter((b) => b.bijlage).map((b) => b.box + b.id).join(",");
+    if (bijlagenSleutel !== g.bijlagenSleutel) {
+      g.bijlagenSleutel = bijlagenSleutel;
+      if (!bijlagenSleutel) g.bijlagenEl.replaceChildren();
+      else {
+        const { vak, klaar } = bijlagenVanGesprek(d);
+        if (!g.bijlagenEl.firstChild) g.bijlagenEl.append(vak);
+        else klaar.then(() => { if (g === getekend && g.bijlagenSleutel === bijlagenSleutel) g.bijlagenEl.replaceChildren(vak); });
+      }
     }
 
-    if (d.bijlage) leesEl.append(bijlagenVanGesprek(d));
-
     const laatste = d.berichten[d.berichten.length - 1];
+    const nu = new Set();
+    let volgende = g.berichtenEl.firstChild;
     for (const b of d.berichten) {
       const sleutel = b.box + b.id;
+      nu.add(sleutel);
+      let kt = g.kaarten.get(sleutel);
+      if (!kt) {
+        kt = maakKaart(b);
+        g.kaarten.set(sleutel, kt);
+        g.berichtenEl.insertBefore(kt.kaart, volgende);
+      } else if (kt.kaart === volgende) {
+        volgende = volgende.nextSibling;
+      } else {
+        g.berichtenEl.insertBefore(kt.kaart, volgende);
+      }
+      kt.b = b;
       // Het laatste bericht staat open tenzij je het zelf dichtklapte. Dat is
       // een regel en geen lijst: de draad wordt opnieuw opgebouwd terwijl de
       // rest van de map op de achtergrond binnenkomt (je eigen antwoord uit
-      // Verzonden komt er later bij), en een lijst van wat open stond wees dan
-      // naar een bericht dat niet meer het laatste was.
-      const isOpen = staat.open.has(sleutel) || (b === laatste && !staat.dicht.has(sleutel));
-      const kaart = el("div", "sd-bericht" + (isOpen ? "" : " sd-dicht") + (b.ongelezen ? " sd-nieuw" : ""));
+      // Verzonden komt er later bij). Wat al openstond, blijft open: anders
+      // klapt het vorige laatste bericht dicht onder je ogen.
+      if (kt.open && !staat.dicht.has(sleutel)) staat.open.add(sleutel);
+      zetOpen(kt, staat.open.has(sleutel) || (b === laatste && !staat.dicht.has(sleutel)));
+    }
+    for (const [k, kt] of g.kaarten) if (!nu.has(k)) { kt.kaart.remove(); g.kaarten.delete(k); }
+  }
 
-      const kop = el("div", "msgHeader sd-bkop");
-      kop.tabIndex = 0;
-      kop.setAttribute("role", "button");
-      kop.setAttribute("aria-expanded", String(isOpen));
-      const rij = el("div", "msgHeaderImg");
-      if (b.foto) {
-        const img = el("img", "square_photo_32 rounded_profile_photo");
-        img.src = b.foto; img.alt = "";
-        rij.append(img);
-      }
-      const eigen = b.box !== "inbox";
-      rij.append(
-        el("div", "msgHeaderVal msgHeaderVal--sender", eigen ? "Ik" : namen(b.van).join(", ")),
-        el("div", "msgHeaderVal sd-bdatum", b.datum),
-      );
-      kop.append(rij);
-      if (!isOpen && eigen) kop.append(el("div", "msgHeaderVal sd-aan", "Aan: " + namen(b.van).join(", ")));
-      const wissel = () => {
-        if (isOpen) { staat.open.delete(sleutel); staat.dicht.add(sleutel); } else { staat.open.add(sleutel); staat.dicht.delete(sleutel); }
-        tekenGesprek();
-      };
-      kop.addEventListener("click", wissel);
-      kop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wissel(); } });
-      kaart.append(kop);
+  function maakKaart(b) {
+    const sleutel = b.box + b.id;
+    const kaart = el("div", "sd-bericht sd-dicht");
+    kaart.dataset.sleutel = sleutel;
+    const kop = el("div", "msgHeader sd-bkop");
+    kop.tabIndex = 0;
+    kop.setAttribute("role", "button");
+    const rij = el("div", "msgHeaderImg");
+    if (b.foto) {
+      const img = el("img", "square_photo_32 rounded_profile_photo");
+      img.src = b.foto; img.alt = "";
+      rij.append(img);
+    }
+    const eigen = b.box !== "inbox";
+    rij.append(
+      el("div", "msgHeaderVal msgHeaderVal--sender", eigen ? "Ik" : namen(b.van).join(", ")),
+      el("div", "msgHeaderVal sd-bdatum", b.datum),
+    );
+    kop.append(rij);
+    if (eigen) kop.append(el("div", "msgHeaderVal sd-aanlijn", "Aan: " + namen(b.van).join(", ")));
+    const kt = { kaart, kop, lijf: null, b, open: false };
+    const wissel = () => {
+      const open = !kt.open;
+      if (open) { staat.open.add(sleutel); staat.dicht.delete(sleutel); } else { staat.open.delete(sleutel); staat.dicht.add(sleutel); }
+      zetOpen(kt, open);
+    };
+    kop.addEventListener("click", wissel);
+    kop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wissel(); } });
+    kaart.append(kop);
+    return kt;
+  }
 
-      if (isOpen) {
-        const lijf = el("div", "msgContent");
-        lijf.append(el("div", "msgHeaderVal", "Bezig met laden..."));
-        kaart.append(lijf);
-        bericht(b).then((inh) => {
-          vulBericht(kop, lijf, b, inh);
-          // Pas als het bericht echt in beeld staat, zoals in Smartschool.
-          if (b.ongelezen) markeerGelezen(b).then(() => kaart.classList.toggle("sd-nieuw", b.ongelezen));
-        }, (e) => { lijf.replaceChildren(el("div", "msgHeaderVal", "Kon het bericht niet ophalen: " + e.message)); });
-      }
-      kaart.dataset.sleutel = sleutel;
-      leesEl.append(kaart);
+  function zetOpen(kt, open) {
+    const b = kt.b;
+    kt.open = open;
+    kt.kaart.classList.toggle("sd-dicht", !open);
+    kt.kaart.classList.toggle("sd-nieuw", !!b.ongelezen);
+    kt.kop.setAttribute("aria-expanded", String(open));
+    if (kt.lijf) { kt.lijf.hidden = !open; }
+    else if (open) {
+      const lijf = el("div", "msgContent");
+      // "Bezig met laden" pas na een ogenblik: komt het bericht snel, dan
+      // verschuift er maar een keer iets in plaats van twee keer.
+      const laadtekst = el("div", "msgHeaderVal sd-laadtekst", "Bezig met laden...");
+      laadtekst.hidden = true;
+      setTimeout(() => { laadtekst.hidden = false; }, 300);
+      lijf.append(laadtekst);
+      kt.lijf = lijf;
+      kt.kaart.append(lijf);
+      bericht(b).then((inh) => vulBericht(kt.kop, lijf, b, inh),
+        (e) => lijf.replaceChildren(el("div", "msgHeaderVal", "Kon het bericht niet ophalen: " + e.message)));
+    }
+    // Pas als het bericht echt in beeld staat, zoals in Smartschool.
+    if (open && b.ongelezen) {
+      bericht(b).then(() => markeerGelezen(b)).then(() => kt.kaart.classList.toggle("sd-nieuw", !!kt.b.ongelezen), () => {});
     }
   }
 
@@ -586,7 +678,7 @@
     const titel = el("h3", "smsc-title--3 attachmentList__title titleWithLine grey", "Bijlagen in dit gesprek");
     vak.append(titel);
     const met = d.berichten.filter((b) => b.bijlage);
-    Promise.all(met.map((b) => bijlagen(b).then((l) => [b, l], () => [b, []]))).then((paren) => {
+    const klaar = Promise.all(met.map((b) => bijlagen(b).then((l) => [b, l], () => [b, []]))).then((paren) => {
       let n = 0;
       for (const [b, lijst] of paren) {
         if (!lijst.length) continue;
@@ -599,7 +691,8 @@
           const k = b.box + b.id;
           staat.open.add(k);
           staat.dicht.delete(k);
-          tekenGesprek();
+          const kt = getekend?.kaarten.get(k);
+          if (kt) zetOpen(kt, true);
           leesEl.querySelector(`[data-sleutel="${CSS.escape(k)}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
         });
         const rijen = el("div");
@@ -610,7 +703,7 @@
       titel.textContent = n === 1 ? "Bijlage in dit gesprek" : `Bijlagen in dit gesprek (${n})`;
       if (!n) vak.remove();
     });
-    return vak;
+    return { vak, klaar };
   }
 
   // Het lettertype van de pagina, zodat het bericht in het kader er net zo
@@ -658,11 +751,13 @@
   function vulBericht(kop, lijf, b, inh) {
     const ontvangers = (label, lijst) => {
       if (!lijst.length) return;
-      const r = el("div", "msgHeaderVal");
+      const r = el("div", "msgHeaderVal sd-ontv");
       r.append(el("span", "msgHeaderVal__label", label + ":"));
       lijst.forEach((o, i) => r.append(el("span", o.ongelezen ? "userNotRead" : "", o.naam + (i < lijst.length - 1 ? ", " : ""))));
-      kop.append(r);
+      rijen.push(r);
     };
+    // De ontvangers komen pas samen met de inhoud in beeld: een verschuiving, geen twee.
+    const rijen = [];
     ontvangers("Ontvangers", inh.aan);
     ontvangers("Kopie", inh.cc);
 
@@ -687,22 +782,38 @@
         .sd-citaat[open]>summary{margin-bottom:.4em}
       </style>${verbergCitaat(inh.html)}`;
     const pas = () => {
+      // Een dichtgeklapt bericht meet nul; dan de oude hoogte laten staan.
+      if (!ifr.offsetParent) return;
       // Op de inhoud meten en niet op het document: dat is minstens zo hoog
       // als het kader zelf, en dan krimpt het nooit meer (een citaat dichtklappen).
       try { ifr.style.height = Math.ceil(ifr.contentDocument.body.getBoundingClientRect().height) + 4 + "px"; } catch (_) { /* leeg */ }
     };
+    // Alles onder de kop blijft onzichtbaar (maar wel op volle breedte, om te
+    // meten) tot het kader zijn echte hoogte heeft. Anders staat het eerst
+    // veertig pixels hoog met de knoppen er vlak onder, en springt het dan open.
+    const val = el("div", "msgContentVal");
+    val.append(ifr);
+    const inhoud = el("div", "sd-wacht");
+    const toon = () => {
+      if (!inhoud.classList.contains("sd-wacht")) return;
+      pas();
+      kop.append(...rijen);
+      inhoud.classList.remove("sd-wacht");
+      lijf.querySelector(".sd-laadtekst")?.remove();
+    };
     ifr.addEventListener("load", () => {
       pas();
       try { new ResizeObserver(pas).observe(ifr.contentDocument.body); } catch (_) { /* leeg */ }
+      toon();
     });
-    const val = el("div", "msgContentVal");
-    val.append(ifr);
-    lijf.replaceChildren(val);
+    setTimeout(toon, 1500);
+    inhoud.append(val);
+    lijf.append(inhoud);
 
     if (b.bijlage) {
       const vak = el("div", "attachmentList sd-bijlagen");
       vak.append(el("div", "msgHeaderVal", "Bijlagen ophalen..."));
-      lijf.append(vak);
+      inhoud.append(vak);
       bijlagen(b).then((lijst) => tekenBijlagen(vak, lijst),
         (e) => vak.replaceChildren(el("div", "msgHeaderVal", "Kon de bijlagen niet ophalen: " + e.message)));
     }
@@ -729,7 +840,7 @@
       knop("Doorsturen", "mail_forward_ic_action", () => opstellen(b, 3));
     }
     knop("Markeer als ongelezen", "mail_outline_ic_action", () => markeerOngelezen(b));
-    lijf.append(acties);
+    inhoud.append(acties);
     // Stond je hier een antwoord te typen voor het gesprek opnieuw getekend
     // werd (er kwam iets binnen), dan staat het er weer.
     if (staat.concept && staat.concept.sleutel === b.box + b.id) tekenAntwoord(lijf, b, staat.concept.focus);
@@ -872,6 +983,7 @@
     // Zoals elke mailclient: het laatste bericht open (zie tekenGesprek), en
     // wat ongelezen is.
     if (d) d.berichten.forEach((b) => { if (b.ongelezen) staat.open.add(b.box + b.id); });
+    getekend = null;
     tekenLijst();
     tekenGesprek();
     leesEl.parentElement.scrollTop = 0;
@@ -1181,10 +1293,25 @@
 
   // ---------- laden ----------
 
+  // De laadbalk: hoeveel van de map en de mappen eromheen (archief, eigen
+  // mappen, Verzonden) binnen is. Openen kan intussen gewoon.
   function zetStatus() {
-    const bezig = [staat.map, ...contextVan(staat.map)].some((m) => mapStaat(m).bezig);
+    const mappen = [staat.map, ...contextVan(staat.map)].map(mapStaat);
+    // Tussen twee mappen is er even geen enkele bezig; de keten loopt dan nog.
+    const bezig = staat.laden > 0 || mappen.some((st) => st.bezig);
     const n = staat.draden.length;
-    statusEl.textContent = (n === 1 ? "1 gesprek" : `${n} gesprekken`) + (bezig ? ", dieper zoeken..." : "");
+    let tekst = n === 1 ? "1 gesprek" : `${n} gesprekken`;
+    if (bezig) {
+      const deel = mappen.reduce((som, st) => som + (st.diep ? 1 : st.stappen ? st.stap / st.stappen : 0), 0) / mappen.length;
+      const pct = Math.min(99, Math.round(deel * 100));
+      tekst += ` · oudere berichten laden, ${pct}%`;
+      laadbalk.hidden = false;
+      laadbalk.firstChild.style.width = pct + "%";
+      laadbalk.title = "Het archief, je mappen en Verzonden komen nog binnen. Wat je aanklikt, gaat voor.";
+    } else {
+      laadbalk.hidden = true;
+    }
+    statusEl.textContent = tekst;
   }
 
   function vernieuw() {
@@ -1208,13 +1335,21 @@
     st.bezig = (async () => {
       const voeg = (lijst) => { for (const b of lijst) st.berichten.set(b.box + b.id + b.map, b); };
       try {
-        const eerste = await koppen(map, "date", "desc");
+        st.stap = 0; st.stappen = 1;
+        // De eerste vijftig van de map die je bekijkt, wacht je op; al de rest
+        // is achtergrond en laat wat je aanklikt voorgaan.
+        const getoond = () => staat.map && mapSleutel(staat.map) === mapSleutel(map);
+        const eerste = await koppen(map, "date", "desc", !getoond());
         voeg(eerste);
-        vernieuw();
+        st.stap = 1;
         // Minder dan vijftig: dan is de map in een keer binnen, en de andere
         // sorteringen geven niets nieuws. Scheelt negen aanroepen per kleine map.
-        for (const [f, r] of eerste.length < 50 ? [] : SORTERINGEN.slice(1)) {
-          voeg(await koppen(map, f, r));
+        const rest = eerste.length < 50 ? [] : SORTERINGEN.slice(1);
+        st.stappen = 1 + rest.length;
+        vernieuw();
+        for (const [f, r] of rest) {
+          voeg(await koppen(map, f, r, true));
+          st.stap++;
           vernieuw();
         }
         st.diep = true;
@@ -1237,7 +1372,10 @@
     if (opnieuw) inhoudCache.clear();
     vernieuw();
     // Eerst de map zelf, dan de rest van de gesprekken, een map tegelijk.
-    laadMap(map, opnieuw).then(async () => { for (const m of contextVan(map)) await laadMap(m, opnieuw); });
+    staat.laden = (staat.laden || 0) + 1;
+    laadMap(map, opnieuw)
+      .then(async () => { for (const m of contextVan(map)) await laadMap(m, opnieuw); })
+      .finally(() => { staat.laden--; zetStatus(); });
   }
 
   // ---------- bediening ----------
