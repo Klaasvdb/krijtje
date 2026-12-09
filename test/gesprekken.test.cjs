@@ -1,0 +1,71 @@
+// node test/gesprekken.test.cjs
+// Verzonnen namen; de vormen komen uit het echte postvak (2026-12-08).
+const assert = require("assert");
+const { maakDraden, normOnderwerp, deelnemers } = require("../gesprekken/logica.js");
+
+let id = 1;
+const m = (box, van, onderwerp, datum) => ({ id: id++, box, van, onderwerp, datum, ongelezen: false, bijlage: false });
+
+assert.equal(normOnderwerp("Re: RE: Antw: Fwd:  Toets  hoofdstuk 3"), "toets hoofdstuk 3");
+assert.equal(normOnderwerp("Re[2]: vraag"), "vraag");
+assert.deepEqual(deelnemers("Toon EYCKEN"), deelnemers("Eycken Toon"));
+assert.deepEqual(deelnemers("An (Anneke) Peeters, Bo Mertens"), ["an peeters", "bo mertens"]);
+
+// 1. Heen en weer met een collega, over Postvak IN en Verzonden heen.
+let d = maakDraden([
+  m("outbox", "An Peeters", "Lokaal maandag", "2026-12-01 10:00"),
+  m("inbox", "An Peeters", "Re: Lokaal maandag", "2026-12-01 11:00"),
+  m("outbox", "An Peeters", "Re: Re: Lokaal maandag", "2026-12-01 12:00"),
+]);
+assert.equal(d.length, 1);
+assert.equal(d[0].berichten.length, 3);
+assert.equal(d[0].onderwerp, "Lokaal maandag");
+
+// 2. Zelfde titel naar twee ouders, apart verstuurd: twee gesprekken.
+d = maakDraden([
+  m("outbox", "Mia Claes, moeder van Lars Claes - 5A", "Oudercontact", "2026-12-01 10:00"),
+  m("outbox", "Jan Wouters, vader van Eva Wouters - 4B", "Oudercontact", "2026-12-01 10:05"),
+  m("inbox", "Mia Claes, moeder van Lars Claes - 5A", "Re: Oudercontact", "2026-12-02 09:00"),
+]);
+assert.equal(d.length, 2);
+assert.equal(d.find((x) => x.berichten.length === 2).berichten[1].box, "inbox");
+
+// 3. Een vraag aan een klas en antwoorden van drie leerlingen: een draad.
+d = maakDraden([
+  m("outbox", "4B", "Oefeningen goniometrie", "2026-12-01 10:00"),
+  m("inbox", "Lien Aerts", "Re: Oefeningen goniometrie", "2026-12-01 18:00"),
+  m("inbox", "Tom Smets", "Re: Oefeningen goniometrie", "2026-12-01 19:00"),
+  m("inbox", "Sara Janssens", "Re: Oefeningen goniometrie", "2026-12-02 07:00"),
+]);
+assert.equal(d.length, 1);
+assert.equal(d[0].berichten.length, 4);
+
+// 4. "Vraag" van twee verschillende mensen: te algemeen, dus apart.
+d = maakDraden([
+  m("inbox", "Lien Aerts", "Re: vraag", "2026-12-01 18:00"),
+  m("inbox", "Tom Smets", "Re: vraag", "2026-12-01 19:00"),
+]);
+assert.equal(d.length, 2);
+
+// 5. Hetzelfde onderwerp na maanden stilte: een nieuw gesprek.
+d = maakDraden([
+  m("inbox", "An Peeters", "Klassenraad", "2026-06-20 10:00"),
+  m("inbox", "An Peeters", "Klassenraad", "2026-12-10 10:00"),
+]);
+assert.equal(d.length, 2);
+
+// 6. Zonder onderwerp wordt niet op onderwerp gedraad.
+d = maakDraden([
+  m("inbox", "An Peeters", "* Bericht zonder onderwerp *", "2026-12-01 10:00"),
+  m("inbox", "An Peeters", "* Bericht zonder onderwerp *", "2026-12-01 11:00"),
+]);
+assert.equal(d.length, 2);
+
+// Nieuwste draad eerst.
+d = maakDraden([
+  m("inbox", "A B", "oud onderwerp", "2026-11-01 10:00"),
+  m("inbox", "C D", "nieuw onderwerp", "2026-12-01 10:00"),
+]);
+assert.equal(d[0].onderwerp, "nieuw onderwerp");
+
+console.log("gesprekken: alle tests geslaagd");

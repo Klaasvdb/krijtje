@@ -1,0 +1,128 @@
+// Draden reconstrueren uit Smartschool-koppen.
+//
+// Smartschool geeft geen draad-id mee: geen In-Reply-To, geen References,
+// alleen een vlag `hasreply`. Een draad is hier dus een reconstructie, zoals
+// Gmail doet bij mail zonder headers:
+//
+//   1. hetzelfde onderwerp, na het afpellen van Re:, Antw:, Fwd: ...
+//   2. en minstens een gemeenschappelijke deelnemer,
+//   3. en niet meer dan GAT_DAGEN stilte tussen twee opeenvolgende berichten.
+//
+// Regel 2 is wat twee keer "Vraag" van verschillende mensen uit elkaar houdt.
+// Regel 3 is wat "Oudercontact" van december en van juni uit elkaar houdt.
+//
+// Puur: geen DOM, geen netwerk. Zo is het in node te testen (test.mjs).
+
+const GAT_DAGEN = 45;
+
+const VOORVOEGSEL = /^\s*(?:(?:re|antw|aw|fw|fwd|doorst|tr|wg|rv)\s*(?:\[\d+\]|\(\d+\))?\s*:\s*)+/i;
+
+// Onderwerpen die niets zeggen. Die draden we niet op onderwerp, anders
+// worden alle berichten zonder onderwerp van dezelfde collega een draad.
+const NIETSZEGGEND = new Set(["", "* bericht zonder onderwerp *", "geen onderwerp", "(geen onderwerp)"]);
+
+function normOnderwerp(s) {
+  return (s || "")
+    .replace(VOORVOEGSEL, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+// Een afzenderveld is "Voornaam Achternaam", soms met "(roepnaam)" erin, en in
+// Verzonden een lijst ontvangers met komma's, eventueel afgekapt met "...".
+// Elke deelnemer wordt een sleutel van gesorteerde woorden, zodat
+// "Eycken Toon" en "Toon EYCKEN" dezelfde persoon zijn.
+function isAntwoord(s) {
+  return VOORVOEGSEL.test(s || "");
+}
+
+// "vraag" of "info" zegt te weinig om mensen die elkaar niet kennen in een
+// draad te zetten. Twee woorden of tien tekens wel.
+function specifiek(n) {
+  return n.split(" ").length >= 2 || n.length >= 10;
+}
+
+function deelnemers(veld) {
+  return (veld || "")
+    .replace(/\([^)]*\)/g, " ")
+    .split(/,|;/)
+    .map((stuk) => stuk.replace(/\.\.\.|…/g, " ").toLowerCase().match(/[a-zà-ÿ0-9'-]+/g) || [])
+    .filter((w) => w.length >= 2)
+    .map((w) => w.slice().sort().join(" "));
+}
+
+function tijd(datum) {
+  // "2026-12-07 15:31", in lokale tijd; voor vergelijken volstaat dat.
+  const t = Date.parse((datum || "").replace(" ", "T"));
+  return Number.isNaN(t) ? 0 : t;
+}
+
+// berichten: [{id, box: "inbox"|"outbox", van, onderwerp, datum, ...}]
+// geeft: [{sleutel, onderwerp, berichten: [...oud naar nieuw], laatste, ...}]
+function maakDraden(berichten) {
+  const per = new Map(); // genormaliseerd onderwerp -> berichten
+  const los = [];
+  for (const b of berichten) {
+    const n = normOnderwerp(b.onderwerp);
+    if (NIETSZEGGEND.has(n)) { los.push(b); continue; }
+    if (!per.has(n)) per.set(n, []);
+    per.get(n).push(b);
+  }
+
+  const draden = [];
+  for (const [n, groep] of per) {
+    groep.sort((a, b) => tijd(a.datum) - tijd(b.datum) || a.id - b.id);
+    // Binnen een onderwerp: een bericht hoort bij een bestaande draad als het
+    // er een deelnemer mee deelt en de stilte niet te lang is. Anders begint
+    // het een nieuwe. Oud naar nieuw, dus een draad groeit zoals hij ontstond.
+    const open = [];
+    for (const b of groep) {
+      const wie = new Set(deelnemers(b.van));
+      const t = tijd(b.datum);
+      const binnen = (d) => t - d.tot <= GAT_DAGEN * 86400000;
+      let thuis = null;
+      for (let i = open.length - 1; i >= 0 && !thuis; i--) {
+        if (binnen(open[i]) && [...wie].some((w) => open[i].wie.has(w))) thuis = open[i];
+      }
+      // Geen gedeelde deelnemer, maar wel een antwoord op een specifiek
+      // onderwerp: dan is het vrijwel zeker een antwoord op hetzelfde
+      // groepsbericht (een vraag aan een klas, en acht leerlingen die
+      // antwoorden). Gemeten op het eigen postvak: zo'n groep viel anders in
+      // acht losse draden uiteen. Zonder Re: niet, want dezelfde titel naar
+      // verschillende ouders zijn aparte gesprekken.
+      if (!thuis && isAntwoord(b.onderwerp) && specifiek(n)) {
+        for (let i = open.length - 1; i >= 0 && !thuis; i--) {
+          if (binnen(open[i])) thuis = open[i];
+        }
+      }
+      if (!thuis) {
+        thuis = { sleutel: n, wie: new Set(), tot: t, berichten: [] };
+        open.push(thuis);
+      }
+      thuis.berichten.push(b);
+      wie.forEach((w) => thuis.wie.add(w));
+      thuis.tot = Math.max(thuis.tot, t);
+    }
+    draden.push(...open);
+  }
+  for (const b of los) {
+    draden.push({ sleutel: "", wie: new Set(deelnemers(b.van)), tot: tijd(b.datum), berichten: [b] });
+  }
+
+  for (const d of draden) {
+    const laatste = d.berichten[d.berichten.length - 1];
+    // Het onderwerp zoals het de eerste keer geschreven werd, zonder Re:.
+    d.onderwerp = (d.berichten[0].onderwerp || "").replace(VOORVOEGSEL, "").trim() || "(geen onderwerp)";
+    d.laatste = laatste;
+    d.ongelezen = d.berichten.some((b) => b.ongelezen);
+    d.bijlage = d.berichten.some((b) => b.bijlage);
+    d.id = d.berichten.map((b) => b.box[0] + b.id).join("-");
+  }
+  draden.sort((a, b) => b.tot - a.tot);
+  return draden;
+}
+
+const DradenLogica = { maakDraden, normOnderwerp, deelnemers, GAT_DAGEN };
+if (typeof module !== "undefined") module.exports = DradenLogica;
+if (typeof globalThis !== "undefined") globalThis.DradenLogica = DradenLogica;

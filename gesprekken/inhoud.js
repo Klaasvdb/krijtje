@@ -1,0 +1,1308 @@
+// Krijtje, Gesprekken: een gespreksweergave in het postvak zelf.
+//
+// Geen eigen venster erover, maar in de pagina: de mappenkolom van Smartschool
+// blijft staan en blijft werken, en waar normaal de berichtenlijst en het
+// leesvenster staan, staat in gespreksmodus onze weergave. Die bouwt op de
+// klassen van Smartschool zelf (`modern-message`, `msgHeader`, `smsc-title--1`),
+// zodat ze er uitziet en meebeweegt zoals de rest.
+//
+// Dezelfde XML-dispatcher als de pagina zelf (/?module=Messages&file=dispatcher,
+// subsysteem `postboxes`), met jouw sessie. Er gaat niets naar buiten. Wat de
+// extensie hier schrijft, is alleen de leesstand: gelezen bij openen en met
+// "Alles gelezen", ongelezen met de knop onder een bericht.
+(() => {
+  "use strict";
+  if (window.top !== window) return;
+  const q = new URLSearchParams(location.search);
+  if (q.get("module") !== "Messages") return;
+  if (q.get("file") && q.get("file") !== "index") return; // niet in het opstelvenster
+  const mappenEl = document.getElementById("folders");
+  const mappenTd = document.getElementById("folders_parent_td");
+  if (!mappenEl || !mappenTd || document.getElementById("sd-schakel")) return;
+
+  const { maakDraden } = globalThis.DradenLogica;
+
+  // ---------- de dispatcher ----------
+
+  function cdata(v) {
+    return "<![CDATA[" + String(v).replace(/]]>/g, "]]]]><![CDATA[>") + "]]>";
+  }
+
+  async function commando(actie, params, subsysteem = "postboxes") {
+    const p = Object.entries(params).map(([k, v]) => `<param name="${k}">${cdata(v)}</param>`).join("");
+    const body = new URLSearchParams({
+      command: `<request><command><subsystem>${subsysteem}</subsystem><action>${actie}</action><params>${p}</params></command></request>`,
+    });
+    const r = await fetch("/?module=Messages&file=dispatcher", {
+      method: "POST", body, credentials: "same-origin",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    if (!r.ok) throw new Error("Smartschool antwoordde met HTTP " + r.status);
+    const xml = new DOMParser().parseFromString(await r.text(), "text/xml");
+    if (xml.getElementsByTagName("parsererror").length) throw new Error("onleesbaar antwoord (sessie verlopen?)");
+    return xml;
+  }
+
+  function veld(el, naam) {
+    const k = el.getElementsByTagName(naam)[0];
+    return k ? k.textContent : "";
+  }
+
+  // Elke map heeft dezelfde lijstaanroep; alleen slimme mappen en vlaggen
+  // hebben een eigen actie (uit `loadMessageList` in de bundel van de module).
+  const LIJSTACTIE = { smartfolder: "smartfolder list", smartbox: "smartbox list" };
+
+  // Vijftig per aanroep, geen paging. De sortering bepaalt wélke vijftig, dus
+  // alle sorteringen langs gaan brengt je dieper.
+  const SORTERINGEN = ["date", "from", "status", "attachment", "label"].flatMap((f) => [[f, "desc"], [f, "asc"]]);
+
+  async function koppen(map, veldNaam, richting) {
+    const xml = await commando(LIJSTACTIE[map.type] || "message list", {
+      boxType: map.type, boxID: map.id, sortField: veldNaam, sortKey: richting,
+      poll: "false", poll_ids: "", layout: "new",
+    });
+    return [...xml.getElementsByTagName("message")].map((m) => {
+      const box = veld(m, "realBox") || map.type;
+      return {
+        id: Number(veld(m, "id")),
+        box,                                // voor `show message`
+        map: mapSleutel(map),               // waar hij gevonden werd
+        van: veld(m, "from"),               // in Verzonden: de ontvangers
+        foto: veld(m, "fromImage"),
+        onderwerp: veld(m, "subject"),
+        datum: veld(m, "date"),
+        // Omgekeerd, en dat is geen tikfout: `unread` = 1 betekent gelezen.
+        ongelezen: box === "inbox" && !["1", "true"].includes(veld(m, "unread")),
+        bijlage: !["", "0"].includes(veld(m, "attachment")),
+        beantwoord: veld(m, "hasreply") === "1",
+        doorgestuurd: veld(m, "hasForward") === "1",
+        vlag: veld(m, "label"),
+        antwoordbaar: veld(m, "allowreply") === "1" && veld(m, "allowreplyenabled") !== "0",
+      };
+    }).filter((b) => b.id);
+  }
+
+  const inhoudCache = new Map();
+  async function bericht(b) {
+    const sleutel = b.box + b.id;
+    if (!inhoudCache.has(sleutel)) {
+      inhoudCache.set(sleutel, (async () => {
+        const xml = await commando("show message", { msgID: b.id, boxType: b.box, limitList: "true" });
+        const m = xml.getElementsByTagName("message")[0];
+        if (!m) throw new Error("bericht niet gevonden");
+        // In Verzonden draagt een ontvanger een + of - vooraan: gelezen of niet.
+        const ontv = (tag) => [...(m.getElementsByTagName(tag)[0]?.getElementsByTagName("to") || [])]
+          .map((t) => ({ naam: t.textContent.replace(/^[+-]/, ""), ongelezen: t.textContent.startsWith("-") }));
+        return { van: veld(m, "from"), aan: ontv("receivers"), cc: ontv("ccreceivers"), html: veld(m, "body") };
+      })().catch((e) => { inhoudCache.delete(sleutel); throw e; }));
+    }
+    return inhoudCache.get(sleutel);
+  }
+
+  const bijlagenCache = new Map();
+  function bijlagen(b) {
+    const sleutel = b.box + b.id;
+    if (!bijlagenCache.has(sleutel)) {
+      bijlagenCache.set(sleutel, commando("attachment list", { msgID: b.id }).then((xml) =>
+        [...xml.getElementsByTagName("attachment")].map((a) => ({
+          id: veld(a, "fileID"), naam: veld(a, "name"), soort: veld(a, "mime"),
+          grootte: veld(a, "size"), icoon: veld(a, "icon"), online: veld(a, "wopiAllowed") === "1",
+        })).filter((a) => a.id),
+      ).catch((e) => { bijlagenCache.delete(sleutel); throw e; }));
+    }
+    return bijlagenCache.get(sleutel);
+  }
+
+  // ---------- gelezen en ongelezen ----------
+  //
+  // De enige twee dingen die de extensie schrijft, en dezelfde als de pagina
+  // zelf: openen zet op gelezen ("mark message read", met dezelfde parameters
+  // als `loadMessage`), de knop zet terug ("mark message unread", zoals
+  // `markSelectionUnread`, met clAction "status"). De teller naast de map
+  // werken we bij zoals de pagina dat doet: in de DOM, met de hand.
+
+  function teller(b, verschil) {
+    const t = document.getElementById(b.map + "_unread");
+    if (!t) return;
+    const n = Math.max(0, (parseInt(t.textContent, 10) || 0) + verschil);
+    t.textContent = n ? String(n) : "";
+  }
+
+  async function markeerGelezen(b, alles) {
+    if (!b.ongelezen || b.bezigGelezen) return;
+    b.bezigGelezen = true;
+    try {
+      await commando("mark message read", { msgID: b.id, boxType: b.box, limitList: "true" });
+      b.ongelezen = false;
+      // Wat je net las, blijft onder de filter Ongelezen staan tot je ververst
+      // of de pagina verlaat. "Alles gelezen" is wel bedoeld om op te ruimen.
+      if (!alles) staat.netGelezen.add(b.box + b.id);
+      teller(b, -1);
+      vernieuw();
+    } catch (e) {
+      statusEl.textContent = "Kon niet op gelezen zetten: " + e.message;
+    } finally {
+      b.bezigGelezen = false;
+    }
+  }
+
+  async function markeerOngelezen(b) {
+    const [type, id] = b.map.split("_");
+    try {
+      await commando("mark message unread", { boxType: type, boxID: id, msgID: b.id, clAction: "status" });
+      b.ongelezen = true;
+      staat.netGelezen.delete(b.box + b.id);
+      teller(b, +1);
+      // Dichtklappen: anders zet het openstaande bericht zich meteen weer op gelezen.
+      staat.open.delete(b.box + b.id);
+      staat.dicht.add(b.box + b.id);
+      vernieuw();
+      tekenGesprek();
+    } catch (e) {
+      statusEl.textContent = "Kon niet op ongelezen zetten: " + e.message;
+    }
+  }
+
+  // ---------- mappen ----------
+
+  const mapSleutel = (m) => m.type + "_" + m.id;
+
+  function mapVan(el) {
+    const k = el.closest("[boxtype][boxid]");
+    if (!k || !mappenEl.contains(k)) return null;
+    return { type: k.getAttribute("boxtype"), id: k.getAttribute("boxid"), naam: k.getAttribute("boxname") || "" };
+  }
+
+  // Smartschool zet de gekozen map op `postbox_selected` of `postboxsub_selected`.
+  function gekozenMap() {
+    const el = mappenEl.querySelector(".postbox_selected[boxtype], .postboxsub_selected[boxtype]");
+    return (el && mapVan(el)) || { type: "inbox", id: "0", naam: "Postvak in" };
+  }
+
+  // Wat er bij een map in beeld komt: elk gesprek met minstens een bericht uit
+  // die map. Om dat gesprek heel te tonen, laden we de rest erbij: Postvak in,
+  // het archief en elke eigen map (een gesprek dat je half archiveerde of
+  // verplaatste, blijft zo heel), en Verzonden.
+  const VERZONDEN = { type: "outbox", id: "0", naam: "Verzonden" };
+  function contextVan(map) {
+    if (["draft", "scheduled", "trash"].includes(map.type)) return [];
+    const k = mapSleutel(map);
+    return [...handmatig(), VERZONDEN].filter((m) => mapSleutel(m) !== k);
+  }
+
+  // ---------- toestand ----------
+
+  const staat = {
+    aan: false,
+    map: null,
+    perMap: new Map(),  // mapSleutel -> {berichten: Map, diep: bool, bezig: Promise}
+    draden: [],
+    gekozen: null,
+    open: new Set(),   // berichten die je openklapte (of die ongelezen waren)
+    dicht: new Set(),  // berichten die je dichtklapte
+    zoek: "",
+    netGelezen: new Set(),
+    concept: null,     // {sleutel, tekst}: het antwoord dat je aan het typen bent
+    sorteer: "nieuw",
+    filter: "alle",
+  };
+  try {
+    staat.sorteer = localStorage.getItem("sd-sorteer") || "nieuw";
+    staat.filter = localStorage.getItem("sd-filter") || "alle";
+  } catch (_) { /* leeg */ }
+  const BIJLAGEN = "__bijlagen"; // staat.gekozen voor het bijlagenoverzicht
+
+  function mapStaat(map) {
+    const k = mapSleutel(map);
+    if (!staat.perMap.has(k)) staat.perMap.set(k, { berichten: new Map(), diep: false, bezig: null });
+    return staat.perMap.get(k);
+  }
+
+  function herbereken() {
+    if (!staat.map) return;
+    const alle = new Map();
+    // Een bericht kan in twee mappen opduiken (een slimme map en de map waar
+    // het echt staat). Eén keer tonen, en de versie van de map die je bekijkt
+    // wint: die bepaalt of het gesprek hier hoort.
+    for (const m of [...contextVan(staat.map), staat.map]) {
+      for (const b of mapStaat(m).berichten.values()) alle.set(b.box + b.id, b);
+    }
+    const hier = mapSleutel(staat.map);
+    staat.draden = maakDraden([...alle.values()]).filter((d) => d.berichten.some((b) => b.map === hier));
+  }
+
+  // ---------- opbouw ----------
+
+  const el = (tag, cls, tekst) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (tekst != null) e.textContent = tekst;
+    return e;
+  };
+
+  // De schakelaar, linksboven in de mappenkolom: daar kijk je eerst.
+  const schakel = el("div", "sd-schakel");
+  schakel.id = "sd-schakel";
+  schakel.innerHTML = `
+    <label class="sd-schakel__label">
+      <input type="checkbox" class="sd-schakel__vak" role="switch">
+      <span class="sd-schakel__ico" aria-hidden="true"></span>
+      <span class="sd-schakel__tekst">Gesprekken</span>
+      <span class="sd-schakel__baan" aria-hidden="true"><span class="sd-schakel__duim"></span></span>
+    </label>`;
+  mappenEl.prepend(schakel);
+  const beheerKnop = el("button", "sd-mappenbeheer", "Mappen beheren");
+  beheerKnop.type = "button";
+  mappenEl.append(beheerKnop);
+  const vak = schakel.querySelector("input");
+
+  // Onze kolommen, als extra cel in de rij van Smartschool.
+  const td = el("td");
+  td.id = "sd-td";
+  td.innerHTML = `
+    <div id="sd-paneel">
+      <div class="sd-lijstkol">
+        <div class="msgcell__head">
+          <h1 class="msgcell__head__title smsc-title--1 sd-maptitel"></h1>
+          <button type="button" class="sd-icoonknop sd-ververs" title="Opnieuw ophalen"></button>
+        </div>
+        <input class="sd-zoek" type="search" placeholder="Zoek op onderwerp of naam" aria-label="Zoek in de gesprekken">
+        <div class="sd-werkbalk">
+          <select class="sd-keuze sd-sorteer" aria-label="Sorteren" title="Sorteren">
+            <option value="nieuw">Nieuwste eerst</option>
+            <option value="oud">Oudste eerst</option>
+            <option value="ongelezen">Ongelezen eerst</option>
+            <option value="naam">Naam (A-Z)</option>
+            <option value="onderwerp">Onderwerp (A-Z)</option>
+            <option value="grootte">Langste gesprek eerst</option>
+          </select>
+          <select class="sd-keuze sd-filter" aria-label="Tonen" title="Tonen">
+            <option value="alle">Alle</option>
+            <option value="ongelezen">Ongelezen</option>
+            <option value="bijlage">Met bijlage</option>
+            <option value="vlag">Met vlag</option>
+            <option value="onbeantwoord">Niet beantwoord</option>
+          </select>
+        </div>
+        <div class="sd-werkbalk">
+          <button type="button" class="sd-actie sd-allesgelezen" title="Zet elk ongelezen bericht in deze lijst op gelezen">Alles gelezen</button>
+          <button type="button" class="sd-actie sd-bijlagenknop" title="Alle bijlagen in deze lijst">Bijlagen</button>
+        </div>
+        <div class="sd-status" aria-live="polite"></div>
+        <div class="list new sd-lijst" role="listbox" aria-label="Gesprekken"></div>
+      </div>
+      <div class="sd-greep" role="separator" aria-orientation="vertical" aria-label="Breedte van de lijst" tabindex="0" title="Sleep om de lijst breder of smaller te maken"></div>
+      <div class="sd-leeskol" role="main" aria-label="Gesprek">
+        <div class="detail sd-detail"><div class="msgDetail--empty"></div></div>
+      </div>
+    </div>`;
+  mappenTd.parentElement.append(td);
+
+  const $ = (s) => td.querySelector(s);
+  const icoon = (e, pad) => { e.style.backgroundImage = `url("${location.origin}/smsc/svg/${pad}")`; };
+  icoon(schakel.querySelector(".sd-schakel__ico"), "mail_reply_all/mail_reply_all_24x24.svg");
+  icoon($(".sd-ververs"), "refresh/refresh_24x24.svg");
+  const paneel = $("#sd-paneel");
+  const lijstEl = $(".sd-lijst");
+  const leesEl = $(".sd-detail");
+  const statusEl = $(".sd-status");
+
+  // De hoogte rekent Smartschool zelf uit in `window.onresize`, voor zijn eigen
+  // kolommen. Wij doen hetzelfde voor de onze: tot onderaan het venster.
+  function pasHoogte() {
+    if (!staat.aan) return;
+    const r = paneel.getBoundingClientRect();
+    paneel.style.height = Math.max(343, window.innerHeight - r.top - 12) + "px";
+    // Een tabelcel groeit mee met wat erin staat; zonder vaste breedte schuift
+    // het leesvenster rechts uit beeld.
+    paneel.style.width = Math.max(600, document.documentElement.clientWidth - r.left - 8) + "px";
+  }
+  window.addEventListener("resize", () => { pasHoogte(); zetBreedte(lijstBreedte); });
+
+  // ---------- de lijst breder of smaller slepen ----------
+  //
+  // Zoals de greep tussen lijst en leesvenster in Smartschool zelf, maar
+  // onthouden per browser. Ook met de pijltjes, als de greep de focus heeft.
+  const lijstKol = $(".sd-lijstkol");
+  const greep = $(".sd-greep");
+  const MIN_LIJST = 260, MIN_LEES = 360;
+  let lijstBreedte = 380;
+  try { lijstBreedte = Number(localStorage.getItem("sd-lijstbreedte")) || 380; } catch (_) { /* leeg */ }
+
+  // `lijstBreedte` is wat je koos; wat er getoond wordt, past zich aan een
+  // smaller venster aan zonder die keuze te vergeten.
+  function zetBreedte(px, slepen) {
+    lijstBreedte = Math.round(Math.max(MIN_LIJST, px));
+    const max = paneel.clientWidth ? Math.max(MIN_LIJST, paneel.clientWidth - MIN_LEES) : Infinity;
+    const getoond = Math.min(max, lijstBreedte);
+    if (slepen) lijstBreedte = getoond; // tijdens slepen telt wat je ziet
+    lijstKol.style.flexBasis = getoond + "px";
+    greep.setAttribute("aria-valuenow", String(getoond));
+  }
+  function bewaarBreedte() {
+    try { localStorage.setItem("sd-lijstbreedte", String(lijstBreedte)); } catch (_) { /* leeg */ }
+  }
+  zetBreedte(lijstBreedte);
+
+  greep.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    greep.setPointerCapture(e.pointerId);
+    const start = e.clientX, van = lijstKol.getBoundingClientRect().width;
+    document.documentElement.classList.add("sd-slepen");
+    const beweeg = (ev) => zetBreedte(van + ev.clientX - start, true);
+    const los = () => {
+      greep.removeEventListener("pointermove", beweeg);
+      greep.removeEventListener("pointerup", los);
+      greep.removeEventListener("pointercancel", los);
+      document.documentElement.classList.remove("sd-slepen");
+      bewaarBreedte();
+    };
+    greep.addEventListener("pointermove", beweeg);
+    greep.addEventListener("pointerup", los);
+    greep.addEventListener("pointercancel", los);
+  });
+  greep.addEventListener("keydown", (e) => {
+    const stap = e.shiftKey ? 80 : 20;
+    const nu = lijstKol.getBoundingClientRect().width;
+    if (e.key === "ArrowLeft") zetBreedte(nu - stap, true);
+    else if (e.key === "ArrowRight") zetBreedte(nu + stap, true);
+    else return;
+    e.preventDefault();
+    bewaarBreedte();
+  });
+  // Dubbelklik zet terug op de standaardbreedte van Smartschool.
+  greep.addEventListener("dblclick", () => { zetBreedte(380); bewaarBreedte(); });
+
+  // ---------- weergave ----------
+
+  const MAANDEN = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+  function kortDatum(s) {
+    const [d, t] = (s || "").split(" ");
+    if (!d) return "";
+    const [j, m, dag] = d.split("-").map(Number);
+    const nu = new Date();
+    if (nu.getFullYear() === j && nu.getMonth() + 1 === m && nu.getDate() === dag) return t || "";
+    return `${dag} ${MAANDEN[m - 1]}` + (j !== nu.getFullYear() ? ` ${j}` : "");
+  }
+
+  // Een ouder heet "Mia Claes, moeder van Lars Claes - 5LWI": die komma scheidt
+  // geen twee mensen. Een stuk dat met een kleine letter begint, hoort bij het
+  // vorige.
+  function namen(veldTekst) {
+    const uit = [];
+    for (const ruw of (veldTekst || "").split(",")) {
+      const s = ruw.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+      if (!s || s === "..." || s === "…") continue;
+      if (uit.length && /^[a-zà-ÿ]/.test(s)) uit[uit.length - 1] += ", " + s;
+      else uit.push(s);
+    }
+    return uit;
+  }
+
+  function wieVanDraad(d) {
+    const gezien = [];
+    let ik = false;
+    for (const b of d.berichten) {
+      if (b.box === "outbox" || b.box === "draft" || b.box === "scheduled") { ik = true; continue; }
+      for (const n of namen(b.van)) if (!gezien.includes(n)) gezien.push(n);
+    }
+    if (!gezien.length) {
+      const aan = namen(d.laatste.van);
+      return "Aan: " + aan.slice(0, 2).join(", ") + (aan.length > 2 ? ` +${aan.length - 2}` : "");
+    }
+    if (gezien.length === 1 && !ik) return gezien[0];
+    const kort = gezien.map((n) => n.split(" ")[0]);
+    let s = kort.slice(0, 3).join(", ") + (kort.length > 3 ? ` +${kort.length - 3}` : "");
+    if (ik) s = "ik, " + s;
+    return s;
+  }
+
+  function fotoVan(d) {
+    const van = [...d.berichten].reverse().find((b) => b.box === "inbox" && b.foto);
+    return (van || d.laatste).foto || "";
+  }
+
+  // Wat er in de lijst staat: zoeken, dan filteren, dan sorteren. De draden
+  // zelf komen nieuwste eerst uit maakDraden.
+  const FILTERS = {
+    alle: () => true,
+    ongelezen: (d) => d.berichten.some((b) => b.ongelezen || staat.netGelezen.has(b.box + b.id)),
+    bijlage: (d) => d.bijlage,
+    vlag: (d) => d.berichten.some((b) => VLAG[b.vlag]),
+    // Het laatste bericht kwam binnen en is niet beantwoord: de bal ligt bij jou.
+    onbeantwoord: (d) => d.laatste.box === "inbox" && !d.laatste.beantwoord && d.laatste.antwoordbaar,
+  };
+  const tijd = (d) => d.laatste.datum || "";
+  const SORTEER = {
+    nieuw: null,
+    oud: (a, b) => tijd(a).localeCompare(tijd(b)),
+    ongelezen: (a, b) => (FILTERS.ongelezen(b) - FILTERS.ongelezen(a)) || tijd(b).localeCompare(tijd(a)),
+    naam: (a, b) => wieVanDraad(a).localeCompare(wieVanDraad(b), "nl", { sensitivity: "base" }),
+    onderwerp: (a, b) => a.onderwerp.localeCompare(b.onderwerp, "nl", { sensitivity: "base" }),
+    grootte: (a, b) => (b.berichten.length - a.berichten.length) || tijd(b).localeCompare(tijd(a)),
+  };
+  function zichtbareDraden() {
+    const z = staat.zoek.trim().toLowerCase();
+    // Het gesprek dat je open hebt, blijft staan tot je een ander kiest, ook
+    // als het niet meer aan de filter voldoet: anders verdwijnt een ongelezen
+    // gesprek onder je cursor zodra je het opent.
+    const f = FILTERS[staat.filter] || FILTERS.alle;
+    let lijst = staat.draden.filter((d) => f(d) || d.id === staat.gekozen);
+    if (z) {
+      lijst = lijst.filter((d) =>
+        d.onderwerp.toLowerCase().includes(z) || d.berichten.some((b) => b.van.toLowerCase().includes(z)));
+    }
+    const s = SORTEER[staat.sorteer];
+    return s ? [...lijst].sort(s) : lijst;
+  }
+
+  const VLAG = { "1": "green", "2": "yellow", "3": "red", "4": "blue" };
+
+  function tekenLijst() {
+    const draden = zichtbareDraden();
+    lijstEl.replaceChildren();
+    for (const d of draden) {
+      const rij = el("div", "modern-message sd-draad" + (d.ongelezen ? " modern-message--new" : "") +
+        (d.id === staat.gekozen ? " modern-message--selected" : ""));
+      rij.setAttribute("role", "option");
+      rij.setAttribute("aria-selected", String(d.id === staat.gekozen));
+      rij.tabIndex = 0;
+      rij.dataset.id = d.id;
+      rij.draggable = true;
+
+      const foto = el("div", "modern-message__image");
+      const src = fotoVan(d);
+      if (src) { const img = el("img"); img.src = src; img.alt = ""; foto.append(img); }
+
+      const naam = el("div", "modern-message__name", wieVanDraad(d));
+      if (d.berichten.length > 1) naam.append(el("span", "sd-aantal", " " + d.berichten.length));
+
+      const iconen = el("div", "modern-message__icons");
+      const vlag = d.berichten.map((b) => VLAG[b.vlag]).find(Boolean);
+      if (vlag) iconen.append(el("span", "modern-message__icon modern-message__icon--" + vlag));
+      if (d.bijlage) iconen.append(el("span", "modern-message__icon modern-message__icon--attachment"));
+      const l = d.laatste;
+      if (l.beantwoord || l.doorgestuurd) {
+        iconen.append(el("span", "modern-message__icon modern-message__icon--" +
+          (l.beantwoord && l.doorgestuurd ? "forwarded-and-replied" : l.beantwoord ? "replied" : "forwarded")));
+      }
+
+      const r1 = el("div", "modern-message__content__row");
+      r1.append(naam, el("div", "modern-message__date", kortDatum(d.laatste.datum)));
+      const r2 = el("div", "modern-message__content__row");
+      r2.append(el("div", "modern-message__subject", d.onderwerp), iconen);
+      const inhoud = el("div", "modern-message__content");
+      inhoud.append(r1, r2);
+
+      rij.append(el("div", "modern-message__read-status"), foto, inhoud);
+      lijstEl.append(rij);
+    }
+    if (!draden.length) {
+      const leeg = el("div", "msglist__empty");
+      const gefilterd = staat.zoek || staat.filter !== "alle";
+      leeg.append(el("div", "msglist__empty__label", gefilterd ? "Niets gevonden." : (mapStaat(staat.map).bezig ? "Bezig met laden..." : "Geen gesprekken in deze map.")));
+      lijstEl.append(leeg);
+    }
+  }
+
+  function opstellen(b, soort) {
+    const url = `/?module=Messages&file=composeMessage&boxType=${b.box}&composeType=${soort}&msgID=${b.id}`;
+    window.open(url, "", "width=800,height=775,left=125,top=40,toolbar=no,menubar=no,status=no,location=no,resizable=yes");
+  }
+
+  function tekenGesprek() {
+    if (staat.gekozen === BIJLAGEN) { tekenBijlagenOverzicht(); return; }
+    const d = staat.draden.find((x) => x.id === staat.gekozen);
+    leesEl.replaceChildren();
+    if (!d) { leesEl.append(el("div", "msgDetail--empty")); return; }
+
+    const titelrij = el("div", "sd-titelrij");
+    titelrij.append(el("h2", "msgSubject smsc-title--1 sd-titel", d.onderwerp));
+    if (d.berichten.some((b) => b.box === "inbox" && b.map.startsWith("inbox_"))) titelrij.append(verplaatsKeuze(d));
+    leesEl.append(titelrij);
+    const meerdere = new Set(d.berichten.filter((b) => b.box === "inbox").map((b) => b.van)).size > 1;
+    if (meerdere) {
+      // Eerlijk zeggen hoe de draad tot stand kwam: hij is gereconstrueerd.
+      leesEl.append(el("p", "sd-noot", "Samengesteld op onderwerp en deelnemers; Smartschool zelf houdt geen gesprekken bij."));
+    }
+
+    if (d.bijlage) leesEl.append(bijlagenVanGesprek(d));
+
+    const laatste = d.berichten[d.berichten.length - 1];
+    for (const b of d.berichten) {
+      const sleutel = b.box + b.id;
+      // Het laatste bericht staat open tenzij je het zelf dichtklapte. Dat is
+      // een regel en geen lijst: de draad wordt opnieuw opgebouwd terwijl de
+      // rest van de map op de achtergrond binnenkomt (je eigen antwoord uit
+      // Verzonden komt er later bij), en een lijst van wat open stond wees dan
+      // naar een bericht dat niet meer het laatste was.
+      const isOpen = staat.open.has(sleutel) || (b === laatste && !staat.dicht.has(sleutel));
+      const kaart = el("div", "sd-bericht" + (isOpen ? "" : " sd-dicht") + (b.ongelezen ? " sd-nieuw" : ""));
+
+      const kop = el("div", "msgHeader sd-bkop");
+      kop.tabIndex = 0;
+      kop.setAttribute("role", "button");
+      kop.setAttribute("aria-expanded", String(isOpen));
+      const rij = el("div", "msgHeaderImg");
+      if (b.foto) {
+        const img = el("img", "square_photo_32 rounded_profile_photo");
+        img.src = b.foto; img.alt = "";
+        rij.append(img);
+      }
+      const eigen = b.box !== "inbox";
+      rij.append(
+        el("div", "msgHeaderVal msgHeaderVal--sender", eigen ? "Ik" : namen(b.van).join(", ")),
+        el("div", "msgHeaderVal sd-bdatum", b.datum),
+      );
+      kop.append(rij);
+      if (!isOpen && eigen) kop.append(el("div", "msgHeaderVal sd-aan", "Aan: " + namen(b.van).join(", ")));
+      const wissel = () => {
+        if (isOpen) { staat.open.delete(sleutel); staat.dicht.add(sleutel); } else { staat.open.add(sleutel); staat.dicht.delete(sleutel); }
+        tekenGesprek();
+      };
+      kop.addEventListener("click", wissel);
+      kop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wissel(); } });
+      kaart.append(kop);
+
+      if (isOpen) {
+        const lijf = el("div", "msgContent");
+        lijf.append(el("div", "msgHeaderVal", "Bezig met laden..."));
+        kaart.append(lijf);
+        bericht(b).then((inh) => {
+          vulBericht(kop, lijf, b, inh);
+          // Pas als het bericht echt in beeld staat, zoals in Smartschool.
+          if (b.ongelezen) markeerGelezen(b).then(() => kaart.classList.toggle("sd-nieuw", b.ongelezen));
+        }, (e) => { lijf.replaceChildren(el("div", "msgHeaderVal", "Kon het bericht niet ophalen: " + e.message)); });
+      }
+      kaart.dataset.sleutel = sleutel;
+      leesEl.append(kaart);
+    }
+  }
+
+  // Alle bijlagen van een gesprek bovenaan, met bij elk van wie en wanneer.
+  // Een klik op die regel klapt dat bericht open en springt ernaartoe.
+  function bijlagenVanGesprek(d) {
+    const vak = el("div", "attachmentList sd-bijlagen sd-gesprekbijlagen");
+    const titel = el("h3", "smsc-title--3 attachmentList__title titleWithLine grey", "Bijlagen in dit gesprek");
+    vak.append(titel);
+    const met = d.berichten.filter((b) => b.bijlage);
+    Promise.all(met.map((b) => bijlagen(b).then((l) => [b, l], () => [b, []]))).then((paren) => {
+      let n = 0;
+      for (const [b, lijst] of paren) {
+        if (!lijst.length) continue;
+        n += lijst.length;
+        const herkomst = el("button", "sd-gesprekbijlagen__van",
+          (b.box === "inbox" ? namen(b.van).join(", ") : "Ik") + " · " + kortDatum(b.datum));
+        herkomst.type = "button";
+        herkomst.title = "Naar dit bericht";
+        herkomst.addEventListener("click", () => {
+          const k = b.box + b.id;
+          staat.open.add(k);
+          staat.dicht.delete(k);
+          tekenGesprek();
+          leesEl.querySelector(`[data-sleutel="${CSS.escape(k)}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+        });
+        const rijen = el("div");
+        tekenBijlagen(rijen, lijst);
+        rijen.querySelector("h3")?.remove();
+        vak.append(herkomst, rijen);
+      }
+      titel.textContent = n === 1 ? "Bijlage in dit gesprek" : `Bijlagen in dit gesprek (${n})`;
+      if (!n) vak.remove();
+    });
+    return vak;
+  }
+
+  // Het lettertype van de pagina, zodat het bericht in het kader er net zo
+  // uitziet als in Smartschool zelf.
+  const fontLink = document.querySelector('link[href*="open-sans"]');
+  const basis = getComputedStyle(document.body);
+
+  // Het geciteerde vorige bericht onder een antwoord. Smartschool zet het na
+  // een <p class="msg_partial"> ("Op ... schreef ...:"), in blauwe geneste
+  // div's (color #033399). Mail van buiten gebruikt blockquote of de klassen
+  // van Gmail en Outlook. Alles vanaf daar gaat in een <details>: dicht, en
+  // open te klappen zonder script, want in het kader mag geen script lopen.
+  // Staat er voor het citaat niets, dan is het geen antwoord maar het bericht
+  // zelf (bv. doorgestuurd), en laten we het staan.
+  const CITAAT = 'p.msg_partial, div[style*="033399"], blockquote, .gmail_quote, #divRplyFwdMsg, #appendonsend, .moz-cite-prefix';
+  function verbergCitaat(html) {
+    const doc = new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, "text/html");
+    const start = doc.body.querySelector(CITAAT);
+    if (!start) return html;
+    const ervoor = doc.createRange();
+    ervoor.setStart(doc.body, 0);
+    ervoor.setEndBefore(start);
+    const tekst = ervoor.toString().replace(/\s+/g, "");
+    const beeld = ervoor.cloneContents().querySelector("img");
+    if (!tekst && !beeld) return html;
+    const details = doc.createElement("details");
+    details.className = "sd-citaat";
+    const samen = doc.createElement("summary");
+    samen.title = "Eerder bericht tonen";
+    samen.textContent = "•••";
+    details.append(samen);
+    // Het citaat en alles wat erna komt op hetzelfde niveau.
+    const ouder = start.parentNode;
+    let n = start;
+    while (n) { const volgende = n.nextSibling; details.append(n); n = volgende; }
+    ouder.append(details);
+    // Lege regels die er net voor stonden, mogen weg.
+    let vorige = details.previousSibling;
+    while (vorige && (vorige.nodeName === "BR" || (vorige.nodeType === 3 && !vorige.textContent.trim()))) {
+      const weg = vorige; vorige = vorige.previousSibling; weg.remove();
+    }
+    return doc.body.innerHTML;
+  }
+
+  function vulBericht(kop, lijf, b, inh) {
+    const ontvangers = (label, lijst) => {
+      if (!lijst.length) return;
+      const r = el("div", "msgHeaderVal");
+      r.append(el("span", "msgHeaderVal__label", label + ":"));
+      lijst.forEach((o, i) => r.append(el("span", o.ongelezen ? "userNotRead" : "", o.naam + (i < lijst.length - 1 ? ", " : ""))));
+      kop.append(r);
+    };
+    ontvangers("Ontvangers", inh.aan);
+    ontvangers("Kopie", inh.cc);
+
+    // De inhoud is html van wie het schreef. In een iframe zonder
+    // allow-scripts: niets ervan kan uitvoeren. allow-same-origin is er alleen
+    // om de hoogte te meten, en is veilig zolang scripts uit staan.
+    const ifr = document.createElement("iframe");
+    ifr.className = "sd-body";
+    ifr.title = "Inhoud van het bericht";
+    ifr.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+    ifr.srcdoc = `<!doctype html><meta charset="utf-8"><base target="_blank">` +
+      (fontLink ? `<link rel="stylesheet" href="${fontLink.href}">` : "") +
+      `<style>
+        body{display:flow-root} html,body{margin:0;padding:0;font-family:${basis.fontFamily};font-size:${basis.fontSize};line-height:1.5;color:#262626;overflow-wrap:anywhere}
+        img{max-width:100%;height:auto} table{max-width:100%} a{color:#278dd7}
+        blockquote{margin:.6em 0;padding-left:.8em;border-left:3px solid #ccc;color:#868686}
+        .sd-citaat{margin-top:.6em}
+        .sd-citaat>summary{display:inline-block;list-style:none;padding:0 .5em;border:1px solid #ccc;border-radius:4px;
+          background:#f1f1f1;color:#868686;font-size:11px;line-height:1.3;letter-spacing:1px;cursor:pointer}
+        .sd-citaat>summary::-webkit-details-marker{display:none}
+        .sd-citaat>summary:hover{background:#e3e3e3;color:#262626}
+        .sd-citaat[open]>summary{margin-bottom:.4em}
+      </style>${verbergCitaat(inh.html)}`;
+    const pas = () => {
+      // Op de inhoud meten en niet op het document: dat is minstens zo hoog
+      // als het kader zelf, en dan krimpt het nooit meer (een citaat dichtklappen).
+      try { ifr.style.height = Math.ceil(ifr.contentDocument.body.getBoundingClientRect().height) + 4 + "px"; } catch (_) { /* leeg */ }
+    };
+    ifr.addEventListener("load", () => {
+      pas();
+      try { new ResizeObserver(pas).observe(ifr.contentDocument.body); } catch (_) { /* leeg */ }
+    });
+    const val = el("div", "msgContentVal");
+    val.append(ifr);
+    lijf.replaceChildren(val);
+
+    if (b.bijlage) {
+      const vak = el("div", "attachmentList sd-bijlagen");
+      vak.append(el("div", "msgHeaderVal", "Bijlagen ophalen..."));
+      lijf.append(vak);
+      bijlagen(b).then((lijst) => tekenBijlagen(vak, lijst),
+        (e) => vak.replaceChildren(el("div", "msgHeaderVal", "Kon de bijlagen niet ophalen: " + e.message)));
+    }
+
+    if (b.box !== "inbox") return;
+    const acties = el("div", "sd-acties");
+    // De klassen replymsg enz. dragen hun icoon alleen binnen `.menu-item` van
+    // Smartschool; daarom zetten we de svg zelf, met dezelfde paden.
+    const knop = (tekst, svg, doe) => {
+      const k = el("button", "sd-actie", tekst);
+      k.type = "button";
+      const ico = el("span", "sd-actie__ico");
+      icoon(ico, `${svg}/${svg}_16x16.svg`);
+      k.prepend(ico);
+      k.addEventListener("click", doe);
+      acties.append(k);
+    };
+    if (b.antwoordbaar) {
+      knop("Beantwoorden", "mail_reply_ic_action", () => {
+        staat.concept = { sleutel: b.box + b.id, tekst: staat.concept?.sleutel === b.box + b.id ? staat.concept.tekst : "" };
+        tekenAntwoord(lijf, b, true);
+      });
+      knop("Beantwoord allen", "mail_reply_all_ic_action", () => opstellen(b, 2));
+      knop("Doorsturen", "mail_forward_ic_action", () => opstellen(b, 3));
+    }
+    knop("Markeer als ongelezen", "mail_outline_ic_action", () => markeerOngelezen(b));
+    lijf.append(acties);
+    // Stond je hier een antwoord te typen voor het gesprek opnieuw getekend
+    // werd (er kwam iets binnen), dan staat het er weer.
+    if (staat.concept && staat.concept.sleutel === b.box + b.id) tekenAntwoord(lijf, b, staat.concept.focus);
+  }
+
+  // ---------- antwoorden in het venster ----------
+  //
+  // Zoals het antwoordvenster van Smartschool, zonder het venster: de pagina
+  // ?module=Messages&file=composeMessage&composeType=1&msgID=.. ophalen, haar
+  // verborgen velden overnemen (origMsgID, composeAction 2, encryptedSender,
+  // randomDir...) en het formulier posten met onderwerp en tekst. De
+  // ontvanger staat er niet bij: Smartschool haalt die zelf uit origMsgID.
+  // We controleren wel dat het venster echt een antwoord op dit bericht is;
+  // anders gaat er niets weg.
+
+  function alsHtml(tekst) {
+    const veilig = tekst.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return veilig.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)
+      .map((x) => "<p>" + x.replace(/\n/g, "<br>") + "</p>").join("");
+  }
+
+  async function verstuurAntwoord(b, tekst) {
+    const url = `/?module=Messages&file=composeMessage&boxType=${encodeURIComponent(b.box)}&composeType=1&msgID=${b.id}`;
+    const r = await fetch(url, { credentials: "same-origin" });
+    if (!r.ok) throw new Error("antwoordvenster gaf HTTP " + r.status);
+    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    const verborgen = {};
+    for (const i of doc.querySelectorAll("input[type=hidden][name]")) verborgen[i.name] = i.value || "";
+    if (String(verborgen.origMsgID || "") !== String(b.id)) throw new Error("het antwoordvenster hoort niet bij dit bericht; er is niets verstuurd");
+    if (String(verborgen.composeAction || "") !== "2") throw new Error("het venster is geen antwoord; er is niets verstuurd");
+    let onderwerp = (b.onderwerp || "").trim();
+    if (!/^re:/i.test(onderwerp)) onderwerp = "Re: " + onderwerp;
+    const velden = {
+      module: "Messages", file: "composeMessage", boxType: b.box, composeType: "1", msgID: String(b.id),
+      encryptedSender: verborgen.encryptedSender || "", send: "send",
+      origMsgID: verborgen.origMsgID, composeAction: verborgen.composeAction,
+      randomDir: verborgen.randomDir || "", uniqueUsc: verborgen.uniqueUsc || "",
+      showTab: verborgen.showTab || "tab1Container", delFile: verborgen.delFile || "0",
+      msgFormSelectedTab: verborgen.msgFormSelectedTab || "", sendDate: verborgen.sendDate || "",
+      searchField3: "", searchField1: "", searchField4: "", searchField5: "",
+      subject: onderwerp, copyToLVS: "dontCopyToLVS", message: alsHtml(tekst), bcc: "0",
+    };
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(velden)) fd.append(k, v);
+    const p = await fetch(url, { method: "POST", body: fd, credentials: "same-origin" });
+    if (!p.ok) throw new Error("versturen gaf HTTP " + p.status);
+  }
+
+  function tekenAntwoord(lijf, b, focus) {
+    lijf.querySelector(".sd-antwoord")?.remove();
+    const vak = el("div", "sd-antwoord");
+    const kop = el("div", "sd-antwoord__kop", "Antwoord aan " + (namen(b.van)[0] || "afzender"));
+    const veld = el("textarea", "sd-antwoord__tekst");
+    veld.rows = 6;
+    veld.placeholder = "Typ je antwoord. Ctrl+Enter verstuurt.";
+    veld.value = staat.concept?.tekst || "";
+    veld.addEventListener("input", () => { staat.concept = { sleutel: b.box + b.id, tekst: veld.value, focus: true }; });
+    veld.addEventListener("blur", () => { if (staat.concept) staat.concept.focus = false; });
+    const fout = el("div", "sd-antwoord__fout");
+    fout.setAttribute("role", "alert");
+    const knoppen = el("div", "sd-antwoord__knoppen");
+    const stuur = el("button", "sa-knop sa-knop--hoofd", "Versturen");
+    stuur.type = "button";
+    const annuleer = el("button", "sa-knop", "Annuleren");
+    annuleer.type = "button";
+    const groot = el("button", "sd-antwoord__groot", "Groot venster");
+    groot.type = "button";
+    groot.title = "Met opmaak, bijlagen of extra ontvangers";
+    knoppen.append(groot, annuleer, stuur);
+    vak.append(kop, veld, fout, knoppen);
+    lijf.append(vak);
+
+    annuleer.addEventListener("click", () => {
+      if (veld.value.trim() && !confirm("Je antwoord weggooien?")) return;
+      staat.concept = null;
+      vak.remove();
+    });
+    groot.addEventListener("click", () => opstellen(b, 1));
+    const verstuur = async () => {
+      const tekst = veld.value.trim();
+      if (!tekst) { fout.textContent = "Er staat nog niets in je antwoord."; return; }
+      fout.textContent = "";
+      stuur.disabled = annuleer.disabled = veld.disabled = true;
+      stuur.textContent = "Bezig...";
+      try {
+        await verstuurAntwoord(b, tekst);
+        staat.concept = null;
+        b.beantwoord = true;
+        vak.replaceChildren(el("div", "sd-antwoord__ok", "Verstuurd."));
+        // Je antwoord staat nu in Verzonden; haal die op zodat het in het gesprek komt.
+        staat.perMap.delete(mapSleutel(VERZONDEN));
+        setTimeout(() => { laadMap(VERZONDEN).then(() => { vernieuw(); tekenGesprek(); }); }, 800);
+      } catch (e) {
+        fout.textContent = "Niet verstuurd: " + e.message;
+        stuur.disabled = annuleer.disabled = veld.disabled = false;
+        stuur.textContent = "Versturen";
+      }
+    };
+    stuur.addEventListener("click", verstuur);
+    veld.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); verstuur(); } });
+    if (focus) { veld.focus(); veld.setSelectionRange(veld.value.length, veld.value.length); }
+  }
+
+  // Zelfde opbouw als het sjabloon van Smartschool (attachmentList.mst), dus
+  // dezelfde iconen per bestandssoort en dezelfde downloadknop. De naam opent
+  // het bestand in de browser als Smartschool dat toelaat (wopi), en anders
+  // downloadt hij het; zelfde url's als `openWopi` en `download` in de bundel.
+  function tekenBijlagen(vak, lijst) {
+    vak.replaceChildren();
+    if (!lijst.length) return;
+    vak.append(el("h3", "smsc-title--3 attachmentList__title titleWithLine grey", lijst.length === 1 ? "Bijlage" : `Bijlagen (${lijst.length})`));
+    const rijen = el("div", "attachmentList__list");
+    for (const a of lijst) {
+      const dl = `/?module=Messages&file=download&fileID=${encodeURIComponent(a.id)}&target=0`;
+      const open = a.online ? `/?module=Messages&file=wopi&fileID=${encodeURIComponent(a.id)}&target=0` : dl;
+      const rij = el("div", "attachment");
+      const titel = el("a", "attachment__title sd-bijlage__titel");
+      titel.href = open;
+      if (a.online) { titel.target = "_blank"; titel.rel = "noopener"; }
+      titel.title = a.naam + (a.soort ? ` (${a.soort})` : "");
+      if (a.icoon) titel.append(el("span", `attachment__title__icon smsc-svg smsc-svg--${a.icoon} smsc-svg--${a.icoon}--24`));
+      titel.append(el("span", "attachment__title__label", a.naam));
+      const knop = el("a", "attachment__action download");
+      knop.href = dl;
+      knop.title = "Downloaden";
+      knop.setAttribute("aria-label", "Downloaden: " + a.naam);
+      rij.append(titel, el("div", "attachment__size", a.grootte));
+      if (globalThis.SdAfdruk) rij.append(globalThis.SdAfdruk.knop({ naam: a.naam, url: dl }, "sd-bijlage__print"));
+      rij.append(knop);
+      rijen.append(rij);
+    }
+    vak.append(rijen);
+  }
+
+  function kies(id) {
+    staat.gekozen = id;
+    const d = staat.draden.find((x) => x.id === id);
+    staat.open = new Set();
+    staat.dicht = new Set();
+    // Zoals elke mailclient: het laatste bericht open (zie tekenGesprek), en
+    // wat ongelezen is.
+    if (d) d.berichten.forEach((b) => { if (b.ongelezen) staat.open.add(b.box + b.id); });
+    tekenLijst();
+    tekenGesprek();
+    leesEl.parentElement.scrollTop = 0;
+  }
+
+  // Na het verdiepen verandert de id van een draad (er kwamen berichten bij).
+  // Zoek de draad terug via een bericht dat erin zat.
+  function herkies() {
+    if (!staat.gekozen || staat.gekozen === BIJLAGEN) return;
+    // Op elk bericht dat erin zat, niet alleen het eerste: een draad kan bij
+    // het verdiepen een ouder bericht vooraan krijgen of met een andere
+    // samensmelten.
+    const oud = staat.gekozen.split("-");
+    const d = staat.draden.find((x) => x.id.split("-").some((k) => oud.includes(k)));
+    if (!d) { staat.gekozen = null; tekenGesprek(); return; }
+    if (d.id !== staat.gekozen) { staat.gekozen = d.id; tekenGesprek(); }
+  }
+
+  // ---------- alles gelezen ----------
+  //
+  // Elk ongelezen bericht in de lijst zoals je hem nu ziet (zoeken en filter
+  // tellen mee), een voor een, met hetzelfde commando als bij openen.
+  async function allesGelezen() {
+    const te = zichtbareDraden().flatMap((d) => d.berichten).filter((b) => b.ongelezen);
+    if (!te.length) { statusEl.textContent = "Er staat niets ongelezen in deze lijst."; return; }
+    if (te.length > 1 && !confirm(`${te.length} berichten op gelezen zetten?`)) return;
+    const knop = $(".sd-allesgelezen");
+    knop.disabled = true;
+    let n = 0;
+    for (const b of te) {
+      statusEl.textContent = `Op gelezen zetten: ${++n} van ${te.length}...`;
+      await markeerGelezen(b, true);
+    }
+    knop.disabled = false;
+    zetStatus();
+  }
+
+  // ---------- bijlagenoverzicht ----------
+  //
+  // Alle bijlagen van de berichten in de lijst zoals je hem nu ziet. Smartschool
+  // geeft per bericht alleen een vlag; de bijlagen zelf vragen een aanroep per
+  // bericht, dus een voor een en onthouden.
+  let overzichtTeller = 0;
+  async function tekenBijlagenOverzicht() {
+    const ronde = ++overzichtTeller;
+    leesEl.replaceChildren();
+    leesEl.append(el("h2", "msgSubject smsc-title--1 sd-titel", "Bijlagen"));
+    const met = zichtbareDraden().flatMap((d) => d.berichten.filter((b) => b.bijlage).map((b) => [d, b]))
+      .sort((x, y) => (y[1].datum || "").localeCompare(x[1].datum || ""));
+    const noot = el("p", "sd-noot");
+    leesEl.append(noot);
+    if (!met.length) { noot.textContent = "Geen berichten met bijlagen in deze lijst."; return; }
+    const lijst = el("div", "attachmentList sd-bijlagen sd-overzicht");
+    leesEl.append(lijst);
+    let aantal = 0;
+    for (let i = 0; i < met.length; i++) {
+      if (ronde !== overzichtTeller || staat.gekozen !== BIJLAGEN) return; // weggeklikt
+      noot.textContent = `${aantal} bijlagen, nog ${met.length - i} berichten na te kijken...`;
+      const [d, b] = met[i];
+      let bl;
+      try { bl = await bijlagen(b); } catch (e) { continue; }
+      if (ronde !== overzichtTeller || staat.gekozen !== BIJLAGEN) return;
+      if (!bl.length) continue;
+      aantal += bl.length;
+      const groep = el("div", "sd-overzicht__groep");
+      const kop = el("button", "sd-overzicht__kop");
+      kop.type = "button";
+      kop.title = "Open het gesprek";
+      kop.append(
+        el("span", "sd-overzicht__wie", b.box === "inbox" ? namen(b.van).join(", ") : "Ik"),
+        el("span", "sd-overzicht__onderwerp", b.onderwerp),
+        el("span", "sd-overzicht__datum", kortDatum(b.datum)),
+      );
+      kop.addEventListener("click", () => {
+        kies(d.id);
+        staat.open = new Set([b.box + b.id]);
+        staat.dicht = new Set(d.berichten.map((x) => x.box + x.id).filter((k) => k !== b.box + b.id));
+        tekenGesprek();
+      });
+      const vak = el("div");
+      tekenBijlagen(vak, bl);
+      vak.querySelector("h3")?.remove();
+      groep.append(kop, vak);
+      lijst.append(groep);
+    }
+    noot.textContent = aantal === 1 ? "1 bijlage" : `${aantal} bijlagen in ${met.length} berichten`;
+  }
+
+  function toonBijlagen() {
+    staat.gekozen = BIJLAGEN;
+    tekenLijst();
+    tekenGesprek();
+    leesEl.parentElement.scrollTop = 0;
+  }
+
+  // ---------- mappen: verplaatsen en beheren ----------
+  //
+  // Dezelfde commando's als de mappenkolom en de werkbalk van Smartschool:
+  //   quickmove messages   boxType, boxID, msgID, toBoxType, toBoxID
+  //   save postbox         name, boxType, boxID, clAction, addOrEdit (add: boxID = de bovenliggende map)
+  //   delete postbox       boxType, boxID
+  // en voor slimme mappen het subsysteem `smartfolder`: addtreefolder (name,
+  // boxType, boxID 0, clAction add), savesmartfoldername (name, folderID),
+  // deletesmartfolder (folderID). De regels van een slimme map stelt
+  // Smartschool in op een eigen pagina (manageSmartFolder); die openen we.
+
+  // De mappen zoals ze in de kolom staan, met hun diepte.
+  function alleMappen() {
+    return [...mappenEl.querySelectorAll("[oriclass][boxtype][boxid]")].map((e) => ({
+      type: e.getAttribute("boxtype"), id: e.getAttribute("boxid"), naam: e.getAttribute("boxname") || "",
+      sub: (e.getAttribute("oriclass") || "").includes("sub"),
+    }));
+  }
+  // Handmatige mappen: Postvak in en alles eronder. Alleen daar kan een
+  // ontvangen bericht naartoe.
+  const handmatig = () => alleMappen().filter((m) => m.type === "inbox");
+  const slim = () => alleMappen().filter((m) => m.type === "smartfolder");
+
+  async function verplaats(berichten, doel) {
+    const te = berichten.filter((b) => b.box === "inbox" && b.map.startsWith("inbox_") && b.map !== mapSleutel(doel));
+    if (!te.length) { statusEl.textContent = "Niets te verplaatsen: verzonden berichten blijven in Verzonden."; return; }
+    let n = 0;
+    for (const b of te) {
+      statusEl.textContent = `Verplaatsen naar ${doel.naam}: ${++n} van ${te.length}...`;
+      const [, id] = b.map.split("_");
+      await commando("quickmove messages", { boxType: "inbox", boxID: id, msgID: b.id, toBoxType: "inbox", toBoxID: doel.id });
+      // De tellers van Smartschool volgen een ongelezen bericht.
+      if (b.ongelezen) { teller(b, -1); teller({ map: mapSleutel(doel) }, +1); }
+    }
+    // Wat waar staat is veranderd: beide mappen opnieuw lezen.
+    const bronnen = new Set(te.map((b) => b.map));
+    for (const k of [...bronnen, mapSleutel(doel)]) staat.perMap.delete(k);
+    statusEl.textContent = `${te.length} ${te.length === 1 ? "bericht" : "berichten"} verplaatst naar ${doel.naam}.`;
+    staat.gekozen = null;
+    toonMap(staat.map, true);
+  }
+
+  // Een gesprek naar een map slepen.
+  lijstEl.addEventListener("dragstart", (e) => {
+    const rij = e.target.closest(".sd-draad");
+    if (!rij) return;
+    e.dataTransfer.setData("text/x-sd-draad", rij.dataset.id);
+    e.dataTransfer.effectAllowed = "move";
+    document.documentElement.classList.add("sd-sleept");
+  });
+  lijstEl.addEventListener("dragend", () => {
+    document.documentElement.classList.remove("sd-sleept");
+    mappenEl.querySelectorAll(".sd-doel").forEach((x) => x.classList.remove("sd-doel"));
+  });
+  const doelVan = (t) => {
+    const k = t.closest && t.closest("[oriclass][boxtype]");
+    return k && k.getAttribute("boxtype") === "inbox" ? k : null;
+  };
+  mappenEl.addEventListener("dragover", (e) => {
+    if (!staat.aan || !e.dataTransfer.types.includes("text/x-sd-draad")) return;
+    const k = doelVan(e.target);
+    mappenEl.querySelectorAll(".sd-doel").forEach((x) => { if (x !== k) x.classList.remove("sd-doel"); });
+    if (!k) return;
+    e.preventDefault();
+    k.classList.add("sd-doel");
+  });
+  mappenEl.addEventListener("drop", (e) => {
+    const k = doelVan(e.target);
+    const id = e.dataTransfer.getData("text/x-sd-draad");
+    if (!k || !id) return;
+    e.preventDefault();
+    k.classList.remove("sd-doel");
+    const d = staat.draden.find((x) => x.id === id);
+    if (d) verplaats(d.berichten, mapVan(k));
+  });
+
+  // Het beheervenster. Na een wijziging herladen we de pagina: de mappenkolom
+  // is van Smartschool, en die bouwt zich alleen zelf opnieuw op.
+  function mappenBeheer() {
+    const achter = el("div", "sa-achter");
+    const venster = el("div", "sa-venster sd-mappenvenster");
+    venster.setAttribute("role", "dialog");
+    venster.setAttribute("aria-modal", "true");
+    venster.setAttribute("aria-label", "Mappen beheren");
+    achter.append(venster);
+    document.body.append(achter);
+    const sluit = () => achter.remove();
+    achter.addEventListener("mousedown", (e) => { if (e.target === achter) sluit(); });
+    venster.addEventListener("keydown", (e) => { if (e.key === "Escape") sluit(); });
+
+    const fout = el("div", "sa-fout");
+    fout.setAttribute("role", "alert");
+    const klaar = () => { sessionStorage.setItem("sd-mappen-open", "1"); location.reload(); };
+    const doe = async (fn) => {
+      fout.textContent = "";
+      venster.querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
+      try { await fn(); klaar(); } catch (e) {
+        fout.textContent = "Mislukt: " + e.message;
+        venster.querySelectorAll("button, input").forEach((x) => { x.disabled = false; });
+      }
+    };
+    const knop = (tekst, fn, cls) => { const b = el("button", "sa-knop" + (cls ? " " + cls : ""), tekst); b.type = "button"; b.addEventListener("click", fn); return b; };
+
+    const kop = el("div", "sa-kop");
+    kop.append(el("h2", "sa-titel", "Mappen beheren"));
+    const x = knop("×", sluit, "sa-sluit");
+    x.className = "sa-sluit";
+    x.setAttribute("aria-label", "Sluiten");
+    kop.append(x);
+    const lijf = el("div", "sa-lijf");
+    venster.append(kop, lijf);
+
+    // Hernoemen gebeurt in de rij zelf.
+    function rij(m, acties) {
+      const r = el("div", "sd-mbrij" + (m.sub ? " sd-mbrij--sub" : ""));
+      const naam = el("span", "sd-mbrij__naam", m.naam);
+      r.append(naam, ...acties.map(([t, fn]) => knop(t, () => fn(r, naam), "sd-mbknop")));
+      return r;
+    }
+    function hernoemIn(r, naam, opslaan) {
+      const inp = el("input", "sd-mbinvoer");
+      inp.value = naam.textContent;
+      naam.replaceWith(inp);
+      r.querySelectorAll(".sd-mbknop").forEach((b) => b.remove());
+      const ok = knop("Bewaren", () => {
+        const v = inp.value.trim();
+        if (v.length < 2) { fout.textContent = "Een naam heeft minstens twee tekens."; return; }
+        doe(() => opslaan(v));
+      }, "sd-mbknop sa-knop--hoofd");
+      r.append(ok, knop("Annuleren", () => { sluit(); mappenBeheer(); }, "sd-mbknop"));
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") ok.click(); });
+      inp.focus();
+      inp.select();
+    }
+    function nieuw(label, metOuder, maak) {
+      const r = el("div", "sd-mbnieuw");
+      const inp = el("input", "sd-mbinvoer");
+      inp.placeholder = label;
+      r.append(inp);
+      let ouder = null;
+      if (metOuder) {
+        ouder = el("select", "sd-keuze");
+        ouder.setAttribute("aria-label", "Onder welke map");
+        for (const m of handmatig()) { const o = el("option", "", (m.sub ? "  " : "") + "onder " + m.naam); o.value = m.id; ouder.append(o); }
+        r.append(ouder);
+      }
+      r.append(knop("Toevoegen", () => {
+        const v = inp.value.trim();
+        if (v.length < 2) { fout.textContent = "Een naam heeft minstens twee tekens."; return; }
+        doe(() => maak(v, ouder && ouder.value));
+      }, "sa-knop--hoofd"));
+      return r;
+    }
+
+    // Handmatig
+    lijf.append(el("h3", "sd-mbtitel", "Handmatige mappen"),
+      el("p", "sa-uitleg", "Hier zet jij berichten in. Sleep een gesprek uit de lijst op een map, of kies de map bovenaan een gesprek."));
+    for (const m of handmatig().filter((m) => m.id !== "0")) {
+      lijf.append(rij(m, [
+        ["Hernoem", (r, naam) => hernoemIn(r, naam, (v) => commando("save postbox", { name: v, boxType: "inbox", boxID: m.id, clAction: "edit", addOrEdit: "edit" }))],
+        ["Verwijder", async () => {
+          // Alleen een lege map: wat Smartschool met de berichten erin doet,
+          // zegt de bundel niet, en dat zoeken we niet uit op echte post.
+          fout.textContent = "";
+          const inhoud = await koppen(m, "date", "desc").catch(() => null);
+          if (inhoud === null) { fout.textContent = "Kon niet nagaan of de map leeg is."; return; }
+          if (inhoud.length) { fout.textContent = `"${m.naam}" bevat nog berichten. Verplaats ze eerst; alleen een lege map kan hier weg.`; return; }
+          if (!confirm(`De lege map "${m.naam}" verwijderen?`)) return;
+          doe(() => commando("delete postbox", { boxType: "inbox", boxID: m.id }));
+        }],
+      ]));
+    }
+    lijf.append(nieuw("Naam van een nieuwe map", true,
+      (v, ouder) => commando("save postbox", { name: v, boxType: "inbox", boxID: ouder || "0", clAction: "add", addOrEdit: "add" })));
+
+    // Slim
+    lijf.append(el("h3", "sd-mbtitel", "Slimme mappen"),
+      el("p", "sa-uitleg", "Een slimme map verzamelt zelf berichten volgens regels (afzender, onderwerp, datum...). De berichten blijven waar ze staan; verwijderen haalt alleen de map weg."));
+    for (const m of slim()) {
+      lijf.append(rij(m, [
+        ["Regels", () => window.open(`/?module=Messages&file=manageSmartFolder&function=manageRules&folderID=${encodeURIComponent(m.id)}`, "_blank")],
+        ["Hernoem", (r, naam) => hernoemIn(r, naam, (v) => commando("savesmartfoldername", { name: v, folderID: m.id }, "smartfolder"))],
+        ["Verwijder", () => {
+          if (!confirm(`De slimme map "${m.naam}" verwijderen? De berichten zelf blijven staan.`)) return;
+          doe(() => commando("deletesmartfolder", { folderID: m.id }, "smartfolder"));
+        }],
+      ]));
+    }
+    lijf.append(nieuw("Naam van een nieuwe slimme map", false,
+      (v) => commando("addtreefolder", { name: v, boxType: "smartfolder", boxID: "0", clAction: "add" }, "smartfolder")));
+    lijf.append(el("p", "sa-uitleg", "Na het toevoegen: kies Regels bij de nieuwe map om in te stellen wat erin komt."));
+    lijf.append(fout);
+  }
+
+  // Bovenaan een gesprek: naar welke map.
+  function verplaatsKeuze(d) {
+    const sel = el("select", "sd-keuze sd-verplaats");
+    sel.setAttribute("aria-label", "Verplaats dit gesprek naar een map");
+    sel.title = "Verplaats de ontvangen berichten van dit gesprek naar een map";
+    sel.append(el("option", "", "Verplaats naar..."));
+    for (const m of handmatig()) {
+      const o = el("option", "", (m.sub ? "\u00a0\u00a0" : "") + m.naam);
+      o.value = m.id;
+      sel.append(o);
+    }
+    sel.addEventListener("change", () => {
+      const m = handmatig().find((x) => x.id === sel.value);
+      if (m) verplaats(d.berichten, m);
+    });
+    return sel;
+  }
+
+  // ---------- laden ----------
+
+  function zetStatus() {
+    const bezig = [staat.map, ...contextVan(staat.map)].some((m) => mapStaat(m).bezig);
+    const n = staat.draden.length;
+    statusEl.textContent = (n === 1 ? "1 gesprek" : `${n} gesprekken`) + (bezig ? ", dieper zoeken..." : "");
+  }
+
+  function vernieuw() {
+    herbereken();
+    herkies();
+    tekenLijst();
+    zetStatus();
+  }
+
+  // Een map laden: eerst de nieuwste vijftig (meteen in beeld), dan de andere
+  // sorteringen een voor een, op de achtergrond. Niet allemaal tegelijk: dat
+  // is geen manier om met de server van de school om te gaan.
+  function laadMap(map, opnieuw) {
+    const st = mapStaat(map);
+    if (opnieuw) { st.berichten.clear(); st.diep = false; }
+    if (st.bezig || st.diep) return st.bezig;
+    st.bezig = (async () => {
+      const voeg = (lijst) => { for (const b of lijst) st.berichten.set(b.box + b.id + b.map, b); };
+      try {
+        const eerste = await koppen(map, "date", "desc");
+        voeg(eerste);
+        vernieuw();
+        // Minder dan vijftig: dan is de map in een keer binnen, en de andere
+        // sorteringen geven niets nieuws. Scheelt negen aanroepen per kleine map.
+        for (const [f, r] of eerste.length < 50 ? [] : SORTERINGEN.slice(1)) {
+          voeg(await koppen(map, f, r));
+          vernieuw();
+        }
+        st.diep = true;
+      } catch (e) {
+        statusEl.textContent = "Fout: " + e.message;
+      } finally {
+        st.bezig = null;
+        vernieuw();
+      }
+    })();
+    return st.bezig;
+  }
+
+  function toonMap(map, opnieuw) {
+    if (!map) return;
+    const anders = !staat.map || mapSleutel(staat.map) !== mapSleutel(map);
+    staat.map = map;
+    $(".sd-maptitel").textContent = map.naam;
+    if (anders) { staat.gekozen = null; staat.zoek = ""; $(".sd-zoek").value = ""; tekenGesprek(); }
+    if (opnieuw) inhoudCache.clear();
+    // Eerst de map zelf, dan de rest van de gesprekken, een map tegelijk.
+    laadMap(map, opnieuw).then(async () => { for (const m of contextVan(map)) await laadMap(m, opnieuw); });
+    vernieuw();
+  }
+
+  // ---------- bediening ----------
+
+  function zetAan(aan) {
+    staat.aan = aan;
+    vak.checked = aan;
+    document.documentElement.classList.toggle("sd-aan", aan);
+    try { localStorage.setItem("sd-aan", aan ? "1" : "0"); } catch (_) { /* leeg */ }
+    if (aan) {
+      pasHoogte();
+      zetBreedte(lijstBreedte);
+      toonMap(gekozenMap());
+    } else {
+      // Smartschool rekent zijn kolommen opnieuw uit bij een resize.
+      window.dispatchEvent(new Event("resize"));
+    }
+  }
+
+  vak.addEventListener("change", () => zetAan(vak.checked));
+  $(".sd-ververs").addEventListener("click", () => { staat.netGelezen.clear(); toonMap(staat.map, true); });
+  $(".sd-zoek").addEventListener("input", (e) => { staat.zoek = e.target.value; tekenLijst(); herteken(); });
+  // Het bijlagenoverzicht volgt de lijst: wie filtert, ziet de bijlagen mee veranderen.
+  function herteken() { if (staat.gekozen === BIJLAGEN) tekenGesprek(); }
+  for (const [cls, sleutel] of [[".sd-sorteer", "sorteer"], [".sd-filter", "filter"]]) {
+    const s = $(cls);
+    s.value = staat[sleutel];
+    if (s.value !== staat[sleutel]) { s.selectedIndex = 0; staat[sleutel] = s.value; }
+    s.addEventListener("change", () => {
+      staat[sleutel] = s.value;
+      try { localStorage.setItem("sd-" + sleutel, s.value); } catch (_) { /* leeg */ }
+      tekenLijst();
+      herteken();
+    });
+  }
+  $(".sd-allesgelezen").addEventListener("click", allesGelezen);
+  beheerKnop.addEventListener("click", mappenBeheer);
+  if (sessionStorage.getItem("sd-mappen-open")) { sessionStorage.removeItem("sd-mappen-open"); setTimeout(mappenBeheer, 400); }
+  $(".sd-bijlagenknop").addEventListener("click", toonBijlagen);
+
+  // Een map aanklikken laat Smartschool gewoon zijn werk doen (de map wordt
+  // vet, de tellers kloppen, en zijn eigen lijst staat klaar als je de
+  // schakelaar weer uitzet). Wij luisteren mee en tonen dezelfde map als
+  // gesprekken.
+  mappenEl.addEventListener("mousedown", (e) => {
+    if (!staat.aan || schakel.contains(e.target)) return;
+    const m = mapVan(e.target);
+    if (m) toonMap(m);
+  }, true);
+  mappenEl.addEventListener("keydown", (e) => {
+    if (!staat.aan || e.key !== "Enter") return;
+    const m = mapVan(e.target);
+    if (m) toonMap(m);
+  }, true);
+
+  lijstEl.addEventListener("click", (e) => {
+    const rij = e.target.closest(".sd-draad");
+    if (rij) kies(rij.dataset.id);
+  });
+  lijstEl.addEventListener("keydown", (e) => {
+    const rij = e.target.closest(".sd-draad");
+    if (!rij) return;
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); kies(rij.dataset.id); }
+    if (e.key === "ArrowDown" && rij.nextElementSibling) { e.preventDefault(); rij.nextElementSibling.focus(); }
+    if (e.key === "ArrowUp" && rij.previousElementSibling) { e.preventDefault(); rij.previousElementSibling.focus(); }
+  });
+
+  let stand = "0";
+  try { stand = localStorage.getItem("sd-aan") || "0"; } catch (_) { /* leeg */ }
+  // Smartschool kiest bij het laden zelf een map; wacht tot dat gebeurd is.
+  if (stand === "1") setTimeout(() => zetAan(true), 300);
+})();

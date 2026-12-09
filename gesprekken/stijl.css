@@ -1,0 +1,228 @@
+/* Zo weinig mogelijk eigen stijl: de lijst en de berichten dragen de klassen
+   van Smartschool (modern-message, msgHeader, smsc-title--1) en krijgen hun
+   uiterlijk van de pagina zelf. Wat hier staat, is de schakelaar, de kolommen,
+   en wat Smartschool niet kent (ingeklapte berichten in een gesprek). De
+   kleuren komen uit de css van de module: #262626 tekst, #868686 grijs, #ccc
+   lijnen, #dcebfa gekozen, #278dd7 links. */
+
+/* ---------- de schakelaar, linksboven in de mappenkolom ---------- */
+
+#sd-schakel {
+  margin: 0 0 1.333rem;
+  padding-bottom: 1rem;
+  border-bottom: solid 1px #ccc;
+}
+.sd-schakel__label {
+  display: flex; align-items: center; gap: .667rem;
+  height: 32px; cursor: pointer; user-select: none; color: #262626;
+}
+.sd-schakel__vak { position: absolute; opacity: 0; width: 1px; height: 1px; }
+/* De iconen zelf zet inhoud.js: een url in een css van een extensie wordt
+   tegen de extensie opgelost, niet tegen Smartschool. */
+.sd-schakel__ico {
+  width: 24px; height: 24px; flex-shrink: 0;
+  background-position: center; background-size: 24px; background-repeat: no-repeat;
+}
+.sd-schakel__tekst { flex: 1; font-size: 14px; font-weight: 600; }
+.sd-schakel__baan {
+  position: relative; width: 34px; height: 20px; flex-shrink: 0;
+  border-radius: 10px; background: #ccc; transition: background-color .15s;
+}
+.sd-schakel__duim {
+  position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  transition: transform .15s;
+}
+.sd-schakel__vak:checked ~ .sd-schakel__baan { background: #278dd7; }
+.sd-schakel__vak:checked ~ .sd-schakel__baan .sd-schakel__duim { transform: translateX(14px); }
+.sd-schakel__vak:focus-visible ~ .sd-schakel__baan { outline: 2px solid #278dd7; outline-offset: 2px; }
+
+/* ---------- de kolommen ---------- */
+
+#sd-td { display: none; vertical-align: top; width: 100%; }
+html.sd-aan #sd-td { display: table-cell; }
+/* In gespreksmodus wijken de lijst, de werkbalk en het leesvenster van
+   Smartschool; de mappenkolom blijft. */
+html.sd-aan #folders_parent_td ~ td:not(#sd-td) { display: none !important; }
+
+#sd-paneel {
+  display: flex; height: 600px; padding-top: 1.333rem; /* = helper--height--mega boven de mappen */
+  color: #262626;
+}
+.sd-lijstkol {
+  flex: 0 0 380px; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  padding: 0 1rem 0 .25rem;
+}
+
+/* De greep: een lijn die blauw wordt onder de muis, met een breder vlak om
+   op te mikken. */
+.sd-greep {
+  flex: 0 0 9px; margin: 0 -4px; position: relative; z-index: 1;
+  cursor: col-resize; touch-action: none;
+}
+.sd-greep::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 1px; background: #ccc;
+  transition: background-color .1s, width .1s, left .1s;
+}
+.sd-greep:hover::before, .sd-greep:focus-visible::before, html.sd-slepen .sd-greep::before {
+  left: 3px; width: 3px; background: #278dd7;
+}
+.sd-greep:focus { outline: none; }
+html.sd-slepen, html.sd-slepen * { cursor: col-resize !important; user-select: none !important; }
+/* Een iframe slokt de muis op terwijl je erover sleept. */
+html.sd-slepen .sd-body { pointer-events: none; }
+.sd-lijstkol .msgcell__head {
+  display: flex; align-items: center; justify-content: space-between; gap: .667rem; margin-bottom: 1rem;
+}
+.sd-maptitel { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-zoek {
+  width: 100%; padding: .5rem .667rem; border: 1px solid #ccc; border-radius: 4px;
+  font: inherit; color: #262626; background: #fff;
+}
+.sd-zoek:focus { outline: none; border-color: #278dd7; }
+.sd-status { min-height: 1.5em; margin: .333rem 0 .5rem; font-size: 12px; color: #868686; }
+.sd-lijst { flex: 1; min-height: 0; overflow-y: auto; }
+.sd-lijst .msglist__empty { padding: 2rem 0; text-align: center; }
+.sd-lijst .msglist__empty__label { font-size: 14px; font-weight: 700; color: #868686; }
+.sd-aantal { color: #868686; font-weight: 400; }
+.sd-draad:focus-visible { outline: 2px solid #278dd7; outline-offset: -2px; }
+
+.sd-icoonknop {
+  width: 32px; height: 32px; flex-shrink: 0; cursor: pointer;
+  border: solid 1px transparent; border-radius: 4px;
+  background-color: transparent; background-position: center; background-size: 20px; background-repeat: no-repeat;
+}
+.sd-icoonknop:hover { border-color: #ccc; background-color: #f1f1f1; }
+
+.sd-leeskol { flex: 1; min-width: 0; overflow-y: auto; padding: 0 1.333rem 4rem 2rem; }
+.sd-detail.detail { margin-top: 0; min-width: 0; max-width: 750px; overflow: visible; padding-right: 0; }
+.sd-detail .msgDetail--empty { min-height: 60vh; }
+.sd-titel { margin: 0 0 .333rem; }
+.sd-noot { margin: 0 0 1.333rem; font-size: 12px; color: #868686; }
+
+/* ---------- een gesprek: berichten onder elkaar ---------- */
+
+.sd-bericht { border-bottom: 1px solid #ccc; }
+.sd-bericht:last-child { border-bottom: 0; }
+.sd-bericht .msgHeader.sd-bkop {
+  margin: 0; padding: .333rem 0 .667rem; border-bottom: 0; cursor: pointer;
+}
+.sd-bericht .msgHeaderImg { margin: .667rem 0 .333rem; }
+.sd-bdatum { margin-left: auto; white-space: nowrap; }
+.sd-bericht.sd-dicht .msgHeader.sd-bkop { padding-bottom: .333rem; }
+.sd-bericht.sd-dicht .msgHeaderVal--sender { color: #868686; }
+.sd-bericht.sd-nieuw .msgHeaderVal--sender { color: red; font-weight: 600; }
+.sd-aan { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-bericht .msgContent { padding: .333rem 0 1.333rem; }
+.sd-bericht .msgContentVal { padding-bottom: 0; }
+.sd-body { display: block; width: 100%; min-height: 40px; border: 0; }
+.userNotRead { color: #868686; font-style: italic; }
+
+.sd-acties { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.sd-actie {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .333rem .833rem; cursor: pointer;
+  border: 1px solid #ccc; border-radius: 4px; background: #fff;
+  font: inherit; color: #262626;
+}
+.sd-actie:hover { background: #f1f1f1; }
+.sd-actie__ico { width: 16px; height: 16px; background-size: 16px; background-repeat: no-repeat; background-position: center; }
+
+/* ---------- bijlagen ---------- */
+
+.sd-bijlagen { margin-top: 1.333rem; }
+.sd-bijlagen .attachmentList__list { margin-bottom: 0; display: flex; flex-direction: column; gap: 2px; }
+.sd-bijlage__titel { text-decoration: none; }
+.sd-bijlage__titel:hover .attachment__title__label { text-decoration: underline; }
+.sd-bijlagen .attachment__action.download {
+  display: inline-block; margin-right: .5rem;
+  background-size: 16px; background-repeat: no-repeat; background-position: center;
+}
+.sd-bijlagen .attachment__title { min-width: 0; }
+.sd-bijlagen .attachment__title__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-leeskol { overflow-x: hidden; }
+
+/* ---------- werkbalk: sorteren, filteren, alles gelezen, bijlagen ---------- */
+
+.sd-werkbalk { display: flex; gap: .5rem; margin-top: .5rem; }
+.sd-werkbalk .sd-actie { flex: 1; justify-content: center; padding: .25rem .5rem; font-size: 13px; }
+.sd-werkbalk .sd-actie:disabled { opacity: .55; cursor: default; }
+.sd-keuze {
+  flex: 1; min-width: 0; padding: .25rem .4rem; border: 1px solid #ccc; border-radius: 4px;
+  font: inherit; font-size: 13px; color: #262626; background: #fff;
+}
+.sd-keuze:focus { outline: none; border-color: #278dd7; }
+
+/* ---------- bijlagen: afdrukknop en overzicht ---------- */
+
+.sd-bijlagen .attachment { align-items: center; }
+.sd-bijlage__print { margin: 0 .25rem 0 .5rem; flex-shrink: 0; }
+.sd-overzicht { margin-top: 0; }
+.sd-overzicht__groep { padding: .5rem 0 .75rem; border-bottom: 1px solid #ccc; }
+.sd-overzicht__groep:last-child { border-bottom: 0; }
+.sd-overzicht__kop {
+  display: flex; gap: .75rem; align-items: baseline; width: 100%; margin-bottom: .333rem; padding: 0;
+  border: 0; background: none; font: inherit; color: #262626; text-align: left; cursor: pointer;
+}
+.sd-overzicht__kop:hover .sd-overzicht__onderwerp { text-decoration: underline; color: #278dd7; }
+.sd-overzicht__wie { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.sd-overzicht__onderwerp { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #868686; }
+.sd-overzicht__datum { font-size: 12px; color: #868686; white-space: nowrap; }
+
+/* Bijlagen bovenaan een gesprek */
+.sd-gesprekbijlagen { margin: 0 0 1.333rem; padding-bottom: .5rem; border-bottom: 1px solid #ccc; }
+.sd-gesprekbijlagen__van {
+  display: block; margin: .5rem 0 .25rem; padding: 0; border: 0; background: none;
+  font: inherit; font-size: 12px; color: #868686; cursor: pointer; text-align: left;
+}
+.sd-gesprekbijlagen__van:hover { color: #278dd7; text-decoration: underline; }
+
+/* ---------- mappen: verplaatsen en beheren ---------- */
+
+.sd-titelrij { display: flex; align-items: flex-start; gap: 1rem; }
+.sd-titelrij .sd-titel { flex: 1; min-width: 0; }
+.sd-verplaats { flex: 0 0 auto; max-width: 200px; margin-top: .25rem; }
+.sd-draad[draggable="true"] { cursor: pointer; }
+html.sd-sleept #folders [oriclass][boxtype="inbox"] { outline: 1px dashed #278dd7; outline-offset: -1px; }
+#folders .sd-doel { background: #dcebfa !important; outline: 2px solid #278dd7 !important; }
+
+.sd-mappenbeheer {
+  display: block; width: 100%; margin-top: 1.333rem; padding: .5rem 0 0; text-align: left;
+  border: 0; border-top: 1px solid #ccc; background: none;
+  font: inherit; font-size: 13px; color: #278dd7; cursor: pointer;
+}
+.sd-mappenbeheer:hover { text-decoration: underline; }
+
+.sd-mappenvenster { width: min(560px, calc(100vw - 32px)); }
+.sd-mbtitel { margin: 12px 0 2px; font-size: 15px; font-weight: 600; }
+.sd-mbtitel:first-child { margin-top: 0; }
+.sd-mbrij, .sd-mbnieuw { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid #eee; }
+.sd-mbrij--sub { padding-left: 16px; }
+.sd-mbrij__naam { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sd-mbknop { padding: 3px 10px; font-size: 13px; }
+.sd-mbinvoer {
+  flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; font: inherit; color: #262626;
+}
+.sd-mbinvoer:focus { outline: none; border-color: #278dd7; }
+.sd-mbnieuw { border-bottom: 0; margin-bottom: 4px; }
+.sd-mbnieuw .sd-keuze { flex: 0 1 180px; }
+.sd-titelrij { flex-wrap: wrap-reverse; }
+.sd-titelrij .sd-titel { flex: 1 1 260px; white-space: normal; overflow: visible; }
+.sd-titelrij .sd-verplaats { margin-left: auto; }
+
+/* ---------- antwoorden in het venster ---------- */
+
+.sd-antwoord { margin-top: 1rem; padding: .75rem; border: 1px solid #ccc; border-radius: 4px; background: #fafafa; }
+.sd-antwoord__kop { margin-bottom: .5rem; font-size: 12px; color: #868686; }
+.sd-antwoord__tekst {
+  display: block; width: 100%; box-sizing: border-box; min-height: 7rem; resize: vertical;
+  padding: .5rem .667rem; border: 1px solid #ccc; border-radius: 4px; background: #fff;
+  font: inherit; color: #262626; line-height: 1.5;
+}
+.sd-antwoord__tekst:focus { outline: none; border-color: #278dd7; }
+.sd-antwoord__fout { margin-top: .5rem; color: #c0392b; font-size: 13px; }
+.sd-antwoord__fout:empty { display: none; }
+.sd-antwoord__knoppen { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: flex-end; margin-top: .5rem; }
+.sd-antwoord__groot { margin-right: auto; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: #278dd7; cursor: pointer; }
+.sd-antwoord__groot:hover { text-decoration: underline; }
+.sd-antwoord__ok { color: #2e7d32; font-weight: 600; }

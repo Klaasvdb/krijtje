@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Krijtje voor Smartschool",
+  "version": "0.6.0",
+  "description": "Extra's voor leerkrachten in Smartschool: berichten als gesprekken, en documenten en bijlagen rechtstreeks naar de afdrukdienst.",
+  "homepage_url": "https://github.com/Klaasvdb/krijtje",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.smartschool.be/*"
+      ],
+      "js": [
+        "afdrukken/afdruk.js",
+        "gesprekken/logica.js",
+        "gesprekken/inhoud.js"
+      ],
+      "css": [
+        "afdrukken/afdruk.css",
+        "gesprekken/stijl.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "iconen/icoon-16.png",
+    "32": "iconen/icoon-32.png",
+    "48": "iconen/icoon-48.png",
+    "128": "iconen/icoon-128.png"
+  }
+}
