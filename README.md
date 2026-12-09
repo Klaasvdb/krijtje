@@ -34,6 +34,10 @@ bovenaan.
 - **Sorteren en filteren**: nieuwste, oudste, ongelezen eerst, naam,
   onderwerp, langste gesprek; alle, ongelezen, met bijlage, met vlag, niet
   beantwoord.
+- **Een gesprek lees je zoals in Outlook**: het nieuwste bericht bovenaan,
+  scrollen gaat terug in de tijd, en alle berichten staan open. Klik op de kop
+  van een bericht om het dicht te klappen; wat al in het antwoord geciteerd
+  staat, zit achter de knop met drie puntjes.
 - **Datumkoppen zoals in Outlook**: Vandaag, Gisteren, Eerder deze week,
   Vorige week, Eerder deze maand, en daarna per maand.
 - **Te beantwoorden**: bovenaan de lijst de gesprekken van de laatste drie
@@ -48,7 +52,7 @@ bovenaan.
   ophalen, beantwoorden, doorsturen, afdrukken, archiveren, verplaatsen,
   toevoegen aan het LVS, verwijderen, zoeken en de instellingen. Wat een
   bericht nodig heeft, werkt op het bericht dat je in het gesprek het laatst
-  aanklikte (anders het laatste van het gesprek). Zoeken zet Gesprekken uit,
+  aanklikte (anders het nieuwste van het gesprek). Zoeken zet Gesprekken uit,
   want Smartschool toont zijn treffers in zijn eigen lijst.
 - **Snelmenu**: rechtsklik op een gesprek in de lijst, of op de kop van een
   bericht. Alles uit het menu van Smartschool: openen, beantwoorden,

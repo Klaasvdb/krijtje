@@ -615,7 +615,7 @@
 
   // Het bericht wordt eerst gelezen; wacht tot zijn knop Beantwoorden er staat.
   function klikAntwoord(poging = 0) {
-    const k = [...leesEl.querySelectorAll(".sd-acties .sd-actie")].filter((x) => x.textContent.trim() === "Beantwoorden").pop();
+    const k = [...leesEl.querySelectorAll(".sd-acties .sd-actie")].find((x) => x.textContent.trim() === "Beantwoorden");
     if (k) { k.click(); return; }
     if (poging < 30) setTimeout(() => klikAntwoord(poging + 1), 100);
   }
@@ -733,10 +733,11 @@
       }
     }
 
-    const laatste = d.berichten[d.berichten.length - 1];
+    // Zoals Outlook: het nieuwste bericht bovenaan, wie verder scrolt gaat
+    // terug in de tijd. Alles staat open; wat je zelf dichtklapt, blijft dicht.
     const nu = new Set();
     let volgende = g.berichtenEl.firstChild;
-    for (const b of d.berichten) {
+    for (const b of [...d.berichten].reverse()) {
       const sleutel = b.box + b.id;
       nu.add(sleutel);
       let kt = g.kaarten.get(sleutel);
@@ -750,13 +751,7 @@
         g.berichtenEl.insertBefore(kt.kaart, volgende);
       }
       kt.b = b;
-      // Het laatste bericht staat open tenzij je het zelf dichtklapte. Dat is
-      // een regel en geen lijst: de draad wordt opnieuw opgebouwd terwijl de
-      // rest van de map op de achtergrond binnenkomt (je eigen antwoord uit
-      // Verzonden komt er later bij). Wat al openstond, blijft open: anders
-      // klapt het vorige laatste bericht dicht onder je ogen.
-      if (kt.open && !staat.dicht.has(sleutel)) staat.open.add(sleutel);
-      zetOpen(kt, staat.open.has(sleutel) || (b === laatste && !staat.dicht.has(sleutel)));
+      zetOpen(kt, !staat.dicht.has(sleutel));
     }
     for (const [k, kt] of g.kaarten) if (!nu.has(k)) { kt.kaart.remove(); g.kaarten.delete(k); }
   }
@@ -1556,7 +1551,7 @@
   }
 
   // Het bericht waarop de werkbalk werkt: het laatste dat je in het open
-  // gesprek aanklikte of openklapte, anders het laatste van het gesprek.
+  // gesprek aanklikte of openklapte, anders het nieuwste van het gesprek.
   function huidigBericht() {
     const d = staat.draden.find((x) => x.id === staat.gekozen);
     if (!d) return null;
