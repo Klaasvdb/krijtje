@@ -713,20 +713,29 @@
 
   // ---------- de knop ----------
 
+  // Linksboven in de kolom met de klassenboom, zoals de schakelaar Gesprekken
+  // in je berichten: daar kijk je eerst. Staat die kolom er (nog) niet, dan
+  // onderaan de werkbalk.
   function knop() {
+    const links = document.querySelector("#smsc_gradebook_navigator");
     const balk = document.querySelector(".smscToolbar");
-    if (!balk || balk.querySelector(".kr-sk-knop")) return;
-    const k = el("button", "kr-sk-knop");
+    const plek = links || balk;
+    if (!plek || plek.querySelector(".kr-sk-knop")) return;
+    document.querySelectorAll(".kr-sk-knop").forEach((k) => k.remove());
+    const k = el("button", "kr-sk-knop" + (links ? " kr-sk-knop--links" : ""));
     k.type = "button";
     k.title = "Vakcommentaar met alle punten (Krijtje)";
     k.setAttribute("aria-label", k.title);
-    k.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16v11H9l-5 4z" fill="#278dd7"/><path d="M7 8h10M7 11h7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+    k.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 4h16v11H9l-5 4z" fill="#278dd7"/><path d="M7 8h10M7 11h7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+    if (links) k.append(el("span", "kr-sk-knop__tekst", "Vakcommentaar"));
     k.addEventListener("click", open);
-    balk.append(k);
+    if (links) links.prepend(k); else balk.append(k);
   }
-  // Skore zet de werkbalk eerst leeg neer en vult hem pas later, met een nieuwe
-  // inhoud die onze knop wegveegt. Daarom kijken we ook binnen de werkbalk; het
-  // puntenboek zelf zit in een iframe, dus dat geeft hier weinig meldingen.
+
+  // Skore zet de werkbalk en de linkerkolom eerst leeg neer en vult ze pas
+  // later, met een nieuwe inhoud die onze knop kan wegvegen. Daarom kijken we
+  // ook dieper in #smscMain; het puntenboek zelf zit in een iframe, dus dat
+  // geeft hier weinig meldingen.
   knop();
   new MutationObserver(knop).observe(document.querySelector("#smscMain"), { childList: true, subtree: true });
 })();

@@ -31,7 +31,15 @@
 /* ---------- Krijtje: knop in de werkbalk ---------- */
 .kr-sk-knop { display: block; width: 40px; height: 40px; margin-top: 6px; padding: 0; border: 0; background: none; cursor: pointer; border-top: 1px solid #e3e3e3; }
 .kr-sk-knop:hover, .kr-sk-knop:focus-visible { background: #e8f2fb; outline: none; }
-.kr-sk-knop svg { display: block; margin: 9px auto; }
+.kr-sk-knop svg { display: block; margin: 8px auto; }
+/* Linksboven, in de stijl van de schakelaar Gesprekken in je berichten. */
+.kr-sk-knop--links { display: flex; align-items: center; gap: .667rem; width: 100%; height: 41px; margin: 0 0 10px; padding: 0 4px 8px; box-sizing: border-box;
+  border-top: 0; border-bottom: 1px solid #ccc; color: #262626; font: 600 14px "Open Sans", Arial, sans-serif; text-align: left; }
+.kr-sk-knop--links svg { margin: 0; flex-shrink: 0; }
+.kr-sk-knop--links:hover, .kr-sk-knop--links:focus-visible { background: none; color: #278dd7; }
+/* Skore zet de inhoud onder de tabs absoluut op 50px; de knop (41px en 10px
+   marge) schuift die mee naar beneden. De boom wordt zo wat korter. */
+#smsc_gradebook_navigator:has(> .kr-sk-knop--links) > .content-container { top: 101px; }
 
 /* ---------- Krijtje: venster Vakcommentaar ---------- */
 .kr-sk { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center;

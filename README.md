@@ -127,10 +127,10 @@ opent een venster voor het vakcommentaar.
 - **Het blijft staan bij elke zoom.** De boom, de werkbalk en het puntenboek
   staan naast elkaar in een flexibele rij. Zonder dat schuift het puntenboek
   bij sommige zoomstanden onder de boom, een halve pagina naar beneden.
-- **Vakcommentaar met alle punten.** Een knop onderaan de werkbalk opent een
-  venster met de hele klas onder elkaar: per leerling de rapportcijfers, elke
-  toets en taak van de periodes van dat rapport (met maximum en datum, rood
-  onder de helft), en een tekstvak voor het commentaar met een teller tot het
+- **Vakcommentaar met alle punten.** De knop **Vakcommentaar** linksboven,
+  boven de klassenboom, opent een venster met de hele klas onder elkaar: per
+  leerling de rapportcijfers, elke toets en taak van de periodes van dat
+  rapport (met maximum en datum, rood onder de helft), en een tekstvak voor het commentaar met een teller tot het
   maximum van het rapport. **Bewaren** per leerling, of **Alles bewaren**;
   Ctrl+Enter bewaart de rij waarin je typt. Een gesloten rapport toon je
   alleen. Wat je niet bewaard hebt, blijft geel, en sluiten vraagt dan eerst.
