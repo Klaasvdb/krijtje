@@ -34,6 +34,16 @@ bovenaan.
 - **Sorteren en filteren**: nieuwste, oudste, ongelezen eerst, naam,
   onderwerp, langste gesprek; alle, ongelezen, met bijlage, met vlag, niet
   beantwoord.
+- **Datumkoppen zoals in Outlook**: Vandaag, Gisteren, Eerder deze week,
+  Vorige week, Eerder deze maand, en daarna per maand.
+- **Te beantwoorden**: bovenaan de lijst de gesprekken van de laatste drie
+  weken waarvan het laatste bericht nog geen antwoord kreeg en waarin jij bij
+  naam staat, als hoofdgeadresseerde of in CC. Een bericht aan een hele groep
+  telt niet. Een vraag in het bericht zet het hoger. Het kruisje haalt een
+  voorstel weg ("hoeft geen antwoord"); in de lijst staat bij zulke gesprekken
+  een label "Aan jou" of "CC", en de filter "Te beantwoorden" toont ze allemaal.
+- **Alle ontvangers**: Smartschool geeft eerst alleen de eerste ontvanger;
+  "en N anderen" haalt de rest op, ook voor Kopie en Bcc.
 - **De werkbalk van Smartschool blijft**: nieuw bericht (het groene kruisje),
   ophalen, beantwoorden, doorsturen, afdrukken, archiveren, verplaatsen,
   toevoegen aan het LVS, verwijderen, zoeken en de instellingen. Wat een

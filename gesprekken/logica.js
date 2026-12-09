@@ -123,6 +123,53 @@ function maakDraden(berichten) {
   return draden;
 }
 
-const DradenLogica = { maakDraden, normOnderwerp, deelnemers, GAT_DAGEN };
+// ---------- datumkoppen, zoals Outlook ----------
+//
+// "JJJJ-MM-DD uu:mm" -> een groep. Een week begint op maandag.
+const MAANDNAMEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+function dagNummer(j, m, d) { return Math.floor(Date.UTC(j, m - 1, d) / 864e5); }
+function datumGroep(datum, nu = new Date()) {
+  const [d] = String(datum || "").split(" ");
+  const [j, m, dag] = (d || "").split("-").map(Number);
+  if (!j || !m || !dag) return { sleutel: "onbekend", naam: "Zonder datum" };
+  const vandaag = dagNummer(nu.getFullYear(), nu.getMonth() + 1, nu.getDate());
+  const dit = dagNummer(j, m, dag);
+  const verschil = vandaag - dit;
+  const weekdag = (nu.getDay() + 6) % 7; // maandag 0
+  if (verschil < 0) return { sleutel: "later", naam: "Later" };
+  if (verschil === 0) return { sleutel: "vandaag", naam: "Vandaag" };
+  if (verschil === 1) return { sleutel: "gisteren", naam: "Gisteren" };
+  if (verschil <= weekdag) return { sleutel: "week", naam: "Eerder deze week" };
+  if (verschil <= weekdag + 7) return { sleutel: "vorigeweek", naam: "Vorige week" };
+  if (j === nu.getFullYear() && m === nu.getMonth() + 1) return { sleutel: "maand", naam: "Eerder deze maand" };
+  const naam = MAANDNAMEN[m - 1] + (j !== nu.getFullYear() ? " " + j : "");
+  return { sleutel: `${j}-${m}`, naam: naam[0].toUpperCase() + naam.slice(1) };
+}
+
+// ---------- jouw rol in een bericht ----------
+//
+// Smartschool schrijft namen in twee volgordes ("Toon EYCKEN", "Eycken Toon");
+// we vergelijken daarom op de woorden, gesorteerd.
+function naamSleutel(naam) {
+  return String(naam || "").toLowerCase().replace(/\(.*?\)/g, " ").split(/[^a-zà-ÿ0-9]+/).filter(Boolean).sort().join(" ");
+}
+// aan, cc: lijsten namen. Geeft "aan", "cc" of "groep" (je staat er niet bij
+// naam in, dus het kwam via een groep of een lijst), en het aantal anderen.
+function rolVan(ik, aan, cc, extraAan = 0, extraCc = 0) {
+  const s = naamSleutel(ik);
+  const bevat = (l) => s && (l || []).some((n) => naamSleutel(n) === s);
+  const totaal = (aan || []).length + (cc || []).length + Number(extraAan || 0) + Number(extraCc || 0);
+  if (bevat(aan)) return { rol: "aan", anderen: Math.max(0, totaal - 1) };
+  if (bevat(cc)) return { rol: "cc", anderen: Math.max(0, totaal - 1) };
+  return { rol: "groep", anderen: totaal };
+}
+// Een vraag aan jou: een vraagteken in de tekst, of een vraagwoord vooraan in
+// een zin. Citaten van vorige berichten tellen niet mee.
+function bevatVraag(tekst) {
+  const t = String(tekst || "").split(/\n\s*(?:Op .{5,80} schreef|Van:|From:)/)[0];
+  return /\?/.test(t) || /(^|[.!\n]\s*)(kan|kun|kunnen|wil|zou|mag|wanneer|waar|wie|hoe|wat|welke)\b[^.!\n]{3,}$/im.test(t);
+}
+
+const DradenLogica = { maakDraden, normOnderwerp, deelnemers, GAT_DAGEN, datumGroep, naamSleutel, rolVan, bevatVraag };
 if (typeof module !== "undefined") module.exports = DradenLogica;
 if (typeof globalThis !== "undefined") globalThis.DradenLogica = DradenLogica;

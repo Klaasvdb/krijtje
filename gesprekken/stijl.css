@@ -255,3 +255,28 @@ html.sd-sleept #folders [oriclass][boxtype="inbox"] { outline: 1px dashed #278dd
 .sd-kleur-1::before { background: #43a047; }
 .sd-kleur-4::before { background: #1e88e5; }
 html.sd-aan.sd-gekozen .toolbar-buttons div.disabled button { opacity: 1; filter: none; cursor: pointer; }
+
+/* Datumkoppen, zoals Outlook */
+.sd-groepkop { position: sticky; top: 0; z-index: 1; padding: 6px 12px 4px; font-size: 12px; font-weight: 600; color: #455a64; background: #eef2f5; border-bottom: 1px solid #dde3e8; }
+
+/* Jouw rol in een bericht */
+.sd-rol { display: inline-block; flex: none; padding: 0 6px; margin-right: 4px; border-radius: 9px; font-size: 11px; line-height: 17px; font-weight: 600; white-space: nowrap; }
+.sd-rol--aan { background: #e3f2fd; color: #1565c0; }
+.sd-rol--cc { background: #f3e5f5; color: #6a1b9a; }
+
+/* Voorstellen om te beantwoorden */
+.sd-voorstellen { margin: 6px 8px 8px; border: 1px solid #ffd180; border-radius: 6px; background: #fff8e1; }
+.sd-voorstellen__kop { display: block; width: 100%; padding: 6px 10px; border: 0; background: none; text-align: left; font-weight: 600; font-size: 13px; color: #8d5a00; cursor: pointer; }
+.sd-voorstellen__kop::before { content: "▾ "; }
+.sd-voorstellen--dicht .sd-voorstellen__kop::before { content: "▸ "; }
+.sd-voorstel { display: flex; align-items: center; gap: 4px; padding: 3px 6px 3px 10px; border-top: 1px solid #ffe0a3; }
+.sd-voorstel--gekozen { background: #ffecb3; }
+.sd-voorstel__tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 0; background: none; padding: 2px 0; text-align: left; cursor: pointer; }
+.sd-voorstel__wie { font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-voorstel__ond { font-size: 12px; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-voorstel__knop { flex: none; border: 1px solid #c8a24a; background: #fff; border-radius: 4px; padding: 2px 6px; font-size: 11px; cursor: pointer; }
+.sd-voorstel__knop:hover { background: #fff3cd; }
+.sd-voorstel__weg { flex: none; border: 0; background: none; color: #999; font-size: 16px; line-height: 1; padding: 0 4px; cursor: pointer; }
+.sd-voorstel__weg:hover { color: #c62828; }
+.sd-voorstellen__meer { display: block; width: 100%; border: 0; border-top: 1px solid #ffe0a3; background: none; padding: 4px; font-size: 12px; color: #8d5a00; cursor: pointer; }
+.sd-meerontv { border: 0; background: none; padding: 0; color: #1565c0; cursor: pointer; font: inherit; text-decoration: underline; }

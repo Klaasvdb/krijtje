@@ -20,7 +20,7 @@
   const mappenTd = document.getElementById("folders_parent_td");
   if (!mappenEl || !mappenTd || document.getElementById("sd-schakel")) return;
 
-  const { maakDraden } = globalThis.DradenLogica;
+  const { maakDraden, datumGroep, rolVan, bevatVraag } = globalThis.DradenLogica;
 
   // ---------- de dispatcher ----------
 
@@ -112,17 +112,24 @@
   }
 
   const inhoudCache = new Map();
-  async function bericht(b) {
-    const sleutel = b.box + b.id;
+  // Met limitList geeft Smartschool alleen de eerste ontvanger(s) en het aantal
+  // anderen, zoals in zijn eigen leesvenster ("toon meer (12)"). Met alles
+  // vragen we de volledige lijst.
+  async function bericht(b, achtergrond = false, alles = false) {
+    const sleutel = b.box + b.id + (alles ? "*" : "");
     if (!inhoudCache.has(sleutel)) {
       inhoudCache.set(sleutel, (async () => {
-        const xml = await commando("show message", { msgID: b.id, boxType: b.box, limitList: "true" });
+        const xml = await commando("show message", { msgID: b.id, boxType: b.box, limitList: alles ? "false" : "true" }, "postboxes", achtergrond);
         const m = xml.getElementsByTagName("message")[0];
         if (!m) throw new Error("bericht niet gevonden");
         // In Verzonden draagt een ontvanger een + of - vooraan: gelezen of niet.
         const ontv = (tag) => [...(m.getElementsByTagName(tag)[0]?.getElementsByTagName("to") || [])]
           .map((t) => ({ naam: t.textContent.replace(/^[+-]/, ""), ongelezen: t.textContent.startsWith("-") }));
-        return { van: veld(m, "from"), aan: ontv("receivers"), cc: ontv("ccreceivers"), html: veld(m, "body") };
+        return { van: veld(m, "from"), aan: ontv("receivers"), cc: ontv("ccreceivers"), bcc: ontv("bccreceivers"), html: veld(m, "body"),
+          // Bij een lange lijst geeft Smartschool alleen de eerste namen en het aantal anderen.
+          extraAan: alles ? 0 : Number(veld(m, "totalNrOtherToReciviers")) || 0,
+          extraCc: alles ? 0 : Number(veld(m, "totalnrOtherCcReceivers")) || 0,
+          extraBcc: alles ? 0 : Number(veld(m, "totalnrOtherBccReceivers")) || 0 };
       })().catch((e) => { inhoudCache.delete(sleutel); throw e; }));
     }
     return inhoudCache.get(sleutel);
@@ -311,6 +318,7 @@
             <option value="bijlage">Met bijlage</option>
             <option value="vlag">Met vlag</option>
             <option value="onbeantwoord">Niet beantwoord</option>
+            <option value="voorstel">Te beantwoorden (aan jou of CC)</option>
           </select>
         </div>
         <div class="sd-werkbalk">
@@ -462,6 +470,7 @@
     vlag: (d) => d.berichten.some((b) => VLAG[b.vlag]),
     // Het laatste bericht kwam binnen en is niet beantwoord: de bal ligt bij jou.
     onbeantwoord: (d) => d.laatste.box === "inbox" && !d.laatste.beantwoord && d.laatste.antwoordbaar,
+    voorstel: (d) => !!voorstelVan(d),
   };
   const tijd = (d) => d.laatste.datum || "";
   const SORTEER = {
@@ -489,10 +498,144 @@
 
   const VLAG = { "1": "green", "2": "yellow", "3": "red", "4": "blue" };
 
+  // ---------- voorstellen om te beantwoorden ----------
+  //
+  // Een gesprek waarvan het laatste bericht binnenkwam, niet beantwoord is en
+  // waarop je kan antwoorden, en waarin jij bij naam staat: als
+  // hoofdgeadresseerde of in CC. Een bericht aan een hele groep of lijst
+  // (jij niet bij naam) is geen voorstel. Of je erin staat, staat niet in de
+  // lijst van Smartschool; daarvoor lezen we het bericht, in de achtergrond,
+  // alleen voor de recentste kandidaten.
+
+  const VOORSTEL_DAGEN = 21;
+  const VOORSTEL_MAX = 40;
+  const rollen = new Map(); // box+id -> {rol, anderen, vraag}
+  let mijnNaam = null;
+  function eigenNaam() {
+    if (mijnNaam !== null) return mijnNaam;
+    const h = document.documentElement.innerHTML;
+    const re = /startingWithFirstName(?:\\u0022|")(?:\\u003A|:)(?:\\u0022|")((?:[^"\\]|\\u(?!0022)[0-9a-fA-F]{4})+)(?:\\u0022|")/g;
+    let m;
+    mijnNaam = "";
+    while ((m = re.exec(h))) {
+      const n = m[1].replace(/\\u([0-9a-fA-F]{4})/g, (_, x) => String.fromCharCode(parseInt(x, 16))).trim();
+      if (n) { mijnNaam = n; break; }
+    }
+    return mijnNaam;
+  }
+  const geenAntwoord = new Set(JSON.parse(localStorage.getItem("sd-geen-antwoord") || "[]"));
+  function bewaarGeenAntwoord() {
+    try { localStorage.setItem("sd-geen-antwoord", JSON.stringify([...geenAntwoord].slice(-500))); } catch (_) { /* vol */ }
+  }
+  function recent(datum, dagen) {
+    const t = Date.parse(String(datum || "").replace(" ", "T"));
+    return t && Date.now() - t < dagen * 864e5;
+  }
+  function kandidaat(d) {
+    const l = d.laatste;
+    return l.box === "inbox" && !l.beantwoord && l.antwoordbaar && recent(l.datum, VOORSTEL_DAGEN) &&
+      !geenAntwoord.has(l.box + l.id);
+  }
+  function voorstelVan(d) {
+    if (!kandidaat(d)) return null;
+    const r = rollen.get(d.laatste.box + d.laatste.id);
+    return r && (r.rol === "aan" || r.rol === "cc") ? r : null;
+  }
+  function rolChip(v) {
+    const c = el("span", "sd-rol sd-rol--" + v.rol, v.rol === "aan" ? (v.anderen ? "Aan jou" : "Alleen aan jou") : "CC");
+    c.title = (v.rol === "aan" ? "Je staat als hoofdgeadresseerde in dit bericht" : "Je staat in CC") +
+      (v.anderen ? `, met ${v.anderen} ${v.anderen === 1 ? "andere" : "anderen"}` : "") + (v.vraag ? ". Er staat een vraag in." : ".");
+    return c;
+  }
+  let planBezig = false;
+  async function planVoorstellen() {
+    if (planBezig || !eigenNaam()) return;
+    const te = staat.draden.filter(kandidaat).map((d) => d.laatste)
+      .filter((b) => !rollen.has(b.box + b.id)).slice(0, VOORSTEL_MAX);
+    if (!te.length) return;
+    planBezig = true;
+    let nieuw = 0;
+    document.documentElement.dataset.sdVoorstelTe = te.length;
+    try {
+      for (const b of te) {
+        if (!staat.aan) break;
+        try {
+          const info = await bericht(b, true, true);
+          const tekst = new DOMParser().parseFromString(info.html || "", "text/html").body.textContent || "";
+          rollen.set(b.box + b.id, { ...rolVan(eigenNaam(), info.aan.map((x) => x.naam), info.cc.map((x) => x.naam), info.extraAan, info.extraCc), vraag: bevatVraag(tekst) });
+          // Om de vijf tussendoor tekenen: wie al klaar is, hoeft niet op de rest te wachten.
+          if (++nieuw % 5 === 0 && staat.draden.some(voorstelVan)) tekenLijst();
+        } catch (_) { rollen.set(b.box + b.id, { rol: "onbekend" }); }
+      }
+    } finally { planBezig = false; }
+    if (nieuw) tekenLijst();
+  }
+  function tekenVoorstellen() {
+    const lijst = staat.draden.filter(voorstelVan)
+      .sort((a, b) => (voorstelVan(b).vraag - voorstelVan(a).vraag) || (voorstelVan(a).rol === "aan" ? -1 : 1) - (voorstelVan(b).rol === "aan" ? -1 : 1) || tijd(b).localeCompare(tijd(a)));
+    if (!lijst.length) return;
+    const dicht = localStorage.getItem("sd-voorstel-dicht") === "1";
+    const vak = el("div", "sd-voorstellen" + (dicht ? " sd-voorstellen--dicht" : ""));
+    const kop = el("button", "sd-voorstellen__kop", `Te beantwoorden (${lijst.length})`);
+    kop.type = "button";
+    kop.title = "Berichten aan jou of in CC, nog niet beantwoord, van de laatste drie weken";
+    kop.addEventListener("click", () => { localStorage.setItem("sd-voorstel-dicht", dicht ? "0" : "1"); tekenLijst(); });
+    vak.append(kop);
+    if (!dicht) {
+      for (const d of lijst.slice(0, 5)) {
+        const v = voorstelVan(d);
+        const rij = el("div", "sd-voorstel" + (d.id === staat.gekozen ? " sd-voorstel--gekozen" : ""));
+        const tekst = el("button", "sd-voorstel__tekst");
+        tekst.type = "button";
+        tekst.append(el("span", "sd-voorstel__wie", wieVanDraad(d)), el("span", "sd-voorstel__ond", d.onderwerp));
+        tekst.addEventListener("click", () => kies(d.id));
+        const chip = rolChip(v);
+        if (v.vraag) chip.textContent += " · vraag";
+        const ant = el("button", "sd-voorstel__knop", "Beantwoorden");
+        ant.type = "button";
+        ant.addEventListener("click", () => { kies(d.id); klikAntwoord(); });
+        const weg = el("button", "sd-voorstel__weg", "×");
+        weg.type = "button";
+        weg.title = "Hoeft geen antwoord";
+        weg.setAttribute("aria-label", "Hoeft geen antwoord");
+        weg.addEventListener("click", () => { geenAntwoord.add(d.laatste.box + d.laatste.id); bewaarGeenAntwoord(); tekenLijst(); });
+        rij.append(tekst, chip, ant, weg);
+        vak.append(rij);
+      }
+      if (lijst.length > 5) {
+        const meer = el("button", "sd-voorstellen__meer", `Alle ${lijst.length} tonen`);
+        meer.type = "button";
+        meer.addEventListener("click", () => { const f = td.querySelector(".sd-filter"); f.value = "voorstel"; f.dispatchEvent(new Event("change")); });
+        vak.append(meer);
+      }
+    }
+    lijstEl.append(vak);
+  }
+
+  // Het bericht wordt eerst gelezen; wacht tot zijn knop Beantwoorden er staat.
+  function klikAntwoord(poging = 0) {
+    const k = [...leesEl.querySelectorAll(".sd-acties .sd-actie")].filter((x) => x.textContent.trim() === "Beantwoorden").pop();
+    if (k) { k.click(); return; }
+    if (poging < 30) setTimeout(() => klikAntwoord(poging + 1), 100);
+  }
+
+
   function tekenLijst() {
     const draden = zichtbareDraden();
     lijstEl.replaceChildren();
+    planVoorstellen();
+    if (staat.filter === "alle" && !staat.zoek.trim()) tekenVoorstellen();
+    // Datumkoppen zoals Outlook, alleen als de lijst op datum staat.
+    const opDatum = !staat.sorteer || staat.sorteer === "nieuw" || staat.sorteer === "oud";
+    let groep = null;
     for (const d of draden) {
+      if (opDatum) {
+        const g = datumGroep(d.laatste.datum);
+        if (g.sleutel !== groep) {
+          groep = g.sleutel;
+          lijstEl.append(el("div", "sd-groepkop", g.naam));
+        }
+      }
       const rij = el("div", "modern-message sd-draad" + (d.ongelezen ? " modern-message--new" : "") +
         (d.id === staat.gekozen ? " modern-message--selected" : ""));
       rij.setAttribute("role", "option");
@@ -521,6 +664,8 @@
       const r1 = el("div", "modern-message__content__row");
       r1.append(naam, el("div", "modern-message__date", kortDatum(d.laatste.datum)));
       const r2 = el("div", "modern-message__content__row");
+      const v = voorstelVan(d);
+      if (v) iconen.prepend(rolChip(v));
       r2.append(el("div", "modern-message__subject", d.onderwerp), iconen);
       const inhoud = el("div", "modern-message__content");
       inhoud.append(r1, r2);
@@ -751,17 +896,32 @@
   }
 
   function vulBericht(kop, lijf, b, inh) {
-    const ontvangers = (label, lijst) => {
-      if (!lijst.length) return;
+    const ontvangers = (label, veldNaam, extra) => {
+      const lijst = inh[veldNaam] || [];
+      if (!lijst.length && !extra) return;
       const r = el("div", "msgHeaderVal sd-ontv");
-      r.append(el("span", "msgHeaderVal__label", label + ":"));
-      lijst.forEach((o, i) => r.append(el("span", o.ongelezen ? "userNotRead" : "", o.naam + (i < lijst.length - 1 ? ", " : ""))));
+      const vul = (l, n) => {
+        r.replaceChildren(el("span", "msgHeaderVal__label", label + ":"));
+        l.forEach((o, i) => r.append(el("span", o.ongelezen ? "userNotRead" : "", o.naam + (i < l.length - 1 || n ? ", " : ""))));
+        if (!n) return;
+        const meer = el("button", "sd-meerontv", `en ${n} ${n === 1 ? "andere" : "anderen"}`);
+        meer.type = "button";
+        meer.title = "Alle ontvangers tonen";
+        meer.addEventListener("click", async () => {
+          meer.disabled = true;
+          meer.textContent = "laden...";
+          try { vul((await bericht(b, false, true))[veldNaam], 0); } catch (e) { meer.textContent = "mislukt: " + e.message; }
+        });
+        r.append(meer);
+      };
+      vul(lijst, extra);
       rijen.push(r);
     };
     // De ontvangers komen pas samen met de inhoud in beeld: een verschuiving, geen twee.
     const rijen = [];
-    ontvangers("Ontvangers", inh.aan);
-    ontvangers("Kopie", inh.cc);
+    ontvangers("Ontvangers", "aan", inh.extraAan);
+    ontvangers("Kopie", "cc", inh.extraCc);
+    ontvangers("Bcc", "bcc", inh.extraBcc);
 
     // De inhoud is html van wie het schreef. In een iframe zonder
     // allow-scripts: niets ervan kan uitvoeren. allow-same-origin is er alleen

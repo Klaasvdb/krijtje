@@ -69,3 +69,27 @@ d = maakDraden([
 assert.equal(d[0].onderwerp, "nieuw onderwerp");
 
 console.log("gesprekken: alle tests geslaagd");
+
+// ---------- datumkoppen en jouw rol ----------
+{
+  const { datumGroep, rolVan, bevatVraag, naamSleutel } = require("../gesprekken/logica.js");
+  const nu = new Date(2026, 11, 9, 14, 0); // woensdag 9 december 2026
+  const g = (d) => datumGroep(d, nu).naam;
+  assert.equal(g("2026-12-09 08:00"), "Vandaag");
+  assert.equal(g("2026-12-08 23:59"), "Gisteren");
+  assert.equal(g("2026-12-07 10:00"), "Eerder deze week");      // maandag
+  assert.equal(g("2026-12-06 10:00"), "Vorige week");           // zondag
+  assert.equal(g("2026-11-30 10:00"), "Vorige week");           // maandag ervoor
+  assert.equal(g("2026-12-01 10:00"), "Vorige week");
+  assert.equal(g("2026-11-29 10:00"), "November");
+  assert.equal(datumGroep("2026-12-02 10:00", new Date(2026, 11, 20)).naam, "Eerder deze maand");
+  assert.equal(g("2025-11-03 10:00"), "November 2025");
+  assert.equal(naamSleutel("Toon EYCKEN"), naamSleutel("Eycken Toon"));
+  assert.deepEqual(rolVan("An Peeters", ["PEETERS An", "Bo Mertens"], []), { rol: "aan", anderen: 1 });
+  assert.deepEqual(rolVan("An Peeters", ["Bo Mertens"], ["An PEETERS"]), { rol: "cc", anderen: 1 });
+  assert.deepEqual(rolVan("An Peeters", ["Bo Mertens"], [], 30), { rol: "groep", anderen: 31 });
+  assert.ok(bevatVraag("Dag An, kan je morgen het lokaal openen?"));
+  assert.ok(bevatVraag("Wanneer is de toets van 4B"));
+  assert.ok(!bevatVraag("Bedankt voor je bericht.\nOp 3 dec. schreef Bo: kan dat?"));
+  console.log("datumkoppen en rol: alle tests geslaagd");
+}
