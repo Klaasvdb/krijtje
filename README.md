@@ -130,6 +130,10 @@ gewone weergave.
 Twee dingen in het puntenboek: het blijft staan bij elke zoom, en een knop
 opent een venster voor het vakcommentaar.
 
+![Vakcommentaar: de hele klas met alle punten, het commentaar per leerling en rechts de voorbeelden die passen bij het resultaat](docs/vakcommentaar.png)
+
+<img src="docs/skore-knop.png" width="520" alt="De knop Vakcommentaar linksboven in Skore, boven de klassenboom">
+
 - **Het blijft staan bij elke zoom.** De boom, de werkbalk en het puntenboek
   staan naast elkaar in een flexibele rij. Zonder dat schuift het puntenboek
   bij sommige zoomstanden onder de boom, een halve pagina naar beneden.
@@ -259,7 +263,7 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
-| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright) |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 
