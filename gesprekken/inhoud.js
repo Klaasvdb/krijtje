@@ -564,7 +564,6 @@
 
     const titelrij = el("div", "sd-titelrij");
     titelrij.append(el("h2", "msgSubject smsc-title--1 sd-titel", d.onderwerp));
-    if (d.berichten.some((b) => b.box === "inbox" && b.map.startsWith("inbox_"))) titelrij.append(verplaatsKeuze(d));
     const kopDelen = [titelrij];
     const meerdere = new Set(d.berichten.filter((b) => b.box === "inbox").map((b) => b.van)).size > 1;
     // Eerlijk zeggen hoe de draad tot stand kwam: hij is gereconstrueerd.
@@ -1274,22 +1273,84 @@
   }
 
   // Bovenaan een gesprek: naar welke map.
-  function verplaatsKeuze(d) {
-    const sel = el("select", "sd-keuze sd-verplaats");
-    sel.setAttribute("aria-label", "Verplaats dit gesprek naar een map");
-    sel.title = "Verplaats de ontvangen berichten van dit gesprek naar een map";
-    sel.append(el("option", "", "Verplaats naar..."));
-    for (const m of handmatig()) {
-      const o = el("option", "", (m.sub ? "\u00a0\u00a0" : "") + m.naam);
-      o.value = m.id;
-      sel.append(o);
+  // ---------- snelmenu ----------
+  //
+  // Rechtermuisknop op een gesprek in de lijst of op een bericht in het
+  // gesprek: openen, gelezen of ongelezen, en verplaatsen naar een map. Op
+  // een gesprek gaat het om alle ontvangen berichten ervan, op een bericht
+  // om dat ene. Verzonden berichten blijven in Verzonden.
+  let menuEl = null;
+  function sluitMenu() { menuEl?.remove(); menuEl = null; }
+  function snelmenu(x, y, items) {
+    sluitMenu();
+    menuEl = el("div", "sd-menu");
+    menuEl.setAttribute("role", "menu");
+    for (const it of items) {
+      if (it === "-") { menuEl.append(el("div", "sd-menu__lijn")); continue; }
+      if (it.kop) { menuEl.append(el("div", "sd-menu__kop", it.kop)); continue; }
+      const k = el("button", "sd-menu__item" + (it.diep ? " sd-menu__item--diep" : ""), it.tekst);
+      k.type = "button";
+      k.setAttribute("role", "menuitem");
+      if (it.uit) k.disabled = true;
+      k.addEventListener("click", () => { sluitMenu(); it.doe(); });
+      menuEl.append(k);
     }
-    sel.addEventListener("change", () => {
-      const m = handmatig().find((x) => x.id === sel.value);
-      if (m) verplaats(d.berichten, m);
-    });
-    return sel;
+    document.body.append(menuEl);
+    // Binnen het scherm houden, ook bij inzoomen.
+    const r = menuEl.getBoundingClientRect();
+    menuEl.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + "px";
+    menuEl.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + "px";
+    menuEl.querySelector("button:not(:disabled)")?.focus();
   }
+  document.addEventListener("mousedown", (e) => { if (menuEl && !menuEl.contains(e.target)) sluitMenu(); }, true);
+  document.addEventListener("keydown", (e) => {
+    if (!menuEl) return;
+    if (e.key === "Escape") { sluitMenu(); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const ks = [...menuEl.querySelectorAll("button:not(:disabled)")];
+      const i = ks.indexOf(document.activeElement);
+      ks[(i + (e.key === "ArrowDown" ? 1 : ks.length - 1)) % ks.length]?.focus();
+    }
+  });
+  window.addEventListener("scroll", sluitMenu, true);
+  window.addEventListener("resize", sluitMenu);
+
+  function menuItems(berichten, open) {
+    const items = [];
+    if (open) items.push({ tekst: "Openen", doe: open }, "-");
+    const ongelezen = berichten.filter((b) => b.ongelezen);
+    const ontvangen = berichten.filter((b) => b.box === "inbox");
+    if (ongelezen.length) items.push({ tekst: "Markeer als gelezen", doe: async () => { for (const b of ongelezen) await markeerGelezen(b, true); tekenGesprek(); } });
+    else if (ontvangen.length) items.push({ tekst: "Markeer als ongelezen", doe: () => markeerOngelezen(ontvangen[ontvangen.length - 1]) });
+    const verplaatsbaar = ontvangen.filter((b) => b.map.startsWith("inbox_"));
+    items.push("-", { kop: verplaatsbaar.length ? "Verplaatsen naar" : "Verplaatsen kan alleen met ontvangen berichten" });
+    if (verplaatsbaar.length) {
+      for (const m of handmatig()) {
+        const al = verplaatsbaar.every((b) => b.map === mapSleutel(m));
+        items.push({ tekst: m.naam, diep: !!m.sub, uit: al, doe: () => verplaats(verplaatsbaar, m) });
+      }
+    }
+    return items;
+  }
+
+  lijstEl.addEventListener("contextmenu", (e) => {
+    const rij = e.target.closest(".sd-draad");
+    if (!rij) return;
+    const d = staat.draden.find((x) => x.id === rij.dataset.id);
+    if (!d) return;
+    e.preventDefault();
+    snelmenu(e.clientX, e.clientY, menuItems(d.berichten, () => kies(d.id)));
+  });
+  leesEl.addEventListener("contextmenu", (e) => {
+    const kaart = e.target.closest(".sd-bericht");
+    // In de tekst van een bericht (het kader) blijft het gewone menu van de browser.
+    if (!kaart || !e.target.closest(".sd-bkop")) return;
+    const kt = getekend?.kaarten.get(kaart.dataset.sleutel);
+    if (!kt) return;
+    e.preventDefault();
+    snelmenu(e.clientX, e.clientY, menuItems([kt.b], kt.open ? null : () => { staat.open.add(kaart.dataset.sleutel); staat.dicht.delete(kaart.dataset.sleutel); zetOpen(kt, true); }));
+  });
 
   // ---------- laden ----------
 

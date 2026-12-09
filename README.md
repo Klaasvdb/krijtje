@@ -34,7 +34,9 @@ bovenaan.
 - **Sorteren en filteren**: nieuwste, oudste, ongelezen eerst, naam,
   onderwerp, langste gesprek; alle, ongelezen, met bijlage, met vlag, niet
   beantwoord.
-- **Mappen**: sleep een gesprek op een map, of kies *Verplaats naar...*.
+- **Snelmenu**: rechtsklik op een gesprek in de lijst, of op de kop van een
+  bericht, om het te openen, op (on)gelezen te zetten of te verplaatsen.
+- **Mappen**: sleep een gesprek op een map, of verplaats het via het snelmenu.
   **Mappen beheren** maakt, hernoemt en verwijdert handmatige en slimme
   mappen.
 - De lijst is versleepbaar en onthoudt zijn breedte.
@@ -53,6 +55,25 @@ in **Mijn documenten** een knop met een kiezer. Je kiest een voorkeur uit je
 afdrukcentrum, het aantal exemplaren, de leverdatum en een opmerking.
 **Bestellen** plaatst een echte opdracht op jouw naam; annuleren kan nadien
 in het afdrukcentrum.
+
+### Skore
+
+Twee dingen in het puntenboek.
+
+- **Het blijft staan bij elke zoom.** De boom, de werkbalk en het puntenboek
+  staan naast elkaar in een flexibele rij. Zonder dat schuift het puntenboek
+  bij sommige zoomstanden onder de boom, een halve pagina naar beneden.
+- **Vakcommentaar met alle punten.** Een knop onderaan de werkbalk opent een
+  venster met de hele klas onder elkaar: per leerling de rapportcijfers, elke
+  toets en taak van de periodes van dat rapport (met maximum en datum, rood
+  onder de helft), en een tekstvak voor het commentaar met een teller tot het
+  maximum van het rapport. **Bewaren** per leerling, of **Alles bewaren**;
+  Ctrl+Enter bewaart de rij waarin je typt. Een gesloten rapport toon je
+  alleen. Wat je niet bewaard hebt, blijft geel, en sluiten vraagt dan eerst.
+
+Het venster gebruikt dezelfde aanroepen als de commentaareditor van Skore.
+Kies je er een ander puntenboek, dan herlaadt de pagina bij het sluiten, want
+Skore onthoudt aan de serverkant welk boek open staat.
 
 ### Aanwezigheidsmelding
 
@@ -144,6 +165,7 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 |---|---|
 | `gesprekken/` | de gespreksweergave in het postvak |
 | `afdrukken/` | Stuur naar Afdrukdienst |
+| `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
 | `instellingen/` | de instellingenpagina |
 | `iconen/` | het logo |

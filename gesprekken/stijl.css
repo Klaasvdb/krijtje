@@ -181,7 +181,6 @@ html.sd-slepen .sd-body { pointer-events: none; }
 
 .sd-titelrij { display: flex; align-items: flex-start; gap: 1rem; }
 .sd-titelrij .sd-titel { flex: 1; min-width: 0; }
-.sd-verplaats { flex: 0 0 auto; max-width: 200px; margin-top: .25rem; }
 .sd-draad[draggable="true"] { cursor: pointer; }
 html.sd-sleept #folders [oriclass][boxtype="inbox"] { outline: 1px dashed #278dd7; outline-offset: -1px; }
 #folders .sd-doel { background: #dcebfa !important; outline: 2px solid #278dd7 !important; }
@@ -208,7 +207,6 @@ html.sd-sleept #folders [oriclass][boxtype="inbox"] { outline: 1px dashed #278dd
 .sd-mbnieuw .sd-keuze { flex: 0 1 180px; }
 .sd-titelrij { flex-wrap: wrap-reverse; }
 .sd-titelrij .sd-titel { flex: 1 1 260px; white-space: normal; overflow: visible; }
-.sd-titelrij .sd-verplaats { margin-left: auto; }
 
 /* ---------- antwoorden in het venster ---------- */
 
@@ -238,3 +236,13 @@ html.sd-sleept #folders [oriclass][boxtype="inbox"] { outline: 1px dashed #278dd
 .sd-laadbalk { height: 3px; margin: -.25rem 0 .5rem; background: #e3e3e3; border-radius: 2px; overflow: hidden; }
 .sd-laadbalk[hidden] { display: none; }
 .sd-laadbalk > div { height: 100%; width: 0; background: #278dd7; transition: width .3s ease; }
+
+/* Snelmenu (rechtermuisknop) */
+.sd-menu { position: fixed; z-index: 100000; min-width: 200px; max-height: 70vh; overflow: auto; padding: 4px 0;
+  background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,.18); font-size: 13px; }
+.sd-menu__item { display: block; width: 100%; padding: 6px 14px; border: 0; background: none; text-align: left; color: #262626; cursor: pointer; font: inherit; }
+.sd-menu__item--diep { padding-left: 28px; }
+.sd-menu__item:hover:not(:disabled), .sd-menu__item:focus { background: #e8f2fb; outline: none; }
+.sd-menu__item:disabled { color: #aaa; cursor: default; }
+.sd-menu__kop { padding: 4px 14px 2px; font-size: 11px; color: #868686; text-transform: uppercase; letter-spacing: .03em; }
+.sd-menu__lijn { height: 1px; margin: 4px 0; background: #e3e3e3; }
