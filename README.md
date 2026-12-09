@@ -121,7 +121,8 @@ gewone weergave.
 
 ### Skore
 
-Twee dingen in het puntenboek.
+Twee dingen in het puntenboek: het blijft staan bij elke zoom, en een knop
+opent een venster voor het vakcommentaar.
 
 - **Het blijft staan bij elke zoom.** De boom, de werkbalk en het puntenboek
   staan naast elkaar in een flexibele rij. Zonder dat schuift het puntenboek
@@ -133,7 +134,6 @@ Twee dingen in het puntenboek.
   maximum van het rapport. **Bewaren** per leerling, of **Alles bewaren**;
   Ctrl+Enter bewaart de rij waarin je typt. Een gesloten rapport toon je
   alleen. Wat je niet bewaard hebt, blijft geel, en sluiten vraagt dan eerst.
-
 - **Voorbeeldcommentaren, op maat van de leerling.** Klik in een tekstvak en
   rechts verschijnen je voorbeelden uit het archief van Skore (Eigen en
   School), gerangschikt op wat past bij die leerling: het soort rapport
