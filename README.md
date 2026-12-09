@@ -52,7 +52,9 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 
 Een printerknop naast elk vakdocument, naast elke bijlage in Gesprekken, en
 in **Mijn documenten** een knop met een kiezer. Je kiest een voorkeur uit je
-afdrukcentrum, het aantal exemplaren, de leverdatum en een opmerking.
+afdrukcentrum, het aantal exemplaren voor jezelf, eventueel een of meer
+groepen (een klas, een vakgroep; zoek op naam, en het aantal per groep is het
+totaal voor die groep), de leverdatum en een opmerking.
 **Bestellen** plaatst een echte opdracht op jouw naam; annuleren kan nadien
 in het afdrukcentrum.
 

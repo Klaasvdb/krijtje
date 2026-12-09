@@ -6,9 +6,12 @@
 // van je voorkeuren. Er vertrekt pas iets na de knop Bestellen in het venster:
 // dit is een echte bestelling bij de kopiedienst.
 //
-// De opdracht staat op jouw naam en is voor jou, met het aantal exemplaren
-// als `numberOfCopies`. Zo staan je eigen opdrachten ook in het afdrukcentrum.
-// Naar een klas sturen doet dit venster niet.
+// De opdracht staat op jouw naam. Ontvangers zijn jijzelf en, als je dat
+// kiest, een of meer groepen (een klas, een vakgroep), elk met een eigen
+// `numberOfCopies`. Zo stuurt het afdrukcentrum het zelf ook door: een groep is
+// `{type: "group", identifier: "<platform>_<id>"}`, met het aantal als totaal
+// voor die groep. Groepen zoeken gaat over dezelfde zoekvraag als bij de
+// deelnemers van een vak.
 (() => {
   "use strict";
   if (window.top !== window || globalThis.SdAfdruk) return;
@@ -72,7 +75,12 @@
 
   // ---------- bestellen ----------
 
-  async function bestel({ blob, naam, voorkeur, aantal, levering, opmerking }) {
+  async function zoekGroepen(term) {
+    const r = await json(`/course/api/v1/course-management/groups/search?term=${encodeURIComponent(term)}`);
+    return Array.isArray(r) ? r.filter((g) => g && g.id && g.name) : [];
+  }
+
+  async function bestel({ blob, naam, voorkeur, aantal, groepen = [], levering, opmerking }) {
     const ik = mijnId();
     if (!ik) throw new Error("kon je gebruikers-id niet uit de pagina lezen");
 
@@ -99,7 +107,10 @@
         deliveryDate: levering,
         persons: {
           includeCopyForMyself: false,
-          recipients: [{ type: "user", identifier: ik, numberOfCopies: aantal }],
+          recipients: [
+            ...(aantal > 0 ? [{ type: "user", identifier: ik, numberOfCopies: aantal }] : []),
+            ...groepen.map((g) => ({ type: "group", identifier: g.id, numberOfCopies: g.aantal })),
+          ],
           extraCopies: [],
         },
       }),
@@ -189,11 +200,17 @@
       <label class="sa-veld"><span>Voorkeur</span><select name="voorkeur" disabled><option>Laden...</option></select></label>
       <div class="sa-uitleg sa-voorkeur-uitleg"></div>
       <div class="sa-twee">
-        <label class="sa-veld"><span>Exemplaren</span><input name="aantal" type="number" min="1" max="999" value="1" required></label>
+        <label class="sa-veld"><span>Exemplaren voor jou</span><input name="aantal" type="number" min="0" max="999" value="1" required></label>
         <label class="sa-veld"><span>Leveren op</span><input name="levering" type="datetime-local" required></label>
       </div>
+      <div class="sa-veld sa-groep">
+        <span>Voor een groep <small>(klas, vakgroep; mag leeg)</small></span>
+        <input name="groepzoek" type="search" autocomplete="off" placeholder="Zoek een groep, bv. 4B" aria-label="Zoek een groep">
+        <ul class="sa-groep__treffers" role="listbox" hidden></ul>
+        <div class="sa-groep__gekozen"></div>
+      </div>
       <label class="sa-veld"><span>Opmerking voor de kopiedienst</span><textarea name="opmerking" rows="2" placeholder="bv. klas, of iets dat ze moeten weten"></textarea></label>
-      <p class="sa-uitleg">Een echte bestelling, op jouw naam en voor jou. Annuleren kan daarna nog in het afdrukcentrum.</p>
+      <p class="sa-uitleg">Een echte bestelling, op jouw naam. Bij een groep is het aantal het totaal voor die groep. Annuleren kan daarna nog in het afdrukcentrum.</p>
       <div class="sa-fout" role="alert"></div>
       <div class="sa-knoppen">
         <button type="button" class="sa-knop sa-annuleer">Annuleren</button>
@@ -206,6 +223,67 @@
     const fout = vorm.querySelector(".sa-fout");
     const bestelKnop = vorm.querySelector(".sa-knop--hoofd");
     const uitleg = vorm.querySelector(".sa-voorkeur-uitleg");
+
+    // ---- groepen kiezen ----
+    const gekozen = [];
+    const zoek = veld("groepzoek");
+    const treffers = vorm.querySelector(".sa-groep__treffers");
+    const gekozenEl = vorm.querySelector(".sa-groep__gekozen");
+    const tekenGekozen = () => {
+      gekozenEl.replaceChildren(...gekozen.map((g) => {
+        const rij = el("div", "sa-groep__rij");
+        rij.append(el("span", "sa-groep__naam", g.name));
+        const n = el("input");
+        n.type = "number"; n.min = "1"; n.max = "999"; n.value = String(g.aantal);
+        n.setAttribute("aria-label", "Exemplaren voor " + g.name);
+        n.addEventListener("input", () => { g.aantal = parseInt(n.value, 10); });
+        const x = el("button", "sa-groep__weg", "×");
+        x.type = "button"; x.title = "Weghalen";
+        x.addEventListener("click", () => { gekozen.splice(gekozen.indexOf(g), 1); tekenGekozen(); });
+        rij.append(n, el("span", "sa-groep__eenheid", "ex."), x);
+        return rij;
+      }));
+    };
+    let zoekTimer = null, zoekNr = 0;
+    const kiesGroep = (g) => {
+      if (!gekozen.some((x) => x.id === g.id)) gekozen.push({ id: g.id, name: g.name, aantal: 1 });
+      zoek.value = ""; treffers.hidden = true; tekenGekozen();
+      const n = gekozenEl.querySelector(".sa-groep__rij:last-child input");
+      if (n) { n.focus(); n.select(); }
+    };
+    zoek.addEventListener("input", () => {
+      clearTimeout(zoekTimer);
+      const term = zoek.value.trim();
+      if (!term) { treffers.hidden = true; return; }
+      zoekTimer = setTimeout(async () => {
+        const nr = ++zoekNr;
+        let lijstG = [];
+        try { lijstG = await zoekGroepen(term); } catch (_) { /* leeg */ }
+        if (nr !== zoekNr) return;
+        treffers.replaceChildren(...(lijstG.length ? lijstG.slice(0, 12).map((g) => {
+          const li = el("li", "sa-groep__treffer", g.name);
+          li.setAttribute("role", "option");
+          li.tabIndex = -1;
+          li._groep = g;
+          li.addEventListener("mousedown", (e) => { e.preventDefault(); kiesGroep(g); });
+          li.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); kiesGroep(g); } });
+          return li;
+        }) : [el("li", "sa-groep__leeg", "Geen groep gevonden")]));
+        treffers.hidden = false;
+      }, 250);
+    });
+    zoek.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { const f = treffers.querySelector(".sa-groep__treffer"); if (f) { e.preventDefault(); f.focus(); } }
+      if (e.key === "Enter") { e.preventDefault(); const f = treffers.querySelector(".sa-groep__treffer"); if (f && !treffers.hidden) kiesGroep(f._groep); }
+      if (e.key === "Escape" && !treffers.hidden) { e.stopPropagation(); treffers.hidden = true; }
+    });
+    treffers.addEventListener("keydown", (e) => {
+      const lis = [...treffers.querySelectorAll(".sa-groep__treffer")];
+      const i = lis.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" && lis[i + 1]) { e.preventDefault(); lis[i + 1].focus(); }
+      if (e.key === "ArrowUp") { e.preventDefault(); (lis[i - 1] || zoek).focus(); }
+    });
+    zoek.addEventListener("blur", () => setTimeout(() => { if (!treffers.contains(document.activeElement)) treffers.hidden = true; }, 150));
 
     let lijst = [];
     let bestand = bron.blob ? { blob: bron.blob, naam: bron.naam } : null;
@@ -245,7 +323,9 @@
       if (bestelKnop.disabled) return;
       const aantal = parseInt(veld("aantal").value, 10);
       const levering = new Date(veld("levering").value);
-      if (!(aantal >= 1)) { fout.textContent = "Geef een aantal exemplaren."; return; }
+      if (!(aantal >= 0)) { fout.textContent = "Geef een aantal exemplaren voor jou (0 mag, als er een groep is)."; return; }
+      if (gekozen.some((g) => !(g.aantal >= 1))) { fout.textContent = "Geef per groep minstens een exemplaar."; return; }
+      if (!aantal && !gekozen.length) { fout.textContent = "Geen enkele ontvanger: zet een aantal voor jou of kies een groep."; return; }
       if (isNaN(levering) || levering < new Date()) { fout.textContent = "De leverdatum ligt in het verleden."; return; }
       fout.textContent = "";
       bestelKnop.disabled = true;
@@ -255,14 +335,18 @@
         await bestel({
           blob: bestand.blob, naam: bestand.naam,
           voorkeur: lijst[veld("voorkeur").value],
-          aantal, levering: isoLokaal(levering),
+          aantal, groepen: gekozen.map((g) => ({ ...g })), levering: isoLokaal(levering),
           opmerking: veld("opmerking").value.trim(),
         });
         lijf.replaceChildren();
         const ok = el("div", "sa-gelukt");
         ok.append(el("p", "sa-gelukt__titel", "Besteld."));
         const wanneer = levering.toLocaleString("nl-BE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-        ok.append(el("p", "", `${aantal} ${aantal === 1 ? "exemplaar" : "exemplaren"} van ${bestand.naam}, te leveren ${wanneer}.`));
+        const delen = [];
+        if (aantal) delen.push(`${aantal} voor jou`);
+        for (const g of gekozen) delen.push(`${g.aantal} voor ${g.name}`);
+        const totaal = aantal + gekozen.reduce((t, g) => t + g.aantal, 0);
+        ok.append(el("p", "", `${totaal} ${totaal === 1 ? "exemplaar" : "exemplaren"} van ${bestand.naam} (${delen.join(", ")}), te leveren ${wanneer}.`));
         const a = el("a", "sa-link", "Bekijk in het afdrukcentrum");
         a.href = "/printing-center";
         a.target = "_blank";
