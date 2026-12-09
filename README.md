@@ -34,8 +34,17 @@ bovenaan.
 - **Sorteren en filteren**: nieuwste, oudste, ongelezen eerst, naam,
   onderwerp, langste gesprek; alle, ongelezen, met bijlage, met vlag, niet
   beantwoord.
+- **De werkbalk van Smartschool blijft**: nieuw bericht (het groene kruisje),
+  ophalen, beantwoorden, doorsturen, afdrukken, archiveren, verplaatsen,
+  toevoegen aan het LVS, verwijderen, zoeken en de instellingen. Wat een
+  bericht nodig heeft, werkt op het bericht dat je in het gesprek het laatst
+  aanklikte (anders het laatste van het gesprek). Zoeken zet Gesprekken uit,
+  want Smartschool toont zijn treffers in zijn eigen lijst.
 - **Snelmenu**: rechtsklik op een gesprek in de lijst, of op de kop van een
-  bericht, om het te openen, op (on)gelezen te zetten of te verplaatsen.
+  bericht. Alles uit het menu van Smartschool: openen, beantwoorden,
+  doorsturen, afdrukken, archiveren, opslaan in Mijn documenten, toevoegen aan
+  het LVS, een gekleurde markering, (on)gelezen, verplaatsen, een concept
+  bewerken en verwijderen (naar de prullenmand, na bevestiging).
 - **Mappen**: sleep een gesprek op een map, of verplaats het via het snelmenu.
   **Mappen beheren** maakt, hernoemt en verwijdert handmatige en slimme
   mappen.
@@ -180,7 +189,7 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 
 | map | wat |
 |---|---|
-| `gesprekken/` | de gespreksweergave in het postvak |
+| `gesprekken/` | de gespreksweergave in het postvak; `brug.js` draait in de pagina zelf voor de vensters van Smartschool |
 | `afdrukken/` | Stuur naar Afdrukdienst |
 | `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |

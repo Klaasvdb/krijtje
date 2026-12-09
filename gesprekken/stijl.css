@@ -43,7 +43,8 @@
 html.sd-aan #sd-td { display: table-cell; }
 /* In gespreksmodus wijken de lijst, de werkbalk en het leesvenster van
    Smartschool; de mappenkolom blijft. */
-html.sd-aan #folders_parent_td ~ td:not(#sd-td) { display: none !important; }
+/* De werkbalk van Smartschool (nieuw bericht, ophalen, afdrukken, ...) blijft. */
+html.sd-aan #folders_parent_td ~ td:not(#sd-td):not(:has(#toolbar)) { display: none !important; }
 
 #sd-paneel {
   display: flex; height: 600px; padding-top: 1.333rem; /* = helper--height--mega boven de mappen */
@@ -246,3 +247,11 @@ html.sd-sleept #folders [oriclass][boxtype="inbox"] { outline: 1px dashed #278dd
 .sd-menu__item:disabled { color: #aaa; cursor: default; }
 .sd-menu__kop { padding: 4px 14px 2px; font-size: 11px; color: #868686; text-transform: uppercase; letter-spacing: .03em; }
 .sd-menu__lijn { height: 1px; margin: 4px 0; background: #e3e3e3; }
+
+.sd-menu__item--gevaar { color: #c62828; }
+.sd-menu__item--kleur::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
+.sd-kleur-3::before { background: #e53935; }
+.sd-kleur-2::before { background: #fbc02d; }
+.sd-kleur-1::before { background: #43a047; }
+.sd-kleur-4::before { background: #1e88e5; }
+html.sd-aan.sd-gekozen .toolbar-buttons div.disabled button { opacity: 1; filter: none; cursor: pointer; }
