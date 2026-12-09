@@ -9,6 +9,8 @@ als de Smartschool-pagina zelf. Er gaat niets naar een andere server.
 > Krijtje is een onafhankelijk project en is niet verbonden aan Smartschool
 > of Smartbit. "Smartschool" is hun merknaam.
 
+**[Installeren](#installeren)** · [Wat het doet](#wat-het-doet) · [Privacy](PRIVACY.md)
+
 ## Wat het doet
 
 ### Gesprekken
@@ -77,13 +79,64 @@ in de instellingen (klik op het icoon van Krijtje).
 
 ## Installeren
 
-Nog niet in de Chrome Web Store. Tot dan:
+Krijtje werkt in **Google Chrome** en **Microsoft Edge**, op Windows, Mac en
+Chromebook. Het duurt twee minuten.
 
-1. Download deze repo (*Code > Download ZIP*) en pak hem uit.
-2. Ga in Chrome naar `chrome://extensions` (Edge: `edge://extensions`).
-3. Zet **Ontwikkelaarsmodus** aan.
-4. **Uitgepakte extensie laden** en kies de map met `manifest.json`.
-5. Open Smartschool.
+> Krijtje staat nog niet in de Chrome Web Store. Daarom gaat het nu via
+> "ontwikkelaarsmodus": dat klinkt technischer dan het is, en het is
+> dezelfde weg die elke extensie-maker gebruikt.
+
+**1. Download Krijtje**
+
+[**krijtje.zip downloaden**](https://github.com/Klaasvdb/krijtje/releases/latest/download/krijtje.zip)
+
+Open de map Downloads, klik met de rechtermuisknop op `krijtje.zip` en kies
+**Alles uitpakken**. Zet de map `krijtje` op een plek waar ze kan blijven
+staan, bijvoorbeeld in Documenten. Chrome laadt Krijtje elke keer uit die map:
+verwijder je ze, dan verdwijnt Krijtje.
+
+**2. Open de extensiepagina**
+
+Typ in de adresbalk van Chrome `chrome://extensions` en druk op Enter.
+In Edge is dat `edge://extensions`.
+
+**3. Zet Ontwikkelaarsmodus aan**
+
+Chrome: de schakelaar rechtsboven. Edge: in de kolom links, onderaan.
+
+**4. Laad Krijtje**
+
+Klik op **Uitgepakte extensie laden** en kies de map `krijtje` (de map waarin
+`manifest.json` staat, niet de zip). Krijtje staat nu in de lijst.
+
+**5. Klaar**
+
+Open Smartschool en ga naar je berichten. Linksboven staat de schakelaar
+**Gesprekken**. Klik op het puzzelstukje rechtsboven in Chrome en zet Krijtje
+vast met de punaise; een klik op het icoon opent de instellingen.
+
+Gebruik je de aanwezigheidsmelding, kijk dan of Windows meldingen van Chrome
+toelaat: *Instellingen > Systeem > Meldingen > Google Chrome*.
+
+### Bijwerken
+
+Download de nieuwste [krijtje.zip](https://github.com/Klaasvdb/krijtje/releases/latest/download/krijtje.zip),
+pak hem uit **over** de oude map heen (bestanden vervangen), en klik op
+`chrome://extensions` bij Krijtje op het ronde pijltje. Herlaad daarna
+Smartschool.
+
+### Verwijderen
+
+Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
+
+### Werkt het niet?
+
+- **Geen schakelaar Gesprekken?** Herlaad de Smartschool-pagina (F5).
+- **Chrome meldt "Extensies in ontwikkelaarsmodus uitschakelen"?** Klik op het
+  kruisje; Chrome vraagt dat soms bij het opstarten. Kies niet *Uitschakelen*.
+- **Je school beheert Chrome** en de knop *Uitgepakte extensie laden*
+  ontbreekt? Dan laat je ICT-beheerder dit niet toe. Vraag het hen, of wacht
+  op de versie in de Chrome Web Store.
 
 ## Opbouw
 
@@ -99,7 +152,7 @@ Nog niet in de Chrome Web Store. Tot dan:
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 
-## Werkt het niet?
+## Een fout melden
 
 Smartschool verandert af en toe zijn pagina's. Open een issue met wat je zag;
 zet er geen namen of berichten van leerlingen in.
