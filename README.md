@@ -58,6 +58,38 @@ totaal voor die groep), de leverdatum en een opmerking.
 **Bestellen** plaatst een echte opdracht op jouw naam; annuleren kan nadien
 in het afdrukcentrum.
 
+### Verkenner voor vakdocumenten
+
+![De verkenner in de documenten van een vak: mappenboom, inhoud en het snelmenu](docs/verkenner.png)
+
+Een schakelaar **Verkenner** bovenaan de documenten van een vak, als je ze
+beheert (de pagina met **Voeg toe**). Aan: de map werkt zoals de verkenner van
+Windows. Uit: de gewone pagina van Smartschool.
+
+- **Mappenboom** links, de inhoud rechts. Dubbelklik opent een map; het pad
+  bovenaan en de knop omhoog (of Backspace) brengen je terug.
+- **Nieuwe map** en **Hernoemen** (F2, of in de lijst zelf).
+- **Verplaatsen** door te slepen: op een map in de lijst, in de boom of in het
+  pad. Of met **Knippen** en **Plakken** (Ctrl+X, Ctrl+V).
+- **Volgorde**: sleep een item tussen twee andere; de leerlingen zien dezelfde
+  volgorde.
+- **Uploaden**: sleep bestanden en hele mappen van je computer in de lijst of
+  op een map, of kies ze met **Bestanden uploaden** en **Map uploaden**.
+  Submappen worden aangemaakt, mappen die er al zijn hergebruikt. Staat een
+  bestand er al, dan vraagt Krijtje of het overslaan of toch toevoegen moet.
+  Een balk toont de voortgang, en **Stoppen** houdt op na het lopende bestand.
+- **Zichtbaar of verborgen**: wat leerlingen niet zien, staat grijs. Het
+  knopje **Zichtbaar**/**Verborgen** schakelt om, ook voor een hele selectie.
+- **Snelmenu** met de rechtermuisknop: openen, downloaden, **afdrukken** (via
+  Stuur naar Afdrukdienst), hernoemen, knippen en plakken, zichtbaar of
+  verborgen, nieuwe map, uploaden, verwijderen.
+- **Selecteren** met Ctrl en Shift, Ctrl+A voor alles; **Delete** verwijdert,
+  altijd na een bevestiging. Een map gaat weg met alles erin.
+
+Er wordt pas iets veranderd na een klik, een toets of een sleepbeweging van
+jou. Een webpagina die in Smartschool zelf gemaakt is, hernoem je nog via de
+gewone weergave.
+
 ### Skore
 
 Twee dingen in het puntenboek.
@@ -182,12 +214,13 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 |---|---|
 | `gesprekken/` | de gespreksweergave in het postvak |
 | `afdrukken/` | Stuur naar Afdrukdienst |
+| `documenten/` | de verkenner voor de documenten van een vak |
 | `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
 | `instellingen/` | de instellingenpagina |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
-| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs` |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright) |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 

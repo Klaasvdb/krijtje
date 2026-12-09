@@ -32,6 +32,19 @@
         "skore/skore.css"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/Documents/*"
+      ],
+      "js": [
+        "documenten/logica.js",
+        "documenten/verkenner.js"
+      ],
+      "css": [
+        "documenten/verkenner.css"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "icons": {
