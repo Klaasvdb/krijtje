@@ -190,9 +190,9 @@
       b.ongelezen = true;
       staat.netGelezen.delete(b.box + b.id);
       teller(b, +1);
-      // Dichtklappen: anders zet het openstaande bericht zich meteen weer op gelezen.
-      staat.open.delete(b.box + b.id);
-      staat.dicht.add(b.box + b.id);
+      // Zoals Outlook: het bericht blijft open in beeld, en wordt pas weer
+      // gelezen als je een ander gesprek kiest en dit opnieuw opent.
+      staat.bewustOngelezen.add(b.box + b.id);
       vernieuw();
       tekenGesprek();
     } catch (e) {
@@ -238,6 +238,7 @@
     open: new Set(),   // berichten die je openklapte (of die ongelezen waren)
     dicht: new Set(),  // berichten die je dichtklapte
     zoek: "",
+    bewustOngelezen: new Set(),
     netGelezen: new Set(),
     concept: null,     // {sleutel, tekst}: het antwoord dat je aan het typen bent
     sorteer: "nieuw",
@@ -809,7 +810,7 @@
         (e) => lijf.replaceChildren(el("div", "msgHeaderVal", "Kon het bericht niet ophalen: " + e.message)));
     }
     // Pas als het bericht echt in beeld staat, zoals in Smartschool.
-    if (open && b.ongelezen) {
+    if (open && b.ongelezen && !staat.bewustOngelezen.has(b.box + b.id)) {
       bericht(b).then(() => markeerGelezen(b)).then(() => kt.kaart.classList.toggle("sd-nieuw", !!kt.b.ongelezen), () => {});
     }
   }
@@ -1138,6 +1139,7 @@
     const d = staat.draden.find((x) => x.id === id);
     staat.open = new Set();
     staat.dicht = new Set();
+    staat.bewustOngelezen = new Set();
     // Zoals elke mailclient: het laatste bericht open (zie tekenGesprek), en
     // wat ongelezen is.
     if (d) d.berichten.forEach((b) => { if (b.ongelezen) staat.open.add(b.box + b.id); });

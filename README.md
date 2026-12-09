@@ -15,7 +15,7 @@ als de Smartschool-pagina zelf. Er gaat niets naar een andere server.
 
 ### Gesprekken
 
-![Gesprekken: de lijst met gesprekken en een geopend gesprek met de bijlagen bovenaan](docs/gesprekken.png)
+![Gesprekken: bovenaan wat je nog moet beantwoorden, de lijst met datumkoppen, en een geopend gesprek met het nieuwste bericht bovenaan](docs/gesprekken.png)
 
 Een schakelaar **Gesprekken** linksboven in je berichten. Aan: je berichten
 staan als gesprekken, zoals in elke mailclient. Postvak in, het archief, je
@@ -28,7 +28,7 @@ bovenaan.
   verstuurt. Voor opmaak of bijlagen is er het gewone venster.
 - Het geciteerde vorige bericht onder een antwoord staat dicht, achter `•••`.
 
-![Antwoorden in het venster, onder het laatste bericht van het gesprek](docs/antwoorden.png)
+![Antwoorden in het venster, onder het nieuwste bericht van het gesprek](docs/antwoorden.png)
 
 - **Bijlagen** bovenaan elk gesprek, en een overzicht van alle bijlagen.
 - **Sorteren en filteren**: nieuwste, oudste, ongelezen eerst, naam,
@@ -63,6 +63,8 @@ bovenaan.
   **Mappen beheren** maakt, hernoemt en verwijdert handmatige en slimme
   mappen.
 - De lijst is versleepbaar en onthoudt zijn breedte.
+
+![Het snelmenu bij een rechtsklik op een gesprek](docs/snelmenu.png)
 
 ![Mappen beheren: handmatige en slimme mappen](docs/mappen.png)
 
@@ -178,7 +180,7 @@ welke klas je dan hebt ("Uit Planner"). Het werkt zolang Chrome draait en je
 aangemeld bent, ook zonder open Smartschool-tabblad. Aan- en uitzetten doe je
 in de instellingen (klik op het icoon van Krijtje).
 
-<img src="docs/instellingen.png" width="520" alt="De instellingenpagina van Krijtje">
+<img src="docs/instellingen.png" width="360" alt="Het menu van Krijtje met een schakelaar per functie">
 
 ## Installeren
 
