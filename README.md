@@ -13,6 +13,8 @@ als de Smartschool-pagina zelf. Er gaat niets naar een andere server.
 
 ### Gesprekken
 
+![Gesprekken: de lijst met gesprekken en een geopend gesprek met de bijlagen bovenaan](docs/gesprekken.png)
+
 Een schakelaar **Gesprekken** linksboven in je berichten. Aan: je berichten
 staan als gesprekken, zoals in elke mailclient. Postvak in, het archief, je
 eigen mappen en Verzonden komen samen, per onderwerp, het nieuwste gesprek
@@ -23,6 +25,9 @@ bovenaan.
 - **Antwoorden in het venster**: een tekstvak onder het bericht, Ctrl+Enter
   verstuurt. Voor opmaak of bijlagen is er het gewone venster.
 - Het geciteerde vorige bericht onder een antwoord staat dicht, achter `•••`.
+
+![Antwoorden in het venster, onder het laatste bericht van het gesprek](docs/antwoorden.png)
+
 - **Bijlagen** bovenaan elk gesprek, en een overzicht van alle bijlagen.
 - **Sorteren en filteren**: nieuwste, oudste, ongelezen eerst, naam,
   onderwerp, langste gesprek; alle, ongelezen, met bijlage, met vlag, niet
@@ -32,10 +37,14 @@ bovenaan.
   mappen.
 - De lijst is versleepbaar en onthoudt zijn breedte.
 
+![Mappen beheren: handmatige en slimme mappen](docs/mappen.png)
+
 Smartschool kent zelf geen gesprekken. Een gesprek is een reconstructie op
 onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 
 ### Stuur naar Afdrukdienst
+
+![Het venster Stuur naar Afdrukdienst, geopend vanaf een bijlage](docs/afdrukken.png)
 
 Een printerknop naast elk vakdocument, naast elke bijlage in Gesprekken, en
 in **Mijn documenten** een knop met een kiezer. Je kiest een voorkeur uit je
@@ -44,6 +53,10 @@ afdrukcentrum, het aantal exemplaren, de leverdatum en een opmerking.
 in het afdrukcentrum.
 
 ### Aanwezigheidsmelding
+
+<img src="docs/melding.png" width="560" alt="De aanwezigheidsmelding, nagebootst">
+
+<sub>Nagebootste weergave; de echte melding volgt de stijl van Windows.</sub>
 
 Bij het begin van elk lesuur een Windows-melding: **"Iedereen aanwezig bij
 4B?"**, met eronder wie die voor- of namiddag een officiële afwezigheid heeft
@@ -59,6 +72,8 @@ Krijtje kent geen schooltijden: Smartschool zegt zelf welk lesuur nu loopt en
 welke klas je dan hebt ("Uit Planner"). Het werkt zolang Chrome draait en je
 aangemeld bent, ook zonder open Smartschool-tabblad. Aan- en uitzetten doe je
 in de instellingen (klik op het icoon van Krijtje).
+
+<img src="docs/instellingen.png" width="520" alt="De instellingenpagina van Krijtje">
 
 ## Installeren
 
@@ -79,6 +94,7 @@ Nog niet in de Chrome Web Store. Tot dan:
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
 | `instellingen/` | de instellingenpagina |
 | `iconen/` | het logo |
+| `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
 | `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs` |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
