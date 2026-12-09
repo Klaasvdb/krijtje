@@ -81,6 +81,16 @@
     return { tekst: d.body.textContent.trim(), alleenLezen: ro, max: 0 };
   }
 
+  // Een tabel van Skore komt als `stream` (een lijst cellen {r, c, v}) of als
+  // `data` (per kolom {id, rows: [{id, value}]}). Een stream die geen lijst is
+  // ("Maybe Stream comes later", zegt Skore zelf) betekent: geen cellen.
+  const alsLijst = (x) => (Array.isArray(x) ? x : []);
+  function cellenVan(tabel) {
+    if (!tabel || typeof tabel !== "object") return [];
+    if (Array.isArray(tabel.stream)) return tabel.stream;
+    return alsLijst(tabel.data).flatMap((k) => alsLijst(k && k.rows).map((r) => ({ c: k.id, r: r.id, v: r.value })));
+  }
+
   // Een punt: het ruwe getal staat in `raw`, anders de tekst (AFW, Z, ...).
   function puntUit(h) {
     const d = new DOMParser().parseFromString(`<body>${h || ""}</body>`, "text/html");
@@ -98,11 +108,11 @@
     const nav = await rpc("getNavigation", [userID, 0]);
     const uit = [];
     const loop = (knopen) => {
-      for (const k of knopen || []) {
+      for (const k of alsLijst(knopen)) {
         const ids = (k.crum && k.crum.ids) || [];
-        if (ids.length === 3 && k.data) {
-          for (const d of k.data) {
-            const i = d.data || {};
+        if (ids.length === 3) {
+          for (const d of alsLijst(k.data)) {
+            const i = (d && d.data) || {};
             if (String(i.userID) !== String(userID)) continue;
             uit.push({
               naam: tekstVan(k.raw || ""), vak: tekstVan(d.coursename || d.content || ""),
@@ -239,7 +249,7 @@
       boekGeopend = true;
       staat.init = await rpc("init", [[b.course], [b.owner], userID, b.pad, 0, 0]);
     } catch (e) { zetStatus("Kon het puntenboek niet openen: " + e.message, true); return; }
-    const rapporten = staat.init.reports || [];
+    const rapporten = alsLijst(staat.init.reports);
     const sel = venster.querySelector(".kr-sk__rapport");
     sel.replaceChildren(...rapporten.map((r) => {
       const o = el("option", "", (r.name || r.title || r.id) + (Number(r.open) ? "" : " (gesloten)"));
@@ -266,23 +276,24 @@
     }
     staat.vuil.clear();
     const b = staat.boek;
-    const rapport = (staat.init.reports || []).find((r) => String(r.id) === String(id));
+    const rapport = alsLijst(staat.init.reports).find((r) => String(r.id) === String(id));
     staat.rapport = rapport;
     zetStatus("Punten en commentaar ophalen...");
     venster.querySelector(".kr-sk__tabel").replaceChildren();
     try {
       const res = await rpc("getReportsResults", [b.pad, [b.course], String(id), userID]);
       // Welke periodes het rapport omvat, staat in de kolomkoppen ("DW1", "EX1").
-      const koppen = new Map((res.comps && res.comps.stream || []).map((c) => [c.c, tekstVan(c.v)]));
-      const periodes = (staat.init.periods || []).filter((p) => [...koppen.values()].some((k) => k.includes(p.name)));
+      const koppen = new Map(cellenVan(res && res.comps).map((c) => [String(c.c), tekstVan(c.v)]));
+      const periodes = alsLijst(staat.init.periods).filter((p) => [...koppen.values()].some((k) => k.includes(p.name)));
       const evals = [];
-      for (const p of periodes.length ? periodes : staat.init.periods || []) {
+      for (const p of periodes.length ? periodes : alsLijst(staat.init.periods)) {
         zetStatus(`Punten van ${p.fullname || p.name} ophalen...`);
         const ev = await rpc("getEvaluations", [String(p.id), userID, [b.course], String(b.pad[1]), String(b.pad[2]), b.pad]);
         evals.push({ periode: p, ev });
       }
       bouw(res, koppen, evals);
     } catch (e) {
+      console.error("Krijtje, Vakcommentaar:", e);
       zetStatus("Kon het rapport niet ophalen: " + e.message, true);
     }
   }
@@ -298,7 +309,7 @@
     const namen = new Map();
     const volgorde = [];
     let eersteGemiddelde = true;
-    for (const c of (staat.init.left_0 && staat.init.left_0.stream) || []) {
+    for (const c of cellenVan(staat.init.left_0)) {
       if (typeof c.r !== "string") continue;
       if (c.r.startsWith("clavg_")) {
         if (eersteGemiddelde) { eersteGemiddelde = false; continue; }
@@ -317,11 +328,10 @@
     const kolommen = [];
     const punten = new Map();
     for (const { periode, ev } of evals) {
-      const head = Array.isArray(ev.head) ? ev.head : [];
-      for (const h of head) {
+      for (const h of alsLijst(ev && ev.head)) {
         kolommen.push({ id: String(h.refID || h.evaluationID), alt: String(h.evaluationID), titel: h.title || "", datum: h.date || "", max: Number(h.max) || 0, periode: periode.name, soort: h.component || "" });
       }
-      for (const c of (ev.details && ev.details.stream) || []) {
+      for (const c of cellenVan(ev && ev.details)) {
         if (typeof c.r === "string" && c.r.startsWith("pupil_")) punten.set(c.r + "|" + c.c, puntUit(c.v));
       }
     }
@@ -330,7 +340,7 @@
     // Het rapport: cijferkolommen en de commentaarkolom per vak.
     const rapportKolommen = [...koppen.keys()].filter((c) => !c.endsWith("_info"));
     const cellen = new Map();
-    for (const c of (res.results && res.results.stream) || []) {
+    for (const c of cellenVan(res && res.results)) {
       if (typeof c.r === "string" && c.r.startsWith("pupil_")) cellen.set(c.r + "|" + c.c, c.v);
     }
     const infoKol = [...koppen.keys()].find((c) => c.endsWith("_info"));
@@ -488,7 +498,7 @@
         rpc("getArchive", [0, userID], COMMENTAAR_RPC),
         rpc("getArchive", [0, 0], COMMENTAAR_RPC).catch(() => null),
       ]);
-      const lijst = (r, bron) => ((r && r.items) || []).filter((x) => x && String(x.content || "").trim())
+      const lijst = (r, bron) => alsLijst(r && r.items).filter((x) => x && String(x.content || "").trim())
         .map((x) => ({ id: Number(x.miniID), tekst: String(x.content || ""), tags: String(x.tags || ""), bron }));
       staat.archief = [...lijst(eigen, "eigen"), ...lijst(school, "school")];
     } catch (e) {
