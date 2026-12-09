@@ -43,6 +43,23 @@ afdrukcentrum, het aantal exemplaren, de leverdatum en een opmerking.
 **Bestellen** plaatst een echte opdracht op jouw naam; annuleren kan nadien
 in het afdrukcentrum.
 
+### Aanwezigheidsmelding
+
+Bij het begin van elk lesuur een Windows-melding: **"Iedereen aanwezig bij
+4B?"**, met eronder wie die voor- of namiddag een officiële afwezigheid heeft
+(doktersattest, ziekenbriefje, ...).
+
+- **Ja, registreren** vult het uurregister in: aanwezig, en afwezig voor wie
+  gewettigd afwezig is. Wie al een registratie heeft (van jou of een collega),
+  blijft onaangeroerd. Gelukt geeft geen tweede melding; mislukt wel.
+- **Nee, zelf invullen** opent het afwezigheidsscherm.
+- Geen melding als het uur al ingevuld is of als je geen les hebt.
+
+Krijtje kent geen schooltijden: Smartschool zegt zelf welk lesuur nu loopt en
+welke klas je dan hebt ("Uit Planner"). Het werkt zolang Chrome draait en je
+aangemeld bent, ook zonder open Smartschool-tabblad. Aan- en uitzetten doe je
+in de instellingen (klik op het icoon van Krijtje).
+
 ## Installeren
 
 Nog niet in de Chrome Web Store. Tot dan:
@@ -59,8 +76,10 @@ Nog niet in de Chrome Web Store. Tot dan:
 |---|---|
 | `gesprekken/` | de gespreksweergave in het postvak |
 | `afdrukken/` | Stuur naar Afdrukdienst |
+| `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
+| `instellingen/` | de instellingenpagina |
 | `iconen/` | het logo |
-| `test/` | `node test/gesprekken.test.cjs` |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs` |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 

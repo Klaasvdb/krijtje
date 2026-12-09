@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Krijtje: instellingen</title>
+<link rel="stylesheet" href="instellingen.css">
+</head>
+<body>
+<header><img src="../iconen/icoon-48.png" alt=""><h1>Krijtje</h1></header>
+
+<section>
+  <label class="rij">
+    <input type="checkbox" id="aanwezigheid">
+    <span>
+      <b>Aanwezigheidsmelding</b>
+      Bij het begin van elk lesuur een Windows-melding: "Is iedereen aanwezig bij 4B?",
+      met wie gewettigd afwezig is. <i>Ja</i> vult het uurregister in (aanwezig, en
+      afwezig voor wie een officiële afwezigheid heeft); <i>Nee</i> opent het
+      afwezigheidsscherm. Wat al ingevuld is, blijft staan.
+    </span>
+  </label>
+  <p class="voet">Werkt zolang Chrome draait en je aangemeld bent bij Smartschool, ook
+  zonder open tabblad. School: <span id="school">nog niet gezien, open Smartschool een keer</span>.</p>
+  <p><button id="nu">Nu controleren</button> <span id="uitkomst"></span></p>
+</section>
+
+<p class="voet">Gesprekken en Stuur naar Afdrukdienst staan altijd aan; schakelaars
+daarvoor komen later.</p>
+<script src="instellingen.js"></script>
+</body>
+</html>
