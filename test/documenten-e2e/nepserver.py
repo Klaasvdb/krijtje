@@ -457,6 +457,31 @@ class Handler(BaseHTTPRequestHandler):
             item = {k[5:-1]: v[0] for k, v in f.items() if k.startswith("item[")}
             return self.stuur(200, json.dumps(kiezer(item or None)), "application/json")
 
+        if pad == "/Documents/Copymove/copy":
+            sel = {k[len("selection[0]["):-1]: v[0] for k, v in f.items() if k.startswith("selection[0][")}
+            ids = [int(x) for x in f.get("id[]", [])]
+            if not sel or not ids or een("courseid") != C or een("ssid") != SS:
+                return self.fout("copy: selection, id[], courseid of ssid ontbreekt")
+            if sel.get("isItem") not in ("true", "false"):
+                return self.fout("copy: isItem moet true of false zijn")
+            doel = 0 if sel.get("id") == f"{C}_DOCUMENTS" else int(sel.get("parentid", -1))
+            if doel and (doel not in S["docs"] or not S["docs"][doel]["map"]):
+                return self.stuur(200, json.dumps("1;0"), "application/json")
+            for i in ids:
+                if i not in S["docs"] or doel in nakomelingen(i):
+                    return self.stuur(200, json.dumps("1;0"), "application/json")
+
+            def kopie(i: int, ouder: int) -> int:
+                nieuw = S["volgende"]
+                S["volgende"] += 1
+                S["docs"][nieuw] = {**S["docs"][i], "id": nieuw, "ouder": ouder, "volgorde": 10_000 + nieuw}
+                for k in kinderen(i):
+                    kopie(k["id"], nieuw)
+                return nieuw
+            nieuwe = [kopie(i, doel) for i in ids]
+            S["log"].append({"actie": "kopieer", "ids": ids, "doel": doel, "nieuw": nieuwe})
+            return self.stuur(200, json.dumps("1;RELOAD"), "application/json")
+
         if pad == "/Documents/Copymove/move":
             sel = {k[len("selection[0]["):-1]: v[0] for k, v in f.items() if k.startswith("selection[0][")}
             ids = [int(x) for x in f.get("id[]", [])]
