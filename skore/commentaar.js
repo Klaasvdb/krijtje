@@ -725,6 +725,9 @@
     k.addEventListener("click", open);
     balk.append(k);
   }
+  // Skore zet de werkbalk eerst leeg neer en vult hem pas later, met een nieuwe
+  // inhoud die onze knop wegveegt. Daarom kijken we ook binnen de werkbalk; het
+  // puntenboek zelf zit in een iframe, dus dat geeft hier weinig meldingen.
   knop();
-  new MutationObserver(knop).observe(document.querySelector("#smscMain"), { childList: true, subtree: false });
+  new MutationObserver(knop).observe(document.querySelector("#smscMain"), { childList: true, subtree: true });
 })();
