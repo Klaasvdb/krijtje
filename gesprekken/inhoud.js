@@ -1200,7 +1200,11 @@
   function laadMap(map, opnieuw) {
     const st = mapStaat(map);
     if (opnieuw) { st.berichten.clear(); st.diep = false; }
-    if (st.bezig || st.diep) return st.bezig;
+    // Al volledig binnen: een vervulde belofte en geen null, want wie wacht
+    // (toonMap) moet gewoon verder kunnen. Een null hier liet het wisselen van
+    // map stuklopen zodra die map al als achtergrond geladen was.
+    if (st.bezig) return st.bezig;
+    if (st.diep) return Promise.resolve();
     st.bezig = (async () => {
       const voeg = (lijst) => { for (const b of lijst) st.berichten.set(b.box + b.id + b.map, b); };
       try {
@@ -1231,9 +1235,9 @@
     $(".sd-maptitel").textContent = map.naam;
     if (anders) { staat.gekozen = null; staat.zoek = ""; $(".sd-zoek").value = ""; tekenGesprek(); }
     if (opnieuw) inhoudCache.clear();
+    vernieuw();
     // Eerst de map zelf, dan de rest van de gesprekken, een map tegelijk.
     laadMap(map, opnieuw).then(async () => { for (const m of contextVan(map)) await laadMap(m, opnieuw); });
-    vernieuw();
   }
 
   // ---------- bediening ----------

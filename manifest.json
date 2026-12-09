@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Krijtje voor Smartschool",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Extra's voor leerkrachten in Smartschool: berichten als gesprekken, en documenten en bijlagen rechtstreeks naar de afdrukdienst.",
   "homepage_url": "https://github.com/Klaasvdb/krijtje",
   "content_scripts": [
