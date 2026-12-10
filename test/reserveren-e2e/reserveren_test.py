@@ -39,6 +39,10 @@ def main():
             assert h, f"geen cel voor {iso} {item} {uur}"
             return h
 
+        def dicht(iso, item):
+            return pg.evaluate("""([iso, b]) => { const t = [...document.querySelectorAll("#kr-res td.kr-dicht")].find(
+                (t) => t.krCel.x.d.iso === iso && t.krCel.blok === b); return t ? t.textContent : ""; }""", [iso, f"77_{item}"])
+
         def klasse(iso, item, uur):
             return cel(iso, item, uur).get_attribute("class")
 
@@ -64,8 +68,10 @@ def main():
         pg.locator(".kr-res-rol").evaluate("(e) => { e.scrollTop = 0; }")
         print(f"ok  scrollen laadt volgende dagen ({voor} -> {dag.count()})")
 
-        assert "kr-dicht" in klasse("2027-03-02", 601, 13), "bakfiets: een dag vooruit"
-        assert "kr-dicht" in klasse("2027-03-03", 206, 13), "defect"
+        assert "minimaal 1 dag" in dicht("2027-03-02", 601), "bakfiets: een dag vooruit"
+        assert "Defect" in dicht("2027-03-03", 206)
+        assert "kr-oud" not in klasse("2027-03-02", 205, 11), "8.40 uur: het eerste uur loopt nog"
+        assert pg.locator(".kr-klok").inner_text() == "08:40"
         assert "kr-blok" in klasse("2027-03-03", 203, 15)
         assert "kr-mijn" in klasse("2027-03-03", 301, 16)
         print("ok  defect, limiet, geblokkeerd en eigen reserveringen")
@@ -76,11 +82,14 @@ def main():
         assert "Voorbeeldschool" not in pg.locator(".kr-res-tip").inner_text()
         print("ok  erover gaan toont wie er zit")
 
-        # Favorieten: de ster zet een kolom links, de schakelaar zet dat uit, en het blijft na herladen.
-        kolom = pg.locator(".kr-item span")
+        # Favorieten: de ster bewaart bij Smartschool, de schakelaar zet ze links of niet.
+        kolom = pg.locator(".kr-naam")
         oud = kolom.all_inner_texts()
         for naam in ("Studio 1", "Schoolfiets"):
             pg.get_by_role("button", name=f"{naam} als favoriet").click()
+            expect(kolom.filter(has_text=naam).first).to_be_attached()
+            expect(pg.get_by_role("button", name=f"{naam} als favoriet")).to_have_attribute("aria-pressed", "true")
+        assert [x["favorited"] for x in schrijf("savefavoriteswindow")] == ["item_77_301|", "item_77_301|item_77_501|"]
         expect(kolom.nth(0)).to_have_text("Studio 1")
         expect(kolom.nth(1)).to_have_text("Schoolfiets")
         assert kolom.count() == len(oud)
@@ -88,12 +97,18 @@ def main():
         expect(kolom.nth(0)).to_have_text("Studio 1")
         expect(dag.nth(3)).to_be_attached()
         assert pg.locator("td.kr-mijn").first.evaluate("(t) => t.krCel.item.name") in ("Studio 1", "Tabletkoffer")
-        assert pg.evaluate("""[...document.querySelectorAll("#kr-res td")].every((t) => !t.krCel ||
-            t.krCel.item.name === document.querySelector("#kr-res thead").rows[1].cells[t.cellIndex - 1].querySelector("span").textContent)""")
+        # Elke cel staat recht onder de kop van haar item.
+        assert pg.evaluate("""[...document.querySelectorAll("#kr-res td")].filter((t) => t.krCel).every((t) => {
+            const k = [...document.querySelectorAll(".kr-item")].find((x) => x.querySelector(".kr-naam").textContent === t.krCel.item.name);
+            return Math.abs(k.getBoundingClientRect().left - t.getBoundingClientRect().left) < 1; })""")
         knop = pg.get_by_role("button", name="Favorieten vooraan")
         knop.click()
         assert kolom.all_inner_texts() == oud
         knop.click()
+        nep.VOORKEUR[0] = "1"
+        pg.get_by_role("button", name="Bibliotheek als favoriet").click()
+        expect(pg.locator(".kr-res-melding")).to_contain_text("automatisch")
+        assert len(schrijf("savefavoriteswindow")) == 2, "bij automatische favorieten schrijft Krijtje niets"
         print("ok  favorieten links, aan en uit, en onthouden")
 
         # Slepen over twee uur op woensdag, een uur op donderdag erbij: per dag een aanroep.
@@ -109,6 +124,7 @@ def main():
             cel("2027-03-03", *bezet).hover()
             pg.get_by_label("Toelichting").fill("4B, herhaling")
             pg.wait_for_timeout(500)
+            pg.locator(".kr-res-melding").evaluate("(e) => { e.hidden = true; }")
             pg.screenshot(path=sys.argv[sys.argv.index("--prent") + 1])
             pg.get_by_label("Toelichting").fill("4B <b>toets</b> & zo")
         pg.locator(".kr-res-balk .kr-hoofd").click()
@@ -161,8 +177,8 @@ def main():
         pg.get_by_role("button", name="Lokalen", exact=False).nth(1).click()
         pg.get_by_label("Ga naar een datum").fill("2027-03-27")  # zaterdag
         expect(dag.nth(0)).to_have_text("maandag 29 maart")
-        assert "kr-dicht" in klasse("2027-03-30", 101, 13), "verder dan 21 dagen"
-        expect(pg.locator(".kr-dag").nth(5)).to_be_attached()
+        expect(pg.locator(".kr-dag").nth(4)).to_be_attached()
+        assert "21 dagen" in dicht("2027-03-30", 101)
         pg.get_by_role("button", name="Vandaag").click()
         expect(dag.nth(0)).to_have_text("dinsdag 2 maart (vandaag)")
         print("ok  dichtklappen, naar een datum, en terug naar vandaag")

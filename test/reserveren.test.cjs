@@ -20,8 +20,9 @@ assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map((i) => soort(i)), ["vrij", "blok",
 assert.equal(L.toestand(d, item(6), uur, vroeg).rest, 5);
 assert.equal(L.toestand(d, item(5), uur, vroeg).reden, "Hoogstens 21 dagen");
 assert.equal(soort(9), "mijn", "een eigen reservering op een defect item kan je nog annuleren");
-assert.equal(soort(1, laat), "dicht", "een uur dat voorbij is");
-assert.equal(soort(6, laat), "dicht");
+assert.equal(soort(1, laat), "voorbij");
+assert.equal(soort(6, laat), "voorbij");
+assert.deepEqual([L.gesloten(d, item(8)), L.gesloten(d, item(1))], ["Defect", ""]);
 assert.equal(soort(4, laat), "ander");
 assert.equal(soort(1, { iso: "2027-03-01", tijd: "23:00:00" }), "vrij");
 assert.equal(L.grens(d, item(1)), 2);
@@ -32,6 +33,14 @@ const vorm = (f, aan) => L.indeling(cats, new Set(f), aan).map((c) => `${c.naam}
 assert.deepEqual(vorm(["77_3", "77_1"], true), ["★ Favorieten:1,3", "Lokalen:2"]);
 assert.deepEqual(vorm(["77_3", "77_1"], false), ["Lokalen:1,2", "Studio's:3"]);
 assert.deepEqual(vorm(["77_99"], true), ["Lokalen:1,2", "Studio's:3"], "een favoriet die niet meer bestaat");
+
+// Favorieten van Smartschool: een erbij, een eraf, en eraf uit een hele aangekruiste categorie.
+const vak = (id, aan, groep) => ({ id, aan, groep });
+const vakjes = [vak("cat_77_1", false, "77_1"), vak("item_77_1", true, "77_1"), vak("item_77_2", false, "77_1")];
+assert.equal(L.favorietenlijst(vakjes, "item_77_2", true), "item_77_1|item_77_2|");
+assert.equal(L.favorietenlijst(vakjes, "item_77_1", false), "");
+assert.equal(L.favorietenlijst([vak("cat_77_1", true, "77_1"), ...vakjes.slice(1)], "item_77_1", false), "item_77_2|");
+assert.equal(L.favorietenlijst(vakjes, "item_77_99", true), null);
 
 assert.equal(L.opsomming(["5e uur", "6e uur", "avond"]), "5e uur, 6e uur en avond");
 assert.equal(L.naam("Lena Peeters - Voorbeeldschool"), "Lena Peeters");

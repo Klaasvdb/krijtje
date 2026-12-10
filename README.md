@@ -177,13 +177,14 @@ volgende dag**, of kies een datum.
 - **Wie zit er?** Ga over een zwart vak: je ziet de naam en de toelichting.
 - **Annuleren**: klik op een groen vak en bevestig.
 - **Je limieten**: wat je niet kan reserveren (defect, te vroeg, te ver
-  vooruit, voorbij) is gearceerd.
-- Van dingen met meerdere stuks staat er hoeveel er nog vrij zijn.
-- **Favorieten**: klik op de ster boven een kolom en ze komt links te staan.
-  De knop **Favorieten vooraan** zet dat aan of uit.
+  vooruit) is lichtblauw, met de reden erbij. Wat voorbij is, is vaag.
+- Van dingen met meerdere stuks zie je hoeveel er nog vrij zijn als je erover gaat.
+- **Favorieten**: je favorieten van Smartschool staan links. Klik op de ster
+  boven een kolom om er een bij te zetten of weg te halen; dat geldt ook in
+  Smartschool zelf. De groene ster in de werkbalk zet ze vooraan of niet.
 - Klik op een categorie om ze dicht te klappen. Krijtje onthoudt dat.
 
-**Gewone weergave** rechtsboven toont het scherm van Smartschool zelf.
+Het blauwe huisje in de werkbalk toont het scherm van Smartschool zelf.
 
 ### Aanwezigheidsmelding
 

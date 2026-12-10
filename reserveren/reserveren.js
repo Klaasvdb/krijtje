@@ -67,18 +67,19 @@
   const gebruik = new Map();   // "iso|ding" -> belofte van showitemdayusage
   const aantallen = new Map(); // ding -> hoeveel stuks
   let cats = [], volgende = null, bezig = null, ronde = 0, bewaart = false;
-  const standaard = { reserverenDicht: [], reserverenFavorieten: [], reserverenVooraan: true };
+  const standaard = { reserverenDicht: [], reserverenVooraan: true };
   const opslag = await new Promise((k) => {
     try { chrome.storage.local.get(standaard, k); } catch (_) { k(standaard); }
   });
   const onthoud = (x) => { try { chrome.storage.local.set(x); } catch (_) { /* geen opslag */ } };
   const dicht = new Set(opslag.reserverenDicht);
-  const favorieten = new Set(opslag.reserverenFavorieten); // "ssID_itemID"
+  let favorieten = new Set(); // "ssID_itemID", uit Mijn favorieten van Smartschool
   let vooraan = opslag.reserverenVooraan;
   // Verplicht deze school een toelichting? Dat staat in een script in de pagina.
   const moetToelichting = [...document.scripts].some((s) => /FORCEDESCRIPTION\s*=\s*['"]?(true|1)\b/.test(s.src ? "" : s.textContent));
   const ding = (i) => `${i.ssID}_${i.itemID}`;
   const uurnaam = (u) => u.detdesc || u.title;
+  const uurkort = (u) => (uurnaam(u).length <= 6 ? uurnaam(u) : u.shortdesc || uurnaam(u).slice(0, 3));
 
   // ---------- het venster ----------
   const kies = el("input", { type: "date", "aria-label": "Ga naar een datum", onchange: () => kies.value && begin(datum(kies.value)) });
@@ -89,25 +90,35 @@
   const tip = el("div", { className: "kr-res-tip", hidden: true });
   const melding = el("div", { className: "kr-res-melding", hidden: true, role: "status" });
   const dialoog = el("dialog", { className: "kr-res-dialoog" });
-  const favknop = el("button", { className: "kr-kn kr-fav", title: "Je favorieten links zetten. Een favoriet kies je met de ster boven een kolom.", onclick: () => {
+  // De werkbalk links, met de iconen van Smartschool. De adressen staan hier en
+  // niet in het stijlblad: daar wijst /smsc/ naar de extensie.
+  const icoonUrl = (n) => `url("/smsc/svg/${n}/${n}_24x24.svg")`;
+  const werkknop = (n, titel, doe) => {
+    const b = el("button", { className: "kr-werk", title: titel, ariaLabel: titel, onclick: doe });
+    b.style.backgroundImage = icoonUrl(n);
+    return b;
+  };
+  const favknop = werkknop("star_green", "Favorieten vooraan", () => {
     vooraan = !vooraan;
     onthoud({ reserverenVooraan: vooraan });
     tekenAlles();
-  } });
+  });
+  const schijf = werkknop("disk_blue_flat", "Reservering opslaan", () => bewaar());
   const legende = el("span", { className: "kr-res-leg" });
-  for (const [k, t] of [["vrij", "vrij"], ["gekozen", "gekozen"], ["mijn", "van jou"], ["ander", "bezet"], ["dicht", "kan niet"]]) {
+  for (const [k, t] of [["vrij", "vrij"], ["gekozen", "gekozen"], ["mijn", "van jou"], ["ander", "bezet"]]) {
     legende.append(el("i", { className: "kr-" + k }), t);
   }
   const venster = el("div", { id: "kr-res" },
-    el("div", { className: "kr-res-kop" },
-      el("h1", {}, "Reserveren"),
-      el("button", { className: "kr-kn", onclick: () => begin(new Date()) }, "Vandaag"),
-      el("label", {}, "Ga naar ", kies),
-      el("button", { className: "kr-kn", onclick: () => begin(dagBovenaan()) }, "Vernieuwen"),
-      favknop,
-      legende,
-      el("button", { className: "kr-kn", onclick: () => toon(false) }, "Gewone weergave")),
-    rol, balk, tip, melding, dialoog);
+    el("div", { className: "kr-res-werk" },
+      werkknop("house_blue", "Gewone weergave", () => toon(false)), schijf,
+      el("hr"), werkknop("refresh", "Vernieuwen", () => begin(dagBovenaan())), favknop),
+    el("div", { className: "kr-res-kader" },
+      el("h1", {}, "Nieuwe reservering"),
+      el("div", { className: "kr-res-kop" },
+        el("button", { className: "kr-kn", onclick: () => begin(new Date()) }, "Vandaag"),
+        el("label", {}, "Ga naar ", kies), legende),
+      rol, balk),
+    tip, melding, dialoog);
   thuis.append(venster, el("button", { id: "kr-res-terug", onclick: () => toon(true) }, "Weergave van Krijtje"));
 
   function plaats() {
@@ -119,7 +130,7 @@
     // In de gewone weergave kan er iets gereserveerd zijn: daarna altijd opnieuw ophalen.
     if (aan) { plaats(); begin(dagen.length ? dagBovenaan() : new Date()); }
   }
-  addEventListener("resize", () => { plaats(); vul(); });
+  addEventListener("resize", () => { plaats(); meet(); vul(); });
 
   function dagBovenaan() {
     const rand = rol.getBoundingClientRect().top + kop.offsetHeight + 4;
@@ -138,6 +149,7 @@
     if (volgende < vandaag) volgende = vandaag;
     kies.min = nu().iso;
     kies.value = L.iso(volgende);
+    haalFavorieten();
     voet.replaceChildren("Laden...");
     bezig = null;
     tekenBalk();
@@ -164,7 +176,7 @@
             const x = datum(d.iso);
             volgende = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 1);
             if (!dagen.some((y) => y.d.iso === d.iso)) voegToe(d);
-            if (!kolommen().length) { volgende = null; voet.textContent = "Er is niets dat je kan reserveren."; return; }
+            if (!indeling().length) { volgende = null; voet.textContent = "Er is niets dat je kan reserveren."; return; }
           }
         }
       } catch (fout) {
@@ -193,34 +205,77 @@
 
   // ---------- tekenen ----------
   const indeling = () => L.indeling(cats, favorieten, vooraan);
-  function kolommen() {
-    return indeling().flatMap((c) =>
-      dicht.has(c.sleutel) ? [{ toe: true }] : c.items.map((item, n) => ({ item, eerste: n === 0 })));
-  }
+  let koppen = new Map(); // ding -> kolomkop
+  const gat = (n, eig = {}) => (n ? [el("td", { className: "kr-gat", ...eig })] : []);
   function tekenKop() {
-    favknop.textContent = `${vooraan ? "★" : "☆"} Favorieten vooraan`;
+    favknop.style.backgroundImage = icoonUrl(vooraan ? "star_green" : "star_green_outline");
     favknop.setAttribute("aria-pressed", String(vooraan));
+    koppen = new Map();
     const rij1 = el("tr", {}, el("th", { className: "kr-hoek", rowSpan: 2 }));
-    const rij2 = el("tr");
-    for (const c of indeling()) {
+    const rij2 = el("tr"), maten = el("colgroup", {}, el("col", { className: "kr-kol-uur" }));
+    indeling().forEach((c, g) => {
       const toe = dicht.has(c.sleutel);
-      rij1.append(el("th", { className: "kr-cat", colSpan: toe ? 1 : c.items.length },
-        el("button", { onclick: () => klap(c.sleutel), ariaExpanded: String(!toe), title: `${c.naam}\nKlik om ${toe ? "open" : "dicht"} te klappen` }, (toe ? "▸ " : "▾ ") + c.naam)));
-    }
-    for (const k of kolommen()) {
-      rij2.append(k.toe ? el("th", { className: "kr-item kr-toe kr-eerste" })
-        : el("th", { className: "kr-item" + (k.eerste ? " kr-eerste" : ""), title: [k.item.name, platteTekst(k.item.description)].filter(Boolean).join("\n") }, ster(k.item), el("span", {}, k.item.name)));
-    }
+      if (g) maten.append(el("col", { className: "kr-kol-gat" }));
+      rij1.append(...gat(g, { rowSpan: 2 }), el("th", { className: "kr-cat", colSpan: toe ? 1 : c.items.length },
+        el("button", { onclick: () => klap(c.sleutel), ariaExpanded: String(!toe), title: `${c.naam}\nKlik om ${toe ? "open" : "dicht"} te klappen` }, el("i", {}, toe ? "▶" : "▼"), c.naam)));
+      if (toe) { rij2.append(el("th", { className: "kr-item kr-links kr-rechts" })); maten.append(el("col")); return; }
+      c.items.forEach((item, n) => {
+        const th = el("th", { className: "kr-item", title: [item.name, platteTekst(item.description)].filter(Boolean).join("\n") },
+          ster(item), el("span", { className: "kr-naam" }, item.name), el("span", { className: `smsc-svg--16 smsc-svg--${L.icoon(item.icon)}--16` }));
+        th.classList.toggle("kr-links", n === 0);
+        th.classList.toggle("kr-rechts", n === c.items.length - 1);
+        koppen.set(ding(item), th);
+        rij2.append(th);
+        maten.append(el("col"));
+      });
+    });
     kop.replaceChildren(rij1, rij2);
-    requestAnimationFrame(() => venster.style.setProperty("--kr-kop", kop.offsetHeight + "px"));
+    tabel.querySelectorAll("colgroup").forEach((x) => x.remove());
+    tabel.prepend(maten);
+    const gaten = maten.querySelectorAll(".kr-kol-gat").length;
+    tabel.style.minWidth = `${98 + gaten * 10 + (maten.children.length - gaten - 1) * 41}px`;
+    requestAnimationFrame(meet);
+  }
+  function meet() {
+    venster.style.setProperty("--kr-kop", kop.offsetHeight + "px");
+    venster.style.setProperty("--kr-breed", tabel.offsetWidth + "px");
+  }
+
+  // ---------- favorieten: die van Smartschool zelf ----------
+  async function haalFavorieten() {
+    try {
+      const f = await lees("determinefiltereditems", "runfilters", { date: unix(datum(nu().iso)), groupID: 0, filters: JSON.stringify({ favs: "favs" }) });
+      const nieuw = new Set(L.lijst(f.itemKeys));
+      if ([...nieuw].join() === [...favorieten].join()) return;
+      favorieten = nieuw;
+      if (dagen.length) tekenAlles();
+    } catch (_) { /* dan zonder favorieten */ }
+  }
+  let sterBezig = false;
+  async function zetFavoriet(item, aan) {
+    if (sterBezig) return;
+    sterBezig = true;
+    try {
+      const doc = new DOMParser().parseFromString((await lees("openfavoriteswindow", "openfavswindow", {})).html, "text/html");
+      const keuze = doc.querySelector("input.favospreference[checked]");
+      if (!keuze || keuze.value !== "3") throw new Error("Smartschool kiest je favorieten nu automatisch. Zet dat eerst op \"Ik bepaal zelf\" in de gewone weergave, bij Favorieten beheren.");
+      const vakjes = [...doc.querySelectorAll("input.favitemcheckbox")].map((x) => {
+        const id = x.getAttribute("infoattr"), ouder = x.closest("[catid]");
+        return { id, aan: x.hasAttribute("checked"), groep: ouder ? ouder.getAttribute("catid") : id.replace(/^cat_/, "") };
+      });
+      const lijst = L.favorietenlijst(vakjes, `item_${ding(item)}`, aan);
+      if (lijst === null) throw new Error("Dit item staat niet in je favorietenlijst van Smartschool.");
+      const aantal = doc.querySelector("#nrtimesfavorites");
+      await commando("savefavoriteswindow", { favorited: lijst, favospreference: "3", nrtimesfavorites: aantal ? aantal.getAttribute("value") || "" : "" });
+      await haalFavorieten();
+    } catch (f) { meld(f.message, true); }
+    sterBezig = false;
   }
   function ster(item) {
     const is = favorieten.has(ding(item));
-    return el("button", { className: "kr-ster", ariaPressed: String(is), ariaLabel: `${item.name} als favoriet`, title: is ? "Geen favoriet meer" : "Maak favoriet", onclick: () => {
-      if (!favorieten.delete(ding(item))) favorieten.add(ding(item));
-      onthoud({ reserverenFavorieten: [...favorieten] });
-      tekenAlles();
-    } }, is ? "★" : "☆");
+    const b = el("button", { className: "kr-ster", ariaPressed: String(is), ariaLabel: `${item.name} als favoriet`, title: is ? "Geen favoriet meer" : "Maak favoriet", onclick: () => zetFavoriet(item, !is) });
+    b.style.backgroundImage = icoonUrl(is ? "star_green" : "star_green_outline");
+    return b;
   }
   function klap(s) {
     if (!dicht.delete(s)) dicht.add(s);
@@ -234,25 +289,55 @@
     vul();
   }
   function tekenDag(x) {
-    const { d, tbody } = x, kol = kolommen(), tijd = nu();
-    const titel = lang(d.iso) + (d.iso === tijd.iso ? " (vandaag)" : "");
-    const rijen = [el("tr", { className: "kr-dag" }, el("th", { colSpan: kol.length + 1 }, el("span", {}, titel)))];
-    for (const uur of d.uren) {
-      const rij = el("tr", {}, el("th", { className: "kr-uur", title: `${uur.startHour.slice(0, 5)} tot ${uur.endHour.slice(0, 5)}` }, uurnaam(uur)));
-      for (const k of kol) {
-        const td = el("td", { className: k.eerste || k.toe ? "kr-eerste" : "" });
-        if (k.toe) td.classList.add("kr-toe");
-        else {
-          const t = L.toestand(d, k.item, uur, tijd);
-          td.classList.add("kr-" + t.soort);
-          if (t.rest && +k.item.classcapacity > 1) td.textContent = t.rest;
-          if (t.soort === "vrij" && gekozen.has(`${d.iso}|${t.blok}`)) td.classList.add("kr-gekozen");
-          td.krCel = { x, item: k.item, uur, ...t };
-        }
-        rij.append(td);
+    const { d, tbody } = x, groep = indeling(), tijd = nu(), vandaag = d.iso === tijd.iso;
+    const breed = groep.reduce((n, c, g) => n + (g ? 1 : 0) + (dicht.has(c.sleutel) ? 1 : c.items.length), 1);
+    const rijen = [el("tr", { className: "kr-dag" }, el("th", { colSpan: breed }, el("span", {}, lang(d.iso) + (vandaag ? " (vandaag)" : ""))))];
+    const heleDag = new Set(); // items die de hele dag niet kunnen: één vak met de reden
+    const heeftMijn = (item) => d.uren.some((u) => d.mijn.has(`${ding(item)}_${u.hourID}`));
+    d.uren.forEach((uur, r) => {
+      const eerste = r === 0, laatste = r === d.uren.length - 1;
+      const label = el("th", { className: "kr-uur" + (eerste ? " kr-boven" : "") + (laatste ? " kr-onder" : ""), title: `${uur.startHour.slice(0, 5)} tot ${uur.endHour.slice(0, 5)}` }, uurnaam(uur));
+      const rij = el("tr", {}, label);
+      const oud = vandaag && L.voorbij(d, uur, tijd);
+      // De rode lijn van Smartschool: hier zijn we nu.
+      if (vandaag && !oud && (eerste || L.voorbij(d, d.uren[r - 1], tijd)) && tijd.tijd >= d.uren[0].startHour) {
+        const sec = (t) => t.split(":").reduce((n, v) => n * 60 + +v, 0);
+        const deel = Math.max(0, (sec(tijd.tijd) - sec(uur.startHour)) / (sec(uur.endHour) - sec(uur.startHour)));
+        const klok = el("div", { className: "kr-klok" }, el("b", {}, tijd.tijd.slice(0, 5)));
+        klok.style.top = `${Math.round(deel * 100)}%`;
+        label.append(klok);
       }
+      groep.forEach((c, g) => {
+        rij.append(...gat(g));
+        if (dicht.has(c.sleutel)) { rij.append(el("td", { className: "kr-toe" })); return; }
+        c.items.forEach((item, n) => {
+          if (heleDag.has(ding(item))) return;
+          const hoeken = (td, boven, onder) => {
+            if (n === 0) td.classList.add("kr-links");
+            if (n === c.items.length - 1) td.classList.add("kr-rechts");
+            if (boven) td.classList.add("kr-boven");
+            if (onder) td.classList.add("kr-onder");
+          };
+          const reden = L.gesloten(d, item);
+          if (reden && !heeftMijn(item)) {
+            heleDag.add(ding(item));
+            const td = el("td", { className: "kr-dicht", rowSpan: d.uren.length }, el("span", {}, reden));
+            td.krCel = { x, item, uur: null, soort: "dicht", blok: ding(item), reden };
+            hoeken(td, true, true);
+            rij.append(td);
+            return;
+          }
+          const t = L.toestand(d, item, uur, tijd);
+          const td = el("td", { className: "kr-" + t.soort }, uurkort(uur));
+          if (oud) td.classList.add("kr-oud");
+          if (t.soort === "vrij" && gekozen.has(`${d.iso}|${t.blok}`)) td.classList.add("kr-gekozen");
+          td.krCel = { x, item, uur, ...t };
+          hoeken(td, eerste, laatste);
+          rij.append(td);
+        });
+      });
       rijen.push(rij);
-    }
+    });
     tbody.replaceChildren(...rijen);
   }
 
@@ -319,11 +404,11 @@
     if (!td || e.pointerType === "touch") return;
     if (verf !== null && (e.buttons & 1)) zet(td, verf);
     const c = td.krCel, beurt = tipBeurt;
-    hier = kop.rows[1] && kop.rows[1].cells[td.cellIndex - 1];
+    hier = koppen.get(ding(c.item));
     if (hier) hier.classList.add("kr-hier");
-    tip.replaceChildren(el("b", {}, c.item.name), `${lang(c.x.d.iso)}, ${uurnaam(c.uur)}`);
+    tip.replaceChildren(el("b", {}, c.item.name), lang(c.x.d.iso) + (c.uur ? `, ${uurnaam(c.uur)}` : ""));
     if (c.reden) tip.append(el("div", {}, c.reden));
-    if (c.rest) tip.append(el("div", {}, `Nog ${c.rest} van ${c.item.classcapacity} vrij`));
+    if (c.rest && +c.item.classcapacity > 1) tip.append(el("div", {}, `Nog ${c.rest} van ${c.item.classcapacity} vrij`));
     plaatsTip(td);
     if (c.soort !== "ander" && c.soort !== "mijn") return;
     await wacht(200);
@@ -366,7 +451,7 @@
     return [...uit.values()].sort((a, b) => a.iso.localeCompare(b.iso));
   }
   function tekenBalk() {
-    balk.hidden = !gekozen.size;
+    balk.hidden = schijf.disabled = !gekozen.size;
     if (!gekozen.size) { toelichting.value = ""; aantallen.clear(); return; }
     const gr = groepen();
     const regels = el("div", { className: "kr-res-keuze" }, ...gr.map((x) =>
@@ -466,4 +551,9 @@
   let start = "1";
   try { start = sessionStorage.getItem("kr-res") || "1"; } catch (_) { /* geen opslag */ }
   toon(start === "1");
+  // De rode lijn en wat voorbij is schuiven mee met de klok.
+  setInterval(() => {
+    const x = dagen.find((y) => y.d.iso === nu().iso);
+    if (x && verf === null && !document.hidden) tekenDag(x);
+  }, 60000);
 })();

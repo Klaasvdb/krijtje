@@ -16,7 +16,7 @@ POORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 876
 SS = "77"
 
 UREN = [(11, "08:30", "09:20", "1e uur"), (12, "09:20", "10:10", "2e uur"), (13, "10:25", "11:15", "3e uur"),
-        (14, "11:15", "12:05", "4e uur"), (15, "12:05", "13:00", "middag"), (16, "13:00", "13:50", "5e uur"),
+        (14, "11:15", "12:05", "4e uur"), (15, "12:05", "13:00", "middagpauze"), (16, "13:00", "13:50", "5e uur"),
         (17, "13:50", "14:40", "6e uur"), (18, "14:55", "15:45", "7e uur"), (19, "15:45", "17:00", "avond")]
 # categorie: (id, naam, maxdagen, mindagen, items); item: (id, naam, aantal)
 CATS = [
@@ -37,6 +37,8 @@ VANDAAG = dt.date.today()  # een test zet hier een vaste dag
 # groupID -> {"iso", "blokken": {(item, uur)}, "noot", "aantal"}
 MIJN: dict[int, dict] = {}
 VOLGENDE = [5000]
+FAVORIETEN: set[int] = set()
+VOORKEUR = ["3"]  # 3 = ik bepaal zelf mijn favorieten
 LOGBOEK: list[tuple[str, dict]] = []
 WEIGER: list[str] = []  # een test zet hier de tekst van een conflict in
 
@@ -95,7 +97,7 @@ def createnew(p):
     return "createnewdone", {
         "date": unix(d), "editDate": iso, "mode": "new", "times": uren(),
         "items": [{"categoryID": str(c), "ssID": SS, "name": naam, "isclasses": "1" if items[0][2] else "0",
-                   "items": [{"itemID": str(i), "ssID": SS, "name": n, "description": "", "classcapacity": str(a)} for i, n, a in items]}
+                   "items": [{"itemID": str(i), "ssID": SS, "name": n, "description": "", "icon": str(ICOON[c]), "classcapacity": str(a)} for i, n, a in items]}
                   for c, naam, _, _, items in CATS],
         "maxblocks": {f"{SS}_{i}": str(n) for i, n in MAXBLOKKEN.items()},
         "minadvblocks": grens(lambda c: c[3] and vooruit < c[3] and {"text": f"Dit item moet minimaal {c[3]} dag op voorhand worden gereserveerd"}),
@@ -145,11 +147,53 @@ def deletereservation(p):
     return "deletereservationdone", {"date": p["date"], "now": unix(VANDAAG)}
 
 
-ACTIES = {f.__name__: f for f in (loadcalendar, createnew, showitemdayusage, loadreservationlist, savenew, deletereservation)}
+def determinefiltereditems(p):
+    return "runfilters", {"itemKeys": [f"{SS}_{i}" for i in ITEMS if i in FAVORIETEN or "favs" not in p["filters"]], "catKeys": []}
+
+
+def openfavoriteswindow(p):
+    html = "".join(f'<input type="radio" class="favospreference" value="{n}" {"checked" if VOORKEUR[0] == n else ""}>' for n in "123")
+    html += "<input type='text' id='nrtimesfavorites' value=''>"
+    for c, naam, _, _, items in CATS:
+        html += f'<input type="checkbox" class="favitemcheckbox" infoattr="cat_{SS}_{c}" >'
+        for i, n, _ in items:
+            html += f'<div catid="{SS}_{c}"><input type="checkbox" class="favitemcheckbox" infoattr="item_{SS}_{i}" {"checked" if i in FAVORIETEN else ""}></div>'
+    return "openfavswindow", {"title": "Mijn favorieten", "html": html}
+
+
+def savefavoriteswindow(p):
+    FAVORIETEN.clear()
+    FAVORIETEN.update(int(x.split("_")[2]) for x in p["favorited"].split("|") if x.startswith("item_"))
+    return "savefavoriteswindowdone", {}
+
+
+def svg(naam):
+    """Eigen tekeningetjes op de plaats van de iconen van Smartschool."""
+    huis = '<path d="M2 12 12 3l10 9h-3v9H5v-9z" fill="#1a96f1"/><path d="M10 14h4v7h-4z" fill="#fff"/>'
+    ster = "M12 2l3 7 7 .6-5.400 4.800 1.700 7.100L12 17.700 5.700 21.500l1.700-7.100L2 9.600 9 9z"
+    vormen = {
+        "house_blue": huis, "house_red": huis.replace("#1a96f1", "#d32020"),
+        "disk_blue_flat": '<path d="M3 3h15l3 3v15H3z" fill="#1a96f1"/><path d="M7 3h10v6H7zM7 13h10v8H7z" fill="#fff"/>',
+        "refresh": '<path d="M19 12a7 7 0 1 1-3-5.700" fill="none" stroke="#1a96f1" stroke-width="3"/><path d="M13 1l6 4-6 4z" fill="#1a96f1"/>',
+        "star_green": f'<path d="{ster}" fill="#57d31a"/>',
+        "star_green_outline": f'<path d="{ster}" fill="#fff" stroke="#57d31a" stroke-width="2"/>',
+        "workstation_black": '<path d="M2 4h14v10H2zM6 15h6v3H6zM17 4h5v16h-5z" fill="#333"/><path d="M3 5h12v8H3z" fill="#1a96f1"/>',
+        "headset": '<path d="M4 14a8 8 0 0 1 16 0" fill="none" stroke="#24508a" stroke-width="2.500"/><path d="M2 13h5v8H2zM17 13h5v8h-5z" fill="#24508a"/>',
+        "bycicle_orange": '<g fill="none" stroke="#e07000" stroke-width="2"><circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="M5 16l5-9h5l4 9M10 7l4 9"/></g>',
+        "tablet": '<rect x="5" y="1" width="14" height="22" rx="2" fill="#333"/><path d="M7 4h10v15H7z" fill="#1a96f1"/>',
+    }
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{vormen.get(naam, "")}</svg>'
+
+
+ICOON = {1: 202, 2: 101, 3: 207, 4: 411, 5: 618, 6: 618}
+ACTIES = {f.__name__: f for f in (loadcalendar, createnew, showitemdayusage, loadreservationlist, savenew, deletereservation,
+                                   determinefiltereditems, openfavoriteswindow, savefavoriteswindow)}
 
 PAGINA = """<!doctype html><html><head><meta charset="utf-8"><title>Reserveringen (nep)</title>
 <link rel="stylesheet" href="/ext/reserveren/reserveren.css">
 <style>body {{ margin: 0; font: 13px "Open Sans", "Segoe UI", sans-serif; }}
+[class^=smsc-svg] {{ background: no-repeat center / 16px; }}
+{iconen}
 .nep-top {{ height: 48px; background: #1c3c64; color: #fff; padding: 0 20px; display: flex; align-items: center; font-size: 15px; }}</style>
 </head><body><div class="nep-top">Voorbeeldschool · Reserveringen</div>
 <div id="smscMain"><div id="reservation">De gewone weergave van Smartschool</div></div>
@@ -173,7 +217,9 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         pad = urllib.parse.urlparse(self.path).path
         if pad == "/":
-            return self._z(PAGINA.format(aan=AAN[0]), "text/html")
+            return self._z(PAGINA.format(aan=AAN[0], iconen="".join(f'.smsc-svg--{n}--16 {{ background-image: url("/smsc/svg/{n}/{n}_16x16.svg"); }}' for n in ("workstation_black", "house_blue", "headset", "tablet", "bycicle_orange"))), "text/html")
+        if pad.startswith("/smsc/svg/"):
+            return self._z(svg(pad.split("/")[3]), "image/svg+xml")
         f = (REPO / pad[5:]).resolve() if pad.startswith("/ext/") else None
         if f and REPO in f.parents and f.is_file():
             return self._z(f.read_bytes(), "text/css" if f.suffix == ".css" else "text/javascript")
