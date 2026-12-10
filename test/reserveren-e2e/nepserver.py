@@ -1,0 +1,202 @@
+"""Nepserver voor de module Reservaties, met verzonnen lokalen en collega's.
+
+Bootst de pagina /?module=Reservation na en de aanroepen die Krijtje er
+doet. Reserveren en annuleren worden alleen onthouden in het geheugen.
+
+    python test/reserveren-e2e/nepserver.py [poort]
+
+en open http://127.0.0.1:8767/?module=Reservation. De extensie wordt van
+/ext/ geladen, rechtstreeks uit deze map.
+"""
+import datetime as dt, http.server, json, pathlib, re, sys, urllib.parse, zlib
+from xml.sax.saxutils import escape
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
+POORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8767
+SS = "77"
+
+UREN = [(11, "08:30", "09:20", "1e uur"), (12, "09:20", "10:10", "2e uur"), (13, "10:25", "11:15", "3e uur"),
+        (14, "11:15", "12:05", "4e uur"), (15, "12:05", "13:00", "middag"), (16, "13:00", "13:50", "5e uur"),
+        (17, "13:50", "14:40", "6e uur"), (18, "14:55", "15:45", "7e uur"), (19, "15:45", "17:00", "avond")]
+# categorie: (id, naam, maxdagen, mindagen, items); item: (id, naam, aantal)
+CATS = [
+    (1, "Computerlokalen", 21, None, [(101, "Computerlokaal 1", 0), (102, "Computerlokaal 2", 0), (103, "Computerlokaal 3", 0)]),
+    (2, "Lokalen", 21, None, [(201, "Bibliotheek", 0), (202, "Zolderzaal", 0), (203, "Refter", 0), (204, "Sportzaal klein", 0),
+                              (205, "Lokaal B 1.2", 0), (206, "Lokaal B 1.3", 0), (207, "Vergaderzaal", 0)]),
+    (3, "Studio's", 28, None, [(301, "Studio 1", 0), (302, "Studio 2", 0)]),
+    (4, "Multimedia", None, None, [(401, "Laptopkar A", 1), (402, "Laptopkar B", 1), (403, "Tabletkoffer", 1), (404, "Camera", 2)]),
+    (5, "Varia", None, None, [(501, "Schoolfiets", 8)]),
+    (6, "Bakfiets", None, 1, [(601, "Bakfiets", 0)]),
+]
+DEFECT = {206}
+MAXBLOKKEN = {302: 2}
+COLLEGAS = ["Lena Peeters", "Bram De Smet", "Nora Jacobs", "Tom Claes", "Ilse Maes"]
+ITEMS = {i: (naam, aantal, c) for c in CATS for i, naam, aantal in c[4]}
+VANDAAG = dt.date.today()  # een test zet hier een vaste dag
+
+# groupID -> {"iso", "blokken": {(item, uur)}, "noot", "aantal"}
+MIJN: dict[int, dict] = {}
+VOLGENDE = [5000]
+LOGBOEK: list[tuple[str, dict]] = []
+WEIGER: list[str] = []  # een test zet hier de tekst van een conflict in
+
+
+def mijn_toevoegen(iso, blokken, noot="", aantal=None):
+    VOLGENDE[0] += 1
+    MIJN[VOLGENDE[0]] = {"iso": iso, "blokken": set(blokken), "noot": noot, "aantal": aantal or {}}
+
+
+def van_mij(iso):
+    return {b for g in MIJN.values() if g["iso"] == iso for b in g["blokken"]}
+
+
+def ander(iso):
+    """Verzonnen bezetting, voor elke dag altijd dezelfde."""
+    uit = {}
+    for item, (_, aantal, cat) in ITEMS.items():
+        if item in DEFECT:
+            continue
+        druk = {1: 42, 3: 22, 4: 25}.get(cat[0], 16)
+        for n, u in enumerate(UREN):
+            z = zlib.crc32(f"{iso}/{item}/{n // 2}".encode())
+            if z % 100 < druk:
+                uit[(item, u[0])] = COLLEGAS[z // 100 % len(COLLEGAS)]
+    return {b: wie for b, wie in uit.items() if b not in van_mij(iso)}
+
+
+def unix(d):
+    return int(dt.datetime(d.year, d.month, d.day).timestamp())
+
+
+def uren():
+    return [{"hourID": str(h), "startHour": a + ":00", "endHour": b + ":00", "title": n, "detdesc": n, "shortdesc": n[0]} for h, a, b, n in UREN]
+
+
+def loadcalendar(p):
+    d, dagen = dt.date.fromtimestamp(int(p["currCalTime"])), []
+    while len(dagen) < 7:
+        if d.weekday() < 5:
+            dagen.append(unix(d))
+        d += dt.timedelta(1)
+    return "loadcalendardone", {"weekdays": dagen, "times": uren()}
+
+
+def createnew(p):
+    d = dt.date.fromtimestamp(int(p["date"]))
+    iso, bezet, eigen = d.isoformat(), ander(d.isoformat()), van_mij(d.isoformat())
+    sleutel = lambda b: f"{SS}_{b[0]}_{b[1]}"
+    vooruit = (d - VANDAAG).days
+    capa, over = {}, {}
+    for i, (_, aantal, _) in ITEMS.items():
+        for u in UREN if aantal else ():
+            weg = (1 if (i, u[0]) in bezet else 0) + sum(g["aantal"].get(f"{SS}_{i}", 1) for g in MIJN.values() if g["iso"] == iso and (i, u[0]) in g["blokken"])
+            capa[sleutel((i, u[0]))] = over[sleutel((i, u[0]))] = str(max(0, aantal - weg))
+    grens = lambda f: {f"{SS}_{i}": f(c) for i, (_, _, c) in ITEMS.items() if f(c)} or []
+    return "createnewdone", {
+        "date": unix(d), "editDate": iso, "mode": "new", "times": uren(),
+        "items": [{"categoryID": str(c), "ssID": SS, "name": naam, "isclasses": "1" if items[0][2] else "0",
+                   "items": [{"itemID": str(i), "ssID": SS, "name": n, "description": "", "classcapacity": str(a)} for i, n, a in items]}
+                  for c, naam, _, _, items in CATS],
+        "maxblocks": {f"{SS}_{i}": str(n) for i, n in MAXBLOKKEN.items()},
+        "minadvblocks": grens(lambda c: c[3] and vooruit < c[3] and {"text": f"Dit item moet minimaal {c[3]} dag op voorhand worden gereserveerd"}),
+        "maxadvblocks": grens(lambda c: c[2] and vooruit > c[2] and {"text": f"Dit item kan maximaal {c[2]} dagen op voorhand worden gereserveerd"}),
+        "brokenblocks": {f"{SS}_{i}": {"text": "Item niet reserveerbaar: Defect"} for i in DEFECT},
+        "blockItems": [f"{SS}_203_15"], "exiItemsOwn": [], "exiItemsOwnOther": [sleutel(b) for b in sorted(eigen)],
+        "exiItemsOther": [sleutel(b) for b in sorted(bezet)], "capacityItems": capa, "avcapacity": over, "infoAr": {},
+    }
+
+
+def showitemdayusage(p):
+    iso, item, info, noten = p["date"], int(p["itemID"]), {}, {}
+    for (i, u), wie in ander(iso).items():
+        if i == item:
+            info[str(u)] = [{"by": f"{wie} - Voorbeeldschool", "class": "infousageother color_lood ", "groupID": 900, "reservationID": 1, "capacity": 0}]
+    for gid, g in MIJN.items():
+        for i, u in g["blokken"]:
+            if g["iso"] == iso and i == item:
+                info.setdefault(str(u), []).append({"by": "Sam Wouters - Voorbeeldschool", "class": "infousageown color_kiwi ", "groupID": gid, "reservationID": 2, "capacity": 0})
+                noten[str(gid)] = g["noot"]
+    return "showitemdayusagedone", {"date": iso, "itemID": item, "hoursInfo": info or [], "groupNotesInfo": noten or []}
+
+
+def loadreservationlist(p):
+    if not {"startday", "getTotal", "continuedList", "needed"} <= set(p):
+        return "loadreservationlistdone", {"listdata": [], "datedata": []}
+    vanaf = dt.date.fromtimestamp(int(p["startday"])).isoformat()
+    lijst = {}
+    for gid, g in MIJN.items():
+        if g["iso"] >= vanaf:
+            for i, u in sorted(g["blokken"]):
+                lijst.setdefault(str(gid), {}).setdefault(f"{i}_{SS}", {"name": ITEMS[i][0], "hours": []})["hours"].append(str(u))
+    return "loadreservationlistdone", {"listdata": lijst or [], "datedata": {k: MIJN[int(k)]["iso"] for k in lijst} or []}
+
+
+def savenew(p):
+    if WEIGER:
+        return "listconflicts", {"title": "Conflict", "html": WEIGER.pop()}
+    d = dt.date.fromtimestamp(int(p["date"])).isoformat()
+    mijn_toevoegen(d, [tuple(int(x) for x in b.split("_")[1:]) for b in p["selectedblocks"].split("|")], p["comments"], json.loads(p["resecapa"]))
+    return "savenewdone", {"date": p["date"], "now": unix(VANDAAG)}
+
+
+def deletereservation(p):
+    if not MIJN.pop(int(p["groupID"]), None):
+        return "deletereservationfailed", {"msg": "Deze reservering bestaat niet", "title": "Fout"}
+    return "deletereservationdone", {"date": p["date"], "now": unix(VANDAAG)}
+
+
+ACTIES = {f.__name__: f for f in (loadcalendar, createnew, showitemdayusage, loadreservationlist, savenew, deletereservation)}
+
+PAGINA = """<!doctype html><html><head><meta charset="utf-8"><title>Reserveringen (nep)</title>
+<link rel="stylesheet" href="/ext/reserveren/reserveren.css">
+<style>body {{ margin: 0; font: 13px "Open Sans", "Segoe UI", sans-serif; }}
+.nep-top {{ height: 48px; background: #1c3c64; color: #fff; padding: 0 20px; display: flex; align-items: center; font-size: 15px; }}</style>
+</head><body><div class="nep-top">Voorbeeldschool · Reserveringen</div>
+<div id="smscMain"><div id="reservation">De gewone weergave van Smartschool</div></div>
+<script>FORCEDESCRIPTION = false; globalThis.KrijtjeAan = async () => {aan};</script>
+<script src="/ext/reserveren/logica.js"></script><script src="/ext/reserveren/reserveren.js"></script></body></html>"""
+AAN = ["true"]
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    def _z(self, tekst, ct):
+        b = tekst.encode() if isinstance(tekst, str) else tekst
+        self.send_response(200); self.send_header("Content-Type", ct + "; charset=utf-8"); self.end_headers()
+        try:
+            self.wfile.write(b)
+        except ConnectionError:
+            pass  # de pagina is intussen herladen
+
+    def do_GET(self):
+        pad = urllib.parse.urlparse(self.path).path
+        if pad == "/":
+            return self._z(PAGINA.format(aan=AAN[0]), "text/html")
+        f = (REPO / pad[5:]).resolve() if pad.startswith("/ext/") else None
+        if f and REPO in f.parents and f.is_file():
+            return self._z(f.read_bytes(), "text/css" if f.suffix == ".css" else "text/javascript")
+        self.send_response(404); self.end_headers()
+
+    def do_POST(self):
+        q = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+        xml = q["command"][0]
+        actie = re.search(r"<action>(\w+)</action>", xml)[1]
+        params = dict(re.findall(r'<param name="(\w+)"><!\[CDATA\[(.*?)\]\]></param>', xml, re.S))
+        LOGBOEK.append((actie, params))
+        naam, data = ACTIES[actie](params)
+        self._z('<?xml version="1.0" encoding="UTF-8"?><server><response><status>ok</status><actions><action><subsystem>reservation</subsystem>'
+                f"<command>{naam}</command><data><data>{escape(json.dumps(data))}</data></data></action></actions></response></server>", "application/xml")
+
+    def log_message(self, *a): pass
+
+
+def voorbeeld(d):
+    """Een paar eigen reserveringen vanaf maandag `d`."""
+    for w in range(4):
+        mijn_toevoegen((d + dt.timedelta(7 * w + 2)).isoformat(), [(301, 16), (301, 17)], "Online les")
+    mijn_toevoegen((d + dt.timedelta(1)).isoformat(), [(403, 13)], "4B, meetkunde")
+
+
+if __name__ == "__main__":
+    voorbeeld(VANDAAG - dt.timedelta(VANDAAG.weekday()) + dt.timedelta(7))
+    print(f"Reserveringen (nep) op http://127.0.0.1:{POORT}/?module=Reservation")
+    http.server.ThreadingHTTPServer(("127.0.0.1", POORT), H).serve_forever()

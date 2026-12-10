@@ -59,6 +59,23 @@
         "documenten/verkenner.css"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/*"
+      ],
+      "include_globs": [
+        "*module=Reservation*"
+      ],
+      "js": [
+        "instellingen/aan.js",
+        "reserveren/logica.js",
+        "reserveren/reserveren.js"
+      ],
+      "css": [
+        "reserveren/reserveren.css"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "icons": {

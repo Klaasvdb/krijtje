@@ -163,6 +163,26 @@ Het venster gebruikt dezelfde aanroepen als de commentaareditor van Skore.
 Kies je er een ander puntenboek, dan herlaadt de pagina bij het sluiten, want
 Skore onthoudt aan de serverkant welk boek open staat.
 
+### Reserveren
+
+![Reserveren: de items naast elkaar, de lesuren en de dagen onder elkaar, met een keuze in het geel en onderaan de knop Reserveer](docs/reserveren.png)
+
+Het reserveervenster als één tabel: elk lokaal of toestel is een kolom, elk
+lesuur een rij, en de dagen staan onder elkaar. **Scroll naar onder voor de
+volgende dag**, of kies een datum.
+
+- **Reserveren**: klik op de vrije uren, of sleep eroverheen. Je mag uren op
+  verschillende dagen en van verschillende items kiezen; **Reserveer** onderaan
+  bewaart ze samen. Pas dan wordt er iets vastgelegd.
+- **Wie zit er?** Ga over een zwart vak: je ziet de naam en de toelichting.
+- **Annuleren**: klik op een groen vak en bevestig.
+- **Je limieten**: wat je niet kan reserveren (defect, te vroeg, te ver
+  vooruit, voorbij) is gearceerd.
+- Van dingen met meerdere stuks staat er hoeveel er nog vrij zijn.
+- Klik op een categorie om ze dicht te klappen. Krijtje onthoudt dat.
+
+**Gewone weergave** rechtsboven toont het scherm van Smartschool zelf.
+
 ### Aanwezigheidsmelding
 
 <img src="docs/melding.png" width="560" alt="De aanwezigheidsmelding, nagebootst">
@@ -224,7 +244,7 @@ Open Smartschool en ga naar je berichten. Linksboven staat de schakelaar
 **Gesprekken**. Klik op het puzzelstukje rechtsboven in Chrome en zet Krijtje
 vast met de punaise. Een klik op het icoon opent het menu: elke functie
 (Gesprekken, Afdrukdienst, Documentenverkenner, Skore-Vakcommentaar, de
-zoomreparatie van Skore en de aanwezigheidsmelding) heeft daar een eigen
+zoomreparatie van Skore, Reserveren en de aanwezigheidsmelding) heeft daar een eigen
 schakelaar. Standaard staat alles aan; een wijziging geldt vanaf het volgende
 laden van de pagina, en de knop "Smartschool-tabblad herladen" doet dat meteen.
 
@@ -259,11 +279,12 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `afdrukken/` | Stuur naar Afdrukdienst |
 | `documenten/` | de verkenner voor de documenten van een vak |
 | `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
+| `reserveren/` | lokalen en materiaal reserveren in één tabel |
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
 | `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
-| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright) |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 

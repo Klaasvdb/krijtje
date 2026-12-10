@@ -1,0 +1,64 @@
+/* Krijtje, Reserveren: de gedraaide tabel. Kleuren zoals Smartschool ze zelf
+   gebruikt: grijs vrij, zwart bezet, groen van jou, geel gekozen. */
+html.kr-res-aan #reservation, html.kr-res-aan #loadingLayer { display: none !important; }
+html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !important; }
+#kr-res-terug { position: fixed; right: 16px; bottom: 16px; z-index: 20; padding: 8px 14px; border: 1px solid #278dd7; border-radius: 4px; background: #fff; color: #1565c0; font: 14px "Open Sans", "Segoe UI", sans-serif; cursor: pointer; }
+#kr-res { position: fixed; inset: 48px 0 0; z-index: 5; display: flex; flex-direction: column; background: #fff; color: #262626; font: 13px/1.35 "Open Sans", "Segoe UI", Arial, sans-serif; }
+#kr-res * { box-sizing: border-box; }
+#kr-res [hidden] { display: none !important; }
+#kr-res button, #kr-res input { font: inherit; }
+#kr-res .kr-kn { height: 32px; margin: 0; padding: 0 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #262626; cursor: pointer; white-space: nowrap; }
+#kr-res .kr-kn:hover { border-color: #278dd7; }
+#kr-res .kr-kn:disabled { opacity: .5; cursor: default; }
+#kr-res .kr-kn.kr-hoofd { border-color: #278dd7; background: #278dd7; color: #fff; font-weight: 600; }
+#kr-res .kr-kn.kr-rood { border-color: #c62828; background: #c62828; color: #fff; font-weight: 600; }
+#kr-res input { height: 32px; margin: 0; padding: 0 8px; border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #262626; }
+#kr-res label { white-space: nowrap; }
+
+#kr-res .kr-res-kop { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid #ddd; background: #fafafa; }
+#kr-res .kr-res-kop h1 { margin: 0 8px 0 0; padding: 0; font-size: 18px; font-weight: 600; color: #262626; }
+#kr-res .kr-res-leg { margin: 0 auto; color: #555; }
+#kr-res .kr-res-leg i { display: inline-block; width: 16px; height: 16px; margin: 0 5px 0 14px; vertical-align: -3px; border: 1px solid #aaa; }
+
+#kr-res .kr-res-rol { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+#kr-res table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; margin: 0; }
+#kr-res thead { position: sticky; top: 0; z-index: 4; }
+#kr-res th { margin: 0; padding: 0; border: 0; font-weight: 400; background: #fff; }
+#kr-res .kr-hoek { position: sticky; left: 0; z-index: 2; width: 104px; border-bottom: 1px solid #999; }
+#kr-res .kr-cat { overflow: hidden; }
+#kr-res .kr-cat button { display: block; width: 100%; padding: 5px 4px; border: 0; background: none; color: #262626; font-weight: 600; font-size: 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+#kr-res .kr-item { width: 38px; height: 148px; vertical-align: bottom; text-align: center; border-bottom: 1px solid #999; border-left: 1px solid #ccc; background: linear-gradient(#fafafa, #e3e3e3); }
+#kr-res .kr-item span { display: inline-block; max-height: 140px; margin: 4px auto; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; }
+#kr-res .kr-item.kr-hier { background: #dcebfa; font-weight: 600; }
+#kr-res .kr-eerste, #kr-res .kr-cat { border-left: 2px solid #999 !important; }
+#kr-res .kr-dag th { position: sticky; top: var(--kr-kop, 176px); z-index: 3; padding: 9px 0 4px; border-bottom: 1px solid #ddd; text-align: left; }
+#kr-res .kr-dag span { position: sticky; left: 10px; color: #d84300; font-size: 14px; font-weight: 700; }
+#kr-res .kr-uur { position: sticky; left: 0; z-index: 2; padding: 0 8px 0 10px; text-align: left; white-space: nowrap; }
+#kr-res tr:hover > .kr-uur { background: #dcebfa; font-weight: 600; }
+#kr-res td { height: 25px; margin: 0; padding: 0; border: 0 solid #fff; border-top-width: 1px; border-left-width: 1px; text-align: center; font-size: 12px; color: #444; user-select: none; }
+#kr-res td.kr-vrij, #kr-res td.kr-mijn { cursor: pointer; }
+#kr-res .kr-vrij { background-color: #d4d4d4; }
+#kr-res td.kr-vrij:hover { background-color: #dcebfa; box-shadow: inset 0 0 0 2px #278dd7; }
+#kr-res .kr-ander { background-color: #333; }
+#kr-res .kr-blok { background-color: #e8502a; }
+#kr-res .kr-mijn { background-color: #56d616; }
+#kr-res .kr-gekozen, #kr-res td.kr-gekozen:hover { background-color: #ffd93b; color: #262626; box-shadow: inset 0 0 0 1px #c9a400; }
+#kr-res .kr-dicht { background-image: repeating-linear-gradient(45deg, #f4f4f4 0 4px, #e6e6e6 4px 8px); }
+#kr-res td.kr-toe { background: #fafafa; }
+#kr-res .kr-res-laad { min-height: 60px; padding: 18px; color: #555; text-align: center; }
+
+#kr-res .kr-res-balk { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 14px; border-top: 2px solid #278dd7; background: #fffde7; }
+#kr-res .kr-res-keuze { flex: 1 1 260px; max-height: 92px; overflow: auto; }
+#kr-res .kr-res-keuze span { display: block; }
+#kr-res .kr-res-balk input[type=text] { flex: 0 1 260px; min-width: 140px; }
+#kr-res .kr-res-balk input[type=number] { width: 62px; }
+#kr-res .kr-res-tip { position: absolute; z-index: 10; max-width: 300px; padding: 6px 10px; border-radius: 4px; background: #262626; color: #fff; pointer-events: none; box-shadow: 0 2px 10px #0004; }
+#kr-res .kr-res-tip b { display: block; }
+#kr-res .kr-noot { font-style: italic; white-space: pre-line; }
+#kr-res .kr-res-melding { position: absolute; left: 50%; bottom: 76px; z-index: 11; transform: translateX(-50%); max-width: 90%; padding: 10px 18px; border-radius: 4px; background: #262626; color: #fff; white-space: pre-line; box-shadow: 0 2px 12px #0005; }
+#kr-res .kr-res-dialoog { width: 380px; max-width: 92vw; margin: auto; padding: 18px 20px; border: 1px solid #ccc; border-radius: 6px; background: #fff; color: #262626; box-shadow: 0 8px 30px #0004; }
+#kr-res .kr-res-dialoog::backdrop { background: #0004; }
+#kr-res .kr-res-dialoog h2 { margin: 0 0 8px; font-size: 17px; }
+#kr-res .kr-res-dialoog p, #kr-res .kr-res-dialoog ul { margin: 0 0 10px; }
+#kr-res .kr-res-dialoog ul { padding-left: 20px; }
+#kr-res .kr-rij { display: flex; gap: 8px; margin-top: 14px; }
