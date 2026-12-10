@@ -6,13 +6,13 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res { position: fixed; inset: 48px 0 0; z-index: 5; display: flex; padding: 20px 4px 4px 6px; background: #eee; color: #262626; font: 12px/1.35 "Open Sans", "Helvetica Neue", helvetica, sans-serif; }
 #kr-res * { box-sizing: border-box; }
 #kr-res [hidden] { display: none !important; }
-#kr-res button, #kr-res input { font: inherit; }
+#kr-res button, #kr-res input, #kr-res select, #kr-res textarea { font: inherit; }
 #kr-res .kr-kn { margin: 0; padding: 5px 8px 6px; border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #262626; font-weight: 600; line-height: 15px; cursor: pointer; white-space: nowrap; }
 #kr-res .kr-kn:hover { background: #f2f2f2; }
 #kr-res .kr-kn:disabled { opacity: .5; cursor: default; }
 #kr-res .kr-kn.kr-hoofd { border-color: #278dd7; background: #278dd7; color: #fff; }
 #kr-res .kr-kn.kr-rood { border-color: #c62828; background: #c62828; color: #fff; }
-#kr-res input { height: 28px; margin: 0; padding: 0 6px; border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #262626; }
+#kr-res input:not([type=checkbox]), #kr-res select { height: 28px; margin: 0; padding: 0 6px; border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #262626; }
 #kr-res label { white-space: nowrap; }
 
 /* de werkbalk links */
@@ -33,8 +33,9 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-res-rol { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 #kr-res table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
 #kr-res .kr-kol-uur { width: 94px; }
+#kr-res .kr-lessen .kr-kol-uur { width: 136px; }
 #kr-res .kr-kol-gat { width: 8px; }
-#kr-res thead { position: sticky; top: 0; z-index: 4; }
+#kr-res thead { background: #fff; position: sticky; top: 0; z-index: 4; }
 #kr-res thead th, #kr-res thead td { background-color: #fff; box-shadow: 0 0 0 2px #fff; }
 #kr-res th, #kr-res td { margin: 0; padding: 0; border: 0; font-weight: 400; }
 #kr-res .kr-hoek { position: sticky; left: 0; z-index: 3; }
@@ -53,9 +54,13 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-dag span { position: sticky; left: 2px; color: #ff520e; font-size: 13px; font-weight: 700; }
 #kr-res .kr-dag span::first-letter { text-transform: uppercase; }
 #kr-res .kr-dag span { display: inline-block; }
-#kr-res .kr-uur { position: sticky; left: 0; z-index: 2; padding: 0 6px 0 8px; background: linear-gradient(#f0f0f0, #d0d0d0); box-shadow: 0 0 0 2px #fff; text-align: left; white-space: nowrap; }
+#kr-res .kr-uur { position: sticky; left: 0; z-index: 2; padding: 0; background: linear-gradient(#f0f0f0, #d0d0d0); box-shadow: 0 0 0 2px #fff; text-align: left; white-space: nowrap; }
 #kr-res .kr-uur.kr-boven { border-top-left-radius: 10px; }
 #kr-res .kr-uur.kr-onder { border-bottom-left-radius: 10px; }
+#kr-res .kr-uurknop { display: flex; gap: 6px; justify-content: space-between; width: 100%; margin: 0; padding: 0 6px 0 8px; border: 0; background: none; color: inherit; line-height: 23px; cursor: pointer; }
+#kr-res .kr-les { overflow: hidden; text-overflow: ellipsis; color: #1a6fb5; font-size: 11px; font-weight: 700; }
+#kr-res .kr-uur.kr-op, #kr-res tr:hover > .kr-uur.kr-op { background: #1a96f1; color: #fff; }
+#kr-res .kr-op .kr-les { color: #fff; }
 #kr-res tr:hover > .kr-uur { background: linear-gradient(#fff, #dcebfa); }
 #kr-res td { height: 25px; font-size: 11px; overflow: hidden; text-align: center; white-space: nowrap; user-select: none; }
 #kr-res .kr-vrij, #kr-res .kr-voorbij { border: 1px solid #9c9b9b; background: #d0d0d0; color: #1a1a1a; }
@@ -71,11 +76,18 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-defect > * { opacity: .4; }
 #kr-res .kr-dicht span { display: inline-block; max-height: 240px; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; }
 #kr-res .kr-oud { opacity: .5; }
+/* wat op het gekozen uur niet vrij is */
+#kr-res td.kr-mat { opacity: .15; }
+#kr-res thead .kr-item.kr-mat > * { opacity: .25; }
+#kr-res td.kr-ander { cursor: pointer; }
+#kr-res td.kr-doel, #kr-res td.kr-doel:hover { border: 2px dashed #2c9517; background: #c9f5b0; }
+#kr-res.kr-sleept, #kr-res.kr-sleept td { cursor: grabbing !important; }
 #kr-res td.kr-rechts.kr-boven { border-top-right-radius: 7px; }
 #kr-res td.kr-links.kr-boven { border-top-left-radius: 7px; }
 #kr-res td.kr-rechts.kr-onder { border-bottom-right-radius: 7px; }
 #kr-res td.kr-links.kr-onder { border-bottom-left-radius: 7px; }
-#kr-res .kr-klok { position: absolute; left: 0; width: var(--kr-breed, 100%); height: 1px; background: red; pointer-events: none; }
+#kr-res .kr-uur.kr-nu { z-index: 3; }
+#kr-res .kr-klok { position: absolute; left: 0; width: calc(var(--kr-breed, 100%) - 4px); height: 1px; background: red; pointer-events: none; }
 #kr-res .kr-klok b { position: absolute; left: 48px; top: 0; padding: 0 6px; border-radius: 8px; background: red; color: #fff; line-height: 17px; }
 #kr-res .kr-res-laad { min-height: 60px; padding: 18px; color: #555; text-align: center; }
 
@@ -83,6 +95,8 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-res-balk { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 4px; padding: 8px 6px 4px; border-top: 1px solid #999; }
 #kr-res .kr-res-keuze { flex: 1 1 260px; max-height: 92px; overflow: auto; }
 #kr-res .kr-res-keuze span { display: block; }
+#kr-res .kr-info { color: #555; font-style: italic; }
+#kr-res .kr-info::before { content: "ⓘ "; color: #1a6fb5; font-style: normal; }
 #kr-res .kr-res-balk input[type=text] { flex: 0 1 260px; min-width: 140px; }
 #kr-res .kr-res-balk input[type=number] { width: 62px; }
 #kr-res .kr-res-tip { position: absolute; z-index: 10; max-width: 300px; padding: 6px 10px; border-radius: 4px; background: #262626; color: #fff; pointer-events: none; box-shadow: 0 2px 10px #0004; }
@@ -94,4 +108,12 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-res-dialoog h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
 #kr-res .kr-res-dialoog p, #kr-res .kr-res-dialoog ul { margin: 0 0 10px; }
 #kr-res .kr-res-dialoog ul { padding-left: 20px; }
+#kr-res .kr-weken { max-height: 46vh; overflow: auto; }
+#kr-res .kr-week { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; white-space: normal; }
+#kr-res .kr-week input { margin: 3px 0 0; }
+#kr-res .kr-week b { font-weight: 400; }
+#kr-res .kr-week small { display: block; color: #a33; font-size: 12px; }
+#kr-res .kr-wie { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; margin-top: 8px; }
+#kr-res .kr-res-dialoog input[type=text], #kr-res .kr-res-dialoog textarea { width: 100%; margin-bottom: 8px; }
+#kr-res .kr-res-dialoog textarea { padding: 6px; border: 1px solid #ccc; border-radius: 4px; resize: vertical; }
 #kr-res .kr-rij { display: flex; gap: 8px; margin-top: 14px; }

@@ -83,8 +83,20 @@ def loadcalendar(p):
     return "loadcalendardone", {"weekdays": dagen, "times": uren()}
 
 
+def bewerken(p):
+    """De dag zoals Smartschool ze geeft om een reservering aan te passen: haar eigen blokken apart."""
+    g = MIJN[int(p["groupID"])]
+    _, uit = createnew({"date": p["date"], "mode": "new"})
+    blokken = [f"{SS}_{i}_{u}" for i, u in sorted(g["blokken"])]
+    uit.update(mode="edit", exiItemsOwn=blokken, exiItemsOwnOther=[b for b in uit["exiItemsOwnOther"] if b not in blokken],
+               comments=g["noot"], thisReserCapaItems=g["aantal"] or [])
+    return "createnewdone", uit
+
+
 def createnew(p):
-    d = dt.date.fromtimestamp(int(p["date"]))
+    d = dt.date.fromisoformat(p["date"]) if "-" in p["date"] else dt.date.fromtimestamp(int(p["date"]))
+    if p.get("mode") == "edit":
+        return bewerken(p)
     iso, bezet, eigen = d.isoformat(), ander(d.isoformat()), van_mij(d.isoformat())
     sleutel = lambda b: f"{SS}_{b[0]}_{b[1]}"
     vooruit = (d - VANDAAG).days
@@ -97,11 +109,11 @@ def createnew(p):
     return "createnewdone", {
         "date": unix(d), "editDate": iso, "mode": "new", "times": uren(),
         "items": [{"categoryID": str(c), "ssID": SS, "name": naam, "isclasses": "1" if items[0][2] else "0",
-                   "items": [{"itemID": str(i), "ssID": SS, "name": n, "description": "", "icon": str(ICOON[c]), "classcapacity": str(a)} for i, n, a in items]}
+                   "items": [{"itemID": str(i), "ssID": SS, "name": n, "description": INFO.get(i, ""), "icon": str(ICOON[c]), "classcapacity": str(a)} for i, n, a in items]}
                   for c, naam, _, _, items in CATS],
         "maxblocks": {f"{SS}_{i}": str(n) for i, n in MAXBLOKKEN.items()},
         "minadvblocks": grens(lambda c: c[3] and vooruit < c[3] and {"text": f"Dit item moet minimaal {c[3]} dag op voorhand worden gereserveerd"}),
-        "maxadvblocks": grens(lambda c: c[2] and vooruit > c[2] and {"text": f"Dit item kan maximaal {c[2]} dagen op voorhand worden gereserveerd"}),
+        "maxadvblocks": grens(lambda c: c[2] and vooruit > c[2] and {"days": str(c[2]), "text": f"Dit item kan maximaal {c[2]} dagen op voorhand worden gereserveerd"}),
         "brokenblocks": {f"{SS}_{i}": {"text": "Item niet reserveerbaar: Defect"} for i in DEFECT},
         "blockItems": [f"{SS}_203_15"], "exiItemsOwn": [], "exiItemsOwnOther": [sleutel(b) for b in sorted(eigen)],
         "exiItemsOther": [sleutel(b) for b in sorted(bezet)], "capacityItems": capa, "avcapacity": over, "infoAr": {},
@@ -112,7 +124,8 @@ def showitemdayusage(p):
     iso, item, info, noten = p["date"], int(p["itemID"]), {}, {}
     for (i, u), wie in ander(iso).items():
         if i == item:
-            info[str(u)] = [{"by": f"{wie} - Voorbeeldschool", "class": "infousageother color_lood ", "groupID": 900, "reservationID": 1, "capacity": 0}]
+            info[str(u)] = [{"by": f"{wie} - Voorbeeldschool", "class": "infousageother color_lood ", "groupID": 900, "reservationID": 1, "capacity": 0,
+                             "delaction": f"<span onClick=\"oReservation.sendMsg('{4000 + COLLEGAS.index(wie)}','{SS}', this);\"></span>"}]
     for gid, g in MIJN.items():
         for i, u in g["blokken"]:
             if g["iso"] == iso and i == item:
@@ -136,8 +149,13 @@ def loadreservationlist(p):
 def savenew(p):
     if WEIGER:
         return "listconflicts", {"title": "Conflict", "html": WEIGER.pop()}
-    d = dt.date.fromtimestamp(int(p["date"])).isoformat()
-    mijn_toevoegen(d, [tuple(int(x) for x in b.split("_")[1:]) for b in p["selectedblocks"].split("|")], p["comments"], json.loads(p["resecapa"]))
+    blokken = {tuple(int(x) for x in b.split("_")[1:]) for b in p["selectedblocks"].split("|")}
+    if p["mode"] == "edit":
+        g = MIJN[int(p["groupID"])]
+        assert g["iso"] == p["date"], "bewerken blijft op dezelfde dag"
+        g.update(blokken=blokken, noot=p["comments"], aantal=json.loads(p["resecapa"]))
+    else:
+        mijn_toevoegen(dt.date.fromtimestamp(int(p["date"])).isoformat(), blokken, p["comments"], json.loads(p["resecapa"]))
     return "savenewdone", {"date": p["date"], "now": unix(VANDAAG)}
 
 
@@ -185,9 +203,31 @@ def svg(naam):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{vormen.get(naam, "")}</svg>'
 
 
+# De uitleg bij een item, en het verzonnen lesrooster: weekdag -> {uur: klas}
+INFO = {501: "Sleutels bij de portier", 403: "Ophalen in de mediatheek<br>Laders zitten erbij", 301: "Studio 1"}
+ROOSTER = {0: {11: "4B", 12: "4B", 14: "5A"}, 1: {12: "5A", 13: "4B", 17: "6C"}, 2: {11: "6C", 13: "5A"}, 3: {14: "4B", 16: "5A", 17: "5A"}, 4: {12: "6C", 18: "4B"}}
+
+
+def planner(q):
+    d, tot, uit = dt.date.fromisoformat(q["from"][0]), dt.date.fromisoformat(q["to"][0]), []
+    while d <= tot:
+        for h, a, b, _ in UREN:
+            klas = ROOSTER.get(d.weekday(), {}).get(h)
+            if klas:
+                uit.append({"plannedElementType": "planned-lessons" if h % 2 else "planned-placeholders", "participants": {"groups": [{"name": klas}]},
+                            "period": {"dateTimeFrom": f"{d}T{a}:00+01:00", "dateTimeTo": f"{d}T{b}:00+01:00", "wholeDay": False, "deadline": False}})
+        d += dt.timedelta(1)
+    uit.append({"plannedElementType": "planned-meetings", "period": {"dateTimeFrom": f"{q['from'][0]}T08:30:00+01:00", "dateTimeTo": f"{q['from'][0]}T09:20:00+01:00", "wholeDay": False}, "name": "Vergadering"})
+    return uit
+
+
+def sendSendUserMsg(p):
+    return "sendSendUserMsgDone", {}
+
+
 ICOON = {1: 202, 2: 101, 3: 207, 4: 411, 5: 618, 6: 618}
 ACTIES = {f.__name__: f for f in (loadcalendar, createnew, showitemdayusage, loadreservationlist, savenew, deletereservation,
-                                   determinefiltereditems, openfavoriteswindow, savefavoriteswindow)}
+                                   determinefiltereditems, openfavoriteswindow, savefavoriteswindow, sendSendUserMsg)}
 
 PAGINA = """<!doctype html><html><head><meta charset="utf-8"><title>Reserveringen (nep)</title>
 <link rel="stylesheet" href="/ext/reserveren/reserveren.css">
@@ -197,7 +237,7 @@ PAGINA = """<!doctype html><html><head><meta charset="utf-8"><title>Reserveringe
 .nep-top {{ height: 48px; background: #1c3c64; color: #fff; padding: 0 20px; display: flex; align-items: center; font-size: 15px; }}</style>
 </head><body><div class="nep-top">Voorbeeldschool · Reserveringen</div>
 <div id="smscMain"><div id="reservation">De gewone weergave van Smartschool</div></div>
-<script>FORCEDESCRIPTION = false; globalThis.chrome = Object.assign(globalThis.chrome || {{}}, {{ storage: {{ local: {{
+<script>nepApp = '{{"userIdentifier":"77_1_0"}}'; FORCEDESCRIPTION = false; globalThis.chrome = Object.assign(globalThis.chrome || {{}}, {{ storage: {{ local: {{
   get: (s, f) => f({{ ...s, ...JSON.parse(localStorage.nep || "{{}}") }}),
   set: (x) => {{ localStorage.nep = JSON.stringify({{ ...JSON.parse(localStorage.nep || "{{}}"), ...x }}); }} }} }} }});
 globalThis.KrijtjeAan = async () => {aan};</script>
@@ -216,6 +256,8 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         pad = urllib.parse.urlparse(self.path).path
+        if pad.startswith("/planner/api/v1/planned-elements/user/77_1_0"):
+            return self._z(json.dumps(planner(urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query))), "application/json")
         if pad == "/":
             return self._z(PAGINA.format(aan=AAN[0], iconen="".join(f'.smsc-svg--{n}--16 {{ background-image: url("/smsc/svg/{n}/{n}_16x16.svg"); }}' for n in ("workstation_black", "house_blue", "headset", "tablet", "bycicle_orange"))), "text/html")
         if pad.startswith("/smsc/svg/"):
@@ -228,6 +270,11 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         q = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
         xml = q["command"][0]
+        if "file=jsondispatcher" in self.path:
+            c = json.loads(xml)[0]
+            LOGBOEK.append((c["action"], c["params"]))
+            naam, data = ACTIES[c["action"]](c["params"])
+            return self._z(json.dumps({"server": [{"response": {"status": "ok", "message": None, "actions": [{"action": {"subsystem": "reservation", "command": naam, "data": data}}]}}]}), "application/json")
         actie = re.search(r"<action>(\w+)</action>", xml)[1]
         params = dict(re.findall(r'<param name="(\w+)"><!\[CDATA\[(.*?)\]\]></param>', xml, re.S))
         LOGBOEK.append((actie, params))

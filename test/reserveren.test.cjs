@@ -34,6 +34,36 @@ assert.deepEqual(vorm(["77_3", "77_1"], true), ["★ Favorieten:1,3", "Lokalen:2
 assert.deepEqual(vorm(["77_3", "77_1"], false), ["Lokalen:1,2", "Studio's:3"]);
 assert.deepEqual(vorm(["77_99"], true), ["Lokalen:1,2", "Studio's:3"], "een favoriet die niet meer bestaat");
 
+// Te ver vooruit: vanaf wanneer wel?
+const ver = { iso: "2027-03-30", data: { maxadvblocks: { "77_101": { days: "21" }, "77_102": {} }, brokenblocks: [] } };
+assert.deepEqual([101, 102, 103].map((i) => L.vanaf(ver, { ssID: "77", itemID: String(i) })), ["2027-03-09", "", ""]);
+
+// Vakanties, nagekeken met de Vlaamse kalenders van 2024 tot 2027.
+const vak_ = (s) => s.split(" ").map((x) => L.vakantie(x)).join();
+assert.equal(vak_("2026-11-01 2026-11-02 2026-11-08 2026-11-09 2026-11-11 2025-10-26 2025-10-27 2025-11-02 2025-11-03"), ",herfstvakantie,herfstvakantie,,vrije dag,,herfstvakantie,herfstvakantie,");
+assert.equal(vak_("2026-12-18 2026-12-21 2026-12-25 2027-01-01 2027-01-03 2027-01-04"), ",kerstvakantie,kerstvakantie,kerstvakantie,kerstvakantie,");
+assert.equal(vak_("2027-02-05 2027-02-08 2027-02-14 2027-02-15 2026-02-16 2025-03-03"), ",krokusvakantie,krokusvakantie,,krokusvakantie,krokusvakantie");
+assert.equal(vak_("2027-03-26 2027-03-29 2027-04-11 2027-04-12 2026-04-05 2026-04-06 2026-04-19 2025-04-07 2025-04-21 2024-04-01"), ",paasvakantie,paasvakantie,,,paasvakantie,paasvakantie,paasvakantie,vrije dag,paasvakantie");
+assert.equal(vak_("2026-05-14 2026-05-15 2026-05-25 2026-05-01 2026-06-30 2026-07-01 2026-09-01"), "vrije dag,vrije dag,vrije dag,vrije dag,,zomervakantie,");
+
+// Verplaatsen: de aaneengesloten uren rond het vak dat je vastpakt.
+const uren = ["1", "2", "3", "4", "5"].map((h) => ({ hourID: h, detdesc: `${h}e uur` })), i9 = { ssID: "77", itemID: "9" };
+const eigen = new Set(["77_9_1", "77_9_2", "77_9_4", "77_8_3"]);
+assert.deepEqual(["1", "2", "3", "4"].map((h) => L.reeks({ uren }, i9, { hourID: h }, eigen)), [[0, 1], [0, 1], [], [3]]);
+assert.equal(L.zelfdeUur({ uren }, { hourID: "77", detdesc: "3e uur" }).hourID, "3");
+assert.equal(L.zelfdeUur({ uren }, { hourID: "77", detdesc: "9e uur" }), undefined);
+
+// Je lessen uit de Planner.
+const les = (soort, van, tot, klas, hele = false) => ({ plannedElementType: `planned-${soort}`, participants: { groups: klas.map((name) => ({ name })) }, period: { dateTimeFrom: `2027-03-02T${van}:00+01:00`, dateTimeTo: `2027-03-02T${tot}:00+01:00`, wholeDay: hele } });
+const planner = [les("lessons", "10:25", "11:15", ["4B", "4C"]), les("placeholders", "11:15", "12:05", ["5A"]), les("meetings", "10:25", "11:15", ["X"]), les("lessons", "08:00", "17:00", ["Y"], true)];
+assert.deepEqual(L.klassen(planner, "2027-03-02", { startHour: "10:25:00", endHour: "11:15:00" }), ["4B", "4C"]);
+assert.deepEqual(L.klassen(planner, "2027-03-02", { startHour: "11:10:00", endHour: "12:00:00" }), ["5A"]);
+assert.deepEqual(L.klassen(planner, "2027-03-03", { startHour: "10:25:00", endHour: "11:15:00" }), []);
+
+assert.deepEqual(L.ontvanger(`<span onClick="oReservation.sendMsg('4001','77', this);"></span>`), { userID: "4001", ssID: "77" });
+assert.equal(L.ontvanger("<span></span>"), null);
+assert.deepEqual(["Lena Peeters", "Jan Pieter DE SMET", "Jill CLAES"].map(L.voornaam), ["Lena", "Jan Pieter", "Jill"]);
+
 // Favorieten van Smartschool: een erbij, een eraf, en eraf uit een hele aangekruiste categorie.
 const vak = (id, aan, groep) => ({ id, aan, groep });
 const vakjes = [vak("cat_77_1", false, "77_1"), vak("item_77_1", true, "77_1"), vak("item_77_2", false, "77_1")];

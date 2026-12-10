@@ -47,7 +47,10 @@ def main():
             return cel(iso, item, uur).get_attribute("class")
 
         def sleep(van, naar):
-            van.scroll_into_view_if_needed()
+            # Zet de bovenste van de twee dagen bovenaan, zodat beide cellen in beeld zijn.
+            van.evaluate("""(t, u) => { if (u.compareDocumentPosition(t) & 4) t = u; const r = document.querySelector(".kr-res-rol"), k = r.querySelector("thead");
+                r.scrollTop += t.closest("tbody").getBoundingClientRect().top - r.getBoundingClientRect().top - k.offsetHeight; }""", naar)
+            pg.wait_for_timeout(150)
             a, b = van.bounding_box(), naar.bounding_box()
             pg.mouse.move(a["x"] + 8, a["y"] + 8); pg.mouse.down()
             pg.mouse.move(b["x"] + 8, b["y"] + 8, steps=8); pg.mouse.up()
@@ -68,6 +71,9 @@ def main():
         pg.locator(".kr-res-rol").evaluate("(e) => { e.scrollTop = 0; }")
         print(f"ok  scrollen laadt volgende dagen ({voor} -> {dag.count()})")
 
+        # De klassen uit de Planner staan bij de lesuren; een vergadering niet.
+        expect(pg.locator(".kr-les").nth(2)).to_have_text("4B")
+        assert pg.locator(".kr-les").nth(0).inner_text() == ""
         assert "minimaal 1 dag" in dicht("2027-03-02", 601), "bakfiets: een dag vooruit"
         assert "Defect" in dicht("2027-03-03", 206)
         assert pg.locator(".kr-defect .kr-naam").all_inner_texts() == ["Lokaal B 1.3"]
@@ -87,6 +93,23 @@ def main():
             (t) => t.krCel.x.d.iso === iso && t.krCel.blok === b && t.textContent === tekst)""", arg=["2027-03-03", f"77_{bezet[0]}_{bezet[1]}", initialen])
         assert pg.evaluate("""[...document.querySelectorAll("#kr-res td.kr-vrij")].every((t) => t.textContent === "" || t.krCel.rest < +t.krCel.item.classcapacity)""")
         print("ok  erover gaan toont wie er zit")
+
+        # Klik op een uur: wat dan niet vrij is, wordt vaag, ook in de kop. Nog een uur: vrij op beide.
+        def vaag():
+            return set(pg.evaluate("""[...document.querySelectorAll(".kr-item.kr-mat .kr-naam")].map((e) => e.textContent)"""))
+
+        def niet_vrij(*u):
+            return {nep.ITEMS[i][0] for i in nep.ITEMS for x in u if pg.evaluate("""([i, u]) => [...document.querySelectorAll("#kr-res td")].some((t) => t.krCel &&
+                t.krCel.x.d.iso === "2027-03-03" && t.krCel.item.itemID === i && (!t.krCel.uur || t.krCel.uur.hourID === u) && !["vrij", "mijn"].includes(t.krCel.soort))""", [str(i), str(x)])}
+        woensdag = pg.locator("#kr-res tbody").nth(1)
+        woensdag.locator(".kr-uurknop").nth(0).click()
+        assert vaag() == niet_vrij(11) and "Lokaal B 1.3" in vaag() and len(vaag()) < len(nep.ITEMS)
+        woensdag.locator(".kr-uurknop").nth(2).click()
+        assert vaag() == niet_vrij(11, 13)
+        woensdag.locator(".kr-uurknop").nth(0).click()
+        woensdag.locator(".kr-uurknop").nth(2).click()
+        assert not vaag()
+        print("ok  wat is er vrij op dit uur, en je eigen lessen")
 
         # Favorieten: de ster bewaart bij Smartschool, de schakelaar zet ze links of niet.
         kolom = pg.locator(".kr-naam")
@@ -127,7 +150,8 @@ def main():
         expect(pg.locator(".kr-res-balk .kr-hoofd")).to_have_text("Reserveer 3 uren")
         pg.get_by_label("Toelichting").fill("4B <b>toets</b> & zo")
         if "--prent" in sys.argv:
-            cel("2027-03-03", *bezet).hover()
+            pg.locator(".kr-res-rol").evaluate("(e) => { e.scrollTop = 0; }")
+            pg.mouse.move(5, 5)
             pg.get_by_label("Toelichting").fill("4B, herhaling")
             pg.wait_for_timeout(500)
             pg.locator(".kr-res-melding").evaluate("(e) => { e.hidden = true; }")
@@ -142,6 +166,74 @@ def main():
         assert "kr-mijn" in klasse("2027-03-03", a[0], a[2])
         expect(pg.locator(".kr-res-balk")).to_be_hidden()
         print("ok  slepen en reserveren, een aanroep per dag")
+
+        # Verplaatsen binnen de dag: de twee uren samen, met bewerken van dezelfde reservering.
+        def ververst():
+            pg.wait_for_timeout(300)
+
+        def vrij_paar(iso, *items):
+            p = [u[0] for u in nep.UREN]
+            return next((i, p[n], p[n + 1]) for i in items for n in range(len(p) - 1) if vrij(iso, i, p[n], p[n + 1]))
+        pg.set_viewport_size({"width": 1280, "height": 1100})
+        n_save = len(schrijf("savenew"))
+        doel = vrij_paar("2027-03-03", 302)
+        sleep(cel("2027-03-03", 301, 16), cel("2027-03-03", doel[0], doel[1]))
+        expect(pg.locator("dialog")).to_contain_text("Reservering verplaatsen?")
+        expect(pg.locator("dialog")).to_contain_text("5e uur en 6e uur")
+        pg.get_by_role("button", name="Laat staan").click()
+        assert len(schrijf("savenew")) == n_save, "zonder bevestiging schrijft verplaatsen niets"
+        ververst()
+        sleep(cel("2027-03-03", 301, 16), cel("2027-03-03", doel[0], doel[1]))
+        pg.get_by_role("button", name="Verplaats", exact=True).click()
+        expect(pg.locator(".kr-res-melding")).to_have_text("Reservering verplaatst.")
+        laatste = schrijf("savenew")[-1]
+        assert (laatste["mode"], laatste["groupID"], laatste["date"], laatste["comments"]) == ("edit", "5001", "2027-03-03", "Online les"), laatste
+        assert nep.MIJN[5001]["blokken"] == {(302, doel[1]), (302, doel[2])}
+        # Terug op zijn plaats, en dan naar een andere dag en weer terug: eerst de nieuwe, dan de oude weg.
+        ververst()
+        sleep(cel("2027-03-03", 302, doel[1]), cel("2027-03-03", 301, 16))
+        pg.get_by_role("button", name="Verplaats", exact=True).click()
+        pg.wait_for_function("""() => [...document.querySelectorAll("td.kr-mijn")].some((t) => t.krCel.x.d.iso === "2027-03-03" && t.krCel.blok === "77_301_16")""")
+        ververst()
+        vr = vrij_paar("2027-03-04", 301)
+        sleep(cel("2027-03-03", 301, 16), cel("2027-03-04", 301, vr[1]))
+        pg.get_by_role("button", name="Verplaats", exact=True).click()
+        pg.wait_for_function("""(b) => [...document.querySelectorAll("td.kr-mijn")].some((t) => t.krCel.x.d.iso === "2027-03-04" && t.krCel.blok === b)
+            && ![...document.querySelectorAll("td.kr-mijn")].some((t) => t.krCel.x.d.iso === "2027-03-03" && t.krCel.blok === "77_301_16")""", arg=f"77_301_{vr[1]}")
+        assert 5001 not in nep.MIJN and [a for a, _ in nep.LOGBOEK if a in ("savenew", "deletereservation")][-2:] == ["savenew", "deletereservation"]
+        # Weigert Smartschool de nieuwe, dan blijft de oude staan.
+        ververst()
+        nep.WEIGER.append("Dat mag niet")
+        n_weg = len(schrijf("deletereservation"))
+        sleep(cel("2027-03-04", 301, vr[1]), cel("2027-03-03", 301, 16))
+        pg.get_by_role("button", name="Verplaats", exact=True).click()
+        expect(pg.locator(".kr-res-melding")).to_have_text("Dat mag niet")
+        assert len(schrijf("deletereservation")) == n_weg and "kr-mijn" in klasse("2027-03-04", 301, vr[1])
+        # Op een bezet vak loslaten: niets.
+        sleep(cel("2027-03-04", 301, vr[1]), cel("2027-03-03", bezet[0], bezet[1]))
+        expect(pg.locator(".kr-res-melding")).to_contain_text("niet vrij")
+        nep.LOGBOEK[:] = [x for x in nep.LOGBOEK if x[0] not in ("savenew", "deletereservation")]
+        for gid in [k for k, g in nep.MIJN.items() if g["iso"] == "2027-03-04" and any(i == 301 for i, _ in g["blokken"])]:
+            del nep.MIJN[gid]
+        nep.MIJN[5001] = {"iso": "2027-03-03", "blokken": {(301, 16), (301, 17)}, "noot": "Online les", "aantal": {}}
+        pg.set_viewport_size({"width": 1280, "height": 800})
+        pg.get_by_role("button", name="Vernieuwen").click()
+        expect(dag.nth(3)).to_be_attached()
+        ververst()
+        print("ok  verplaatsen, binnen de dag en naar een andere dag")
+
+        # Een bericht naar wie er zit: pas na Verstuur, en aan de juiste collega.
+        cel("2027-03-03", *bezet).click()
+        collega = nep.ander("2027-03-03")[bezet]
+        expect(pg.locator("dialog")).to_contain_text(collega)
+        pg.get_by_role("button", name="Stuur een bericht").click()
+        expect(pg.get_by_label("Bericht", exact=True)).to_have_value(__import__("re").compile("Dag " + collega.split()[0]))
+        assert not schrijf("sendSendUserMsg")
+        pg.get_by_role("button", name="Verstuur").click()
+        expect(pg.locator(".kr-res-melding")).to_have_text(f"Bericht verstuurd naar {collega}.")
+        b = schrijf("sendSendUserMsg")[0]
+        assert b["userID"] == str(4000 + nep.COLLEGAS.index(collega)) and b["ssID"] == "77" and b["msgtitle"].startswith("Reservering ")
+        print("ok  een bericht naar wie er zit")
 
         # Annuleren: eerst het venster, dan pas de aanroep, met het echte groupID.
         cel("2027-03-03", 301, 16).click()
@@ -171,11 +263,36 @@ def main():
         pg.get_by_role("button", name="Wis keuze").click()
         # Schoolfietsen: vraag hoeveel.
         cel("2027-03-04", 501, 13).click()
+        expect(pg.locator(".kr-info")).to_have_text("Schoolfiets: Sleutels bij de portier")
         pg.get_by_label("Aantal Schoolfiets").fill("3")
         pg.locator(".kr-res-balk .kr-hoofd").click()
         expect(pg.locator(".kr-res-melding")).to_have_text("1 uur gereserveerd.")
         assert schrijf("savenew")[-1]["resecapa"] == '{"77_501":3}'
         print("ok  grens per dag, en hoeveel stuks")
+
+        # Wekelijks herhalen: drie weken nakijken, een uitvinken, en wat bezet is wordt gemeld.
+        for iso in ("2027-03-12", "2027-03-19"):
+            nep.mijn_toevoegen(iso, [(204, 19)])
+        u = next(x[0] for x in nep.UREN if x[0] != 19 and vrij("2027-03-05", 204, x[0]))
+        cel("2027-03-05", 204, u).click()
+        pg.get_by_label("Herhalen").select_option("3")
+        n_save = len(schrijf("savenew"))
+        pg.locator(".kr-res-balk .kr-hoofd").click()
+        expect(pg.locator(".kr-week")).to_have_count(3)
+        for n, iso in enumerate(("2027-03-12", "2027-03-19", "2027-03-26")):
+            rij = pg.locator(".kr-week").nth(n)
+            if iso == "2027-03-26":
+                expect(rij).to_contain_text("pas te reserveren vanaf 5 maart")  # meer dan 21 dagen
+            elif not vrij(iso, 204, u):
+                expect(rij).to_contain_text("bezet")
+            assert rij.locator("input").is_checked() == (iso != "2027-03-26" and vrij(iso, 204, u))
+        assert len(schrijf("savenew")) == n_save, "eerst tonen, dan pas schrijven"
+        verwacht = ["2027-03-05"] + [i for i in ("2027-03-12", "2027-03-19") if vrij(i, 204, u)]
+        pg.get_by_role("button", name="Reserveer alles").click()
+        expect(pg.locator(".kr-res-melding")).to_contain_text(f"{len(verwacht)} {'uur' if len(verwacht) == 1 else 'uren'} gereserveerd.")
+        assert [x["date"] for x in schrijf("savenew")[n_save:]] == [str(nep.unix(dt.date.fromisoformat(i))) for i in verwacht]
+        expect(pg.locator(".kr-res-balk")).to_be_hidden()
+        print(f"ok  wekelijks herhalen ({len(verwacht)} dagen)")
 
         n = pg.locator(".kr-item").count()
         pg.get_by_role("button", name="Lokalen", exact=False).nth(1).click()
@@ -184,7 +301,7 @@ def main():
         pg.get_by_label("Ga naar een datum").fill("2027-03-27")  # zaterdag
         expect(dag.nth(0)).to_have_text("maandag 29 maart")
         expect(pg.locator(".kr-dag").nth(4)).to_be_attached()
-        assert "21 dagen" in dicht("2027-03-30", 101)
+        assert dicht("2027-03-30", 101) == "Te reserveren vanaf 9 maart"
         pg.get_by_role("button", name="Vandaag").click()
         expect(dag.nth(0)).to_have_text("dinsdag 2 maart (vandaag)")
         print("ok  dichtklappen, naar een datum, en terug naar vandaag")
