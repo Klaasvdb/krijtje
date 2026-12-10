@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Krijtje voor Smartschool",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Extra's voor leerkrachten in Smartschool: berichten als gesprekken, afdrukken naar de kopiedienst, en een aanwezigheidsmelding bij elk lesuur.",
   "homepage_url": "https://github.com/Klaasvdb/krijtje",
   "content_scripts": [
@@ -31,6 +31,51 @@
       ],
       "world": "MAIN",
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/*"
+      ],
+      "include_globs": [
+        "*module=Messages*"
+      ],
+      "js": [
+        "instellingen/aan.js",
+        "berichten/logica.js",
+        "berichten/opsteller.js"
+      ],
+      "css": [
+        "berichten/opsteller.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/*"
+      ],
+      "include_globs": [
+        "*module=Messages*"
+      ],
+      "js": [
+        "berichten/logica.js",
+        "berichten/brug.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/*"
+      ],
+      "include_globs": [
+        "*file=composeMessage*"
+      ],
+      "js": [
+        "berichten/kader.js"
+      ],
+      "all_frames": true,
+      "world": "MAIN",
+      "run_at": "document_start"
     },
     {
       "matches": [

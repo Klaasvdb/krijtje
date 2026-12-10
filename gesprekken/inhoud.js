@@ -683,9 +683,15 @@
     }
   }
 
+  // Met Opstellen in het venster aan (berichten/opsteller.js) in de pagina,
+  // anders in het venster van Smartschool.
+  function opstelVenster(url) {
+    if (globalThis.KrijtjeOpsteller && document.documentElement.dataset.krijtjeOpsteller === "aan") { globalThis.KrijtjeOpsteller.open(url); return; }
+    window.open(url, "", "width=800,height=775,left=125,top=40,toolbar=no,menubar=no,status=no,location=no,resizable=yes,scrollbars=yes");
+  }
+
   function opstellen(b, soort) {
-    const url = `/?module=Messages&file=composeMessage&boxType=${b.box}&composeType=${soort}&msgID=${b.id}`;
-    window.open(url, "", "width=800,height=775,left=125,top=40,toolbar=no,menubar=no,status=no,location=no,resizable=yes");
+    opstelVenster(`/?module=Messages&file=composeMessage&boxType=${b.box}&composeType=${soort}&msgID=${b.id}`);
   }
 
   // Wat er nu in het leesvenster staat, per bericht zijn kaart. Openklappen,
@@ -1147,6 +1153,9 @@
     tekenLijst();
     tekenGesprek();
     leesEl.parentElement.scrollTop = 0;
+    // Een concept open je om verder te schrijven, niet om te lezen.
+    const laatste = d && d.berichten[d.berichten.length - 1];
+    if (laatste && laatste.box === "draft" && document.documentElement.dataset.krijtjeOpsteller === "aan") conceptBewerken(laatste);
   }
 
   // Na het verdiepen verandert de id van een draad (er kwamen berichten bij).
@@ -1501,7 +1510,7 @@
     window.open(`/?module=Messages&file=readMessage&boxType=${encodeURIComponent(b.box)}&msgID=${b.id}&print=1`, "", VENSTER);
   }
   function conceptBewerken(b) {
-    window.open(`/?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=${b.id}`, "", VENSTER);
+    opstelVenster(`/?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=${b.id}`);
   }
   function opnieuwLezen() {
     staat.perMap.clear();
@@ -1762,6 +1771,13 @@
   }
 
   vak.addEventListener("change", () => zetAan(vak.checked));
+  // Het paneel van Opstellen ging dicht: er kan een concept bij of af zijn, of
+  // een bericht in Verzonden.
+  document.addEventListener("krijtje:opsteller-dicht", () => {
+    if (!staat.aan) return;
+    staat.perMap.delete(mapSleutel(VERZONDEN));
+    toonMap(staat.map, true);
+  });
   $(".sd-ververs").addEventListener("click", () => { staat.netGelezen.clear(); toonMap(staat.map, true); });
   $(".sd-zoek").addEventListener("input", (e) => { staat.zoek = e.target.value; tekenLijst(); herteken(); });
   // Het bijlagenoverzicht volgt de lijst: wie filtert, ziet de bijlagen mee veranderen.

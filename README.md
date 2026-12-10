@@ -71,6 +71,34 @@ bovenaan.
 Smartschool kent zelf geen gesprekken. Een gesprek is een reconstructie op
 onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 
+### Berichten schrijven in het venster
+
+![Een concept, meteen bewerkbaar in het venster: ontvangers, onderwerp, de editor met opmaakknoppen, en bovenaan Opslaan als concept, Verwijderen en Sluiten](docs/opstellen.png)
+
+Smartschool opent elk bericht dat je schrijft in een pop-up, en een concept in
+**In ontwerp** toont het alleen. Met Krijtje schrijf je in de pagina zelf, in
+een paneel naast de mappenkolom.
+
+- **Een concept opent meteen om verder te schrijven**: klik erop in **In
+  ontwerp** (of in Gesprekken) en je zit in het bericht.
+- **Nieuw bericht, Beantwoorden, Beantwoorden aan allen, Doorsturen**: de
+  knoppen van de werkbalk, het rechtsklikmenu en Gesprekken openen het paneel
+  in plaats van een pop-up.
+- **Alles van Smartschool zit erin**: het is het echte opstelvenster, dus met
+  de ontvangers (ook co-accounts en uit de Planner), Kopie en Blinde kopie,
+  bijlagen, sjablonen, bewaren in het LVS, **Versturen** en uitgesteld
+  versturen, en de editor met opmaakknoppen: vet, cursief, onderlijnd, kleur,
+  lijsten, uitlijnen, links, tabellen en afbeeldingen.
+- **Opslaan als concept** bewaart nu meteen. Smartschool bewaart ook vanzelf,
+  om de tien seconden.
+- **Sluiten** bewaart eerst als concept, zoals het venster van Smartschool
+  dat doet. Een leeg bericht wordt geen concept.
+- **Verwijderen** haalt het concept weg, na een bevestiging. Het gaat naar de
+  prullenmand.
+- Na versturen gaat het paneel dicht en ververst de lijst.
+
+Uit in het menu van Krijtje, en alles gaat weer in een pop-up.
+
 ### Stuur naar Afdrukdienst
 
 ![Het venster Stuur naar Afdrukdienst, geopend vanaf een bijlage](docs/afdrukken.png)
@@ -258,7 +286,7 @@ Klik op **Uitgepakte extensie laden** en kies de map `krijtje` (de map waarin
 Open Smartschool en ga naar je berichten. Linksboven staat de schakelaar
 **Gesprekken**. Klik op het puzzelstukje rechtsboven in Chrome en zet Krijtje
 vast met de punaise. Een klik op het icoon opent het menu: elke functie
-(Gesprekken, Afdrukdienst, Documentenverkenner, Skore-Vakcommentaar, de
+(Gesprekken, Berichten schrijven in het venster, Afdrukdienst, Documentenverkenner, Skore-Vakcommentaar, de
 zoomreparatie van Skore, Reserveren en de aanwezigheidsmelding) heeft daar een eigen
 schakelaar. Standaard staat alles aan; een wijziging geldt vanaf het volgende
 laden van de pagina, en de knop "Smartschool-tabblad herladen" doet dat meteen.
@@ -290,6 +318,7 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 
 | map | wat |
 |---|---|
+| `berichten/` | berichten schrijven in de pagina; `brug.js` vangt de pop-ups op in de pagina zelf, `kader.js` draait in het paneel |
 | `gesprekken/` | de gespreksweergave in het postvak; `brug.js` draait in de pagina zelf voor de vensters van Smartschool |
 | `afdrukken/` | Stuur naar Afdrukdienst |
 | `documenten/` | de verkenner voor de documenten van een vak |
@@ -299,7 +328,7 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
-| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright) |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/berichten.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright) |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 
