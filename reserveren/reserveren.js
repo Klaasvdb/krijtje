@@ -344,6 +344,7 @@
           const td = el("td", { className: "kr-" + t.soort });
           // Een getal alleen als het iets zegt: er zijn er al een paar weg.
           if (t.rest && t.rest < +item.classcapacity) td.textContent = t.rest;
+          if (t.soort === "blok") td.textContent = "School";
           if (oud) td.classList.add("kr-oud");
           if (t.soort === "vrij" && gekozen.has(`${d.iso}|${t.blok}`)) td.classList.add("kr-gekozen");
           td.krCel = { x, item, uur, ...t };

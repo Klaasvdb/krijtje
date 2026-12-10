@@ -63,15 +63,19 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-op .kr-les { color: #fff; }
 #kr-res tr:hover > .kr-uur { background: linear-gradient(#fff, #dcebfa); }
 #kr-res td { height: 25px; font-size: 11px; overflow: hidden; text-align: center; white-space: nowrap; user-select: none; }
-#kr-res .kr-vrij, #kr-res .kr-voorbij { border: 1px solid #9c9b9b; background: #d0d0d0; color: #1a1a1a; }
+/* Kleur is klikbaar: vrij is blauw, en wat bezet is, treedt terug. */
+#kr-res .kr-vrij { border: 1px solid #8bbfe8; background: #e8f4fd; color: #1a1a1a; }
+#kr-res .kr-voorbij { border: 1px solid #ddd; background: #f6f6f6; color: #6e6e6e; }
 #kr-res td.kr-vrij, #kr-res td.kr-mijn { cursor: pointer; }
-#kr-res td.kr-vrij:hover { background: #e4e4e4; }
-#kr-res .kr-ander { border: 1px solid #2c2c2c; background: #3c3c3c; color: #fff; }
-#kr-res .kr-blok { border: 1px solid #ac1515; background: red; color: #fff; }
+#kr-res td.kr-vrij:hover { border-color: #278dd7; background: #bfe0f9; }
+#kr-res td.kr-vrij:not(.kr-gekozen):empty:hover::before { content: "+"; color: #1a6fb5; font-size: 15px; font-weight: 700; line-height: 1; }
+#kr-res .kr-ander, #kr-res .kr-blok { border: 1px solid #f6f6f6; background: #f6f6f6; color: #6e6e6e; }
+#kr-res td.kr-ander:hover { background: #e9e9e9; }
+#kr-res .kr-res-leg .kr-ander { border-color: #ccc; }
 #kr-res .kr-mijn { border: 1px solid #2c9517; background: #57d31a; color: #073101; }
 #kr-res .kr-gekozen, #kr-res td.kr-gekozen:hover { border: 1px solid #b49000; background: #fc0; color: #493a00; }
 /* Wat niet kan, treedt terug: vaag, net als de uren die voorbij zijn. */
-#kr-res .kr-dicht { background: #f4f4f4; color: #8c8c8c; cursor: not-allowed; }
+#kr-res .kr-dicht { background: #f6f6f6; color: #6e6e6e; cursor: not-allowed; }
 #kr-res thead .kr-item.kr-defect { background: #f4f4f4; }
 #kr-res .kr-defect > * { opacity: .4; }
 #kr-res .kr-dicht span { display: inline-block; max-height: 240px; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; }

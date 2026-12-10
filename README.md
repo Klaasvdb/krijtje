@@ -171,10 +171,10 @@ Het reserveervenster als één tabel: elk lokaal of toestel is een kolom, elk
 lesuur een rij, en de dagen staan onder elkaar. **Scroll naar onder voor de
 volgende dag**, of kies een datum.
 
-- **Reserveren**: klik op de vrije uren, of sleep eroverheen. Je mag uren op
+- **Reserveren**: klik op de vrije uren (blauw), of sleep eroverheen. Je mag uren op
   verschillende dagen en van verschillende items kiezen; **Reserveer** onderaan
   bewaart ze samen. Pas dan wordt er iets vastgelegd.
-- **Wie zit er?** In een zwart vak staan de initialen. Ga erover en je ziet de
+- **Wie zit er?** In een grijs vak staan de initialen. Ga erover en je ziet de
   naam en de toelichting.
 - **Herhalen**: kies onderaan "ook de volgende 3 weken". Je ziet eerst welke
   dagen vrij zijn en vinkt uit wat je niet nodig hebt.
@@ -184,7 +184,7 @@ volgende dag**, of kies een datum.
 - **Je lessen** uit de Planner staan bij de lesuren: je ziet meteen wanneer je 4B hebt.
 - **Wat is er dan vrij?** Klik op een lesuur: wat dan bezet is, wordt vaag. Klik op
   nog een uur en je ziet wat op beide vrij is.
-- **Ruilen?** Klik op een zwart vak om die collega een bericht te sturen.
+- **Ruilen?** Klik op een grijs vak om die collega een bericht te sturen.
 - **Sleutels en afhalen**: kies je een item, dan staat de uitleg van de school erbij.
 - **Je limieten**: wat je niet kan reserveren (defect, te vroeg, te ver
   vooruit) is vaag, met de reden erbij. Ook uren die
