@@ -178,7 +178,8 @@ volgende dag**, of kies een datum.
   naam en de toelichting.
 - **Annuleren**: klik op een groen vak en bevestig.
 - **Je limieten**: wat je niet kan reserveren (defect, te vroeg, te ver
-  vooruit) is lichtblauw, met de reden erbij. Wat voorbij is, is vaag.
+  vooruit) is vaag, met de reden erbij. Ook uren die
+  voorbij zijn, zijn vaag.
 - Van dingen met meerdere stuks staat er hoeveel er nog vrij zijn, zodra er een
   deel weg is.
 - **Favorieten**: je favorieten van Smartschool staan links. Klik op de ster

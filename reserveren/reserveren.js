@@ -188,7 +188,7 @@
   rol.addEventListener("scroll", () => { verbergTip(); planNamen(); if (!voet.querySelector("button")) vul(); }, { passive: true });
 
   function voegToe(d) {
-    if (!dagen.length) { cats = L.lijst(d.data.items); tekenKop(); }
+    if (!dagen.length) { cats = L.lijst(d.data.items); defect = new Set(Object.keys(d.data.brokenblocks || {})); tekenKop(); }
     const x = { d, tbody: el("tbody") };
     dagen.push(x);
     tabel.append(x.tbody);
@@ -204,6 +204,7 @@
 
   // ---------- tekenen ----------
   const indeling = () => L.indeling(cats, favorieten, vooraan);
+  let defect = new Set(); // dingen die stuk zijn: ook hun kop is vaag
   let koppen = new Map(); // ding -> kolomkop
   const gat = (n, eig = {}) => (n ? [el("td", { className: "kr-gat", ...eig })] : []);
   function tekenKop() {
@@ -221,6 +222,7 @@
       c.items.forEach((item, n) => {
         const th = el("th", { className: "kr-item", title: [item.name, platteTekst(item.description)].filter(Boolean).join("\n") },
           ster(item), el("span", { className: "kr-naam" }, item.name), el("span", { className: `smsc-svg--16 smsc-svg--${L.icoon(item.icon)}--16` }));
+        th.classList.toggle("kr-defect", defect.has(ding(item)));
         th.classList.toggle("kr-links", n === 0);
         th.classList.toggle("kr-rechts", n === c.items.length - 1);
         koppen.set(ding(item), th);

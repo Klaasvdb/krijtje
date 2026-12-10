@@ -65,7 +65,10 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-blok { border: 1px solid #ac1515; background: red; color: #fff; }
 #kr-res .kr-mijn { border: 1px solid #2c9517; background: #57d31a; color: #073101; }
 #kr-res .kr-gekozen, #kr-res td.kr-gekozen:hover { border: 1px solid #b49000; background: #fc0; color: #493a00; }
-#kr-res .kr-dicht { background: #c0d8fa; color: #34609a; }
+/* Wat niet kan, treedt terug: vaag, net als de uren die voorbij zijn. */
+#kr-res .kr-dicht { background: #f4f4f4; color: #8c8c8c; cursor: not-allowed; }
+#kr-res thead .kr-item.kr-defect { background: #f4f4f4; }
+#kr-res .kr-defect > * { opacity: .4; }
 #kr-res .kr-dicht span { display: inline-block; max-height: 240px; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; }
 #kr-res .kr-oud { opacity: .5; }
 #kr-res td.kr-rechts.kr-boven { border-top-right-radius: 7px; }

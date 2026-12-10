@@ -70,6 +70,7 @@ def main():
 
         assert "minimaal 1 dag" in dicht("2027-03-02", 601), "bakfiets: een dag vooruit"
         assert "Defect" in dicht("2027-03-03", 206)
+        assert pg.locator(".kr-defect .kr-naam").all_inner_texts() == ["Lokaal B 1.3"]
         assert "kr-oud" not in klasse("2027-03-02", 205, 11), "8.40 uur: het eerste uur loopt nog"
         assert pg.locator(".kr-klok").inner_text() == "08:40"
         assert "kr-blok" in klasse("2027-03-03", 203, 15)
