@@ -79,7 +79,6 @@
   const moetToelichting = [...document.scripts].some((s) => /FORCEDESCRIPTION\s*=\s*['"]?(true|1)\b/.test(s.src ? "" : s.textContent));
   const ding = (i) => `${i.ssID}_${i.itemID}`;
   const uurnaam = (u) => u.detdesc || u.title;
-  const uurkort = (u) => (uurnaam(u).length <= 6 ? uurnaam(u) : u.shortdesc || uurnaam(u).slice(0, 3));
 
   // ---------- het venster ----------
   const kies = el("input", { type: "date", "aria-label": "Ga naar een datum", onchange: () => kies.value && begin(datum(kies.value)) });
@@ -186,7 +185,7 @@
     })().finally(() => { if (bezig === werk) bezig = null; });
     bezig = werk;
   }
-  rol.addEventListener("scroll", () => { verbergTip(); if (!voet.querySelector("button")) vul(); }, { passive: true });
+  rol.addEventListener("scroll", () => { verbergTip(); planNamen(); if (!voet.querySelector("button")) vul(); }, { passive: true });
 
   function voegToe(d) {
     if (!dagen.length) { cats = L.lijst(d.data.items); tekenKop(); }
@@ -328,7 +327,9 @@
             return;
           }
           const t = L.toestand(d, item, uur, tijd);
-          const td = el("td", { className: "kr-" + t.soort }, uurkort(uur));
+          const td = el("td", { className: "kr-" + t.soort });
+          // Een getal alleen als het iets zegt: er zijn er al een paar weg.
+          if (t.rest && t.rest < +item.classcapacity) td.textContent = t.rest;
           if (oud) td.classList.add("kr-oud");
           if (t.soort === "vrij" && gekozen.has(`${d.iso}|${t.blok}`)) td.classList.add("kr-gekozen");
           td.krCel = { x, item, uur, ...t };
@@ -339,6 +340,41 @@
       rijen.push(rij);
     });
     tbody.replaceChildren(...rijen);
+    planNamen();
+  }
+
+  // In een bezet vak staan de initialen van wie er zit. Smartschool geeft die
+  // per item en per dag, dus haal ze alleen op voor de dagen die in beeld zijn.
+  let namenTijd = null, namenBezig = false;
+  function planNamen() {
+    clearTimeout(namenTijd);
+    namenTijd = setTimeout(vulNamen, 250);
+  }
+  function volgendVak() {
+    const r = rol.getBoundingClientRect();
+    for (const { tbody } of dagen) {
+      const b = tbody.getBoundingClientRect();
+      if (b.bottom < r.top || b.top > r.bottom) continue;
+      const td = tbody.querySelector("td.kr-ander:not([data-wie])");
+      if (td) return td;
+    }
+    return null;
+  }
+  async function vulNamen() {
+    if (namenBezig) return;
+    namenBezig = true;
+    for (let td = volgendVak(); td && document.documentElement.classList.contains("kr-res-aan"); td = volgendVak()) {
+      const c = td.krCel;
+      let uren = {};
+      try { uren = (await wie(c.x, c.item)).hoursInfo || {}; } catch (_) { /* dan zonder naam */ }
+      for (const y of c.x.tbody.querySelectorAll("td.kr-ander")) {
+        if (ding(y.krCel.item) !== ding(c.item)) continue;
+        const wiens = L.lijst(uren[y.krCel.uur.hourID]);
+        y.dataset.wie = wiens.length;
+        y.textContent = wiens.length === 1 ? L.initialen(L.naam(wiens[0].by)) : "";
+      }
+    }
+    namenBezig = false;
   }
 
   // ---------- kiezen: klikken of slepen ----------

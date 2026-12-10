@@ -57,7 +57,7 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-uur.kr-boven { border-top-left-radius: 10px; }
 #kr-res .kr-uur.kr-onder { border-bottom-left-radius: 10px; }
 #kr-res tr:hover > .kr-uur { background: linear-gradient(#fff, #dcebfa); }
-#kr-res td { height: 27px; overflow: hidden; text-align: center; white-space: nowrap; user-select: none; }
+#kr-res td { height: 25px; font-size: 11px; overflow: hidden; text-align: center; white-space: nowrap; user-select: none; }
 #kr-res .kr-vrij, #kr-res .kr-voorbij { border: 1px solid #9c9b9b; background: #d0d0d0; color: #1a1a1a; }
 #kr-res td.kr-vrij, #kr-res td.kr-mijn { cursor: pointer; }
 #kr-res td.kr-vrij:hover { background: #e4e4e4; }
@@ -66,7 +66,7 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-mijn { border: 1px solid #2c9517; background: #57d31a; color: #073101; }
 #kr-res .kr-gekozen, #kr-res td.kr-gekozen:hover { border: 1px solid #b49000; background: #fc0; color: #493a00; }
 #kr-res .kr-dicht { background: #c0d8fa; color: #34609a; }
-#kr-res .kr-dicht span { display: inline-block; max-height: 262px; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; }
+#kr-res .kr-dicht span { display: inline-block; max-height: 240px; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; }
 #kr-res .kr-oud { opacity: .5; }
 #kr-res td.kr-rechts.kr-boven { border-top-right-radius: 7px; }
 #kr-res td.kr-links.kr-boven { border-top-left-radius: 7px; }

@@ -45,4 +45,5 @@ assert.equal(L.favorietenlijst(vakjes, "item_77_99", true), null);
 assert.equal(L.opsomming(["5e uur", "6e uur", "avond"]), "5e uur, 6e uur en avond");
 assert.equal(L.naam("Lena Peeters - Voorbeeldschool"), "Lena Peeters");
 assert.equal(L.naam("Lena Peeters"), "Lena Peeters");
+assert.deepEqual(["Lena PEETERS", "Bram DE SMET", "An-Sofie VAN DEN BERG", ""].map(L.initialen), ["LP", "BDS", "ASV", ""]);
 console.log("reserveren: alles goed");

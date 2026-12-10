@@ -80,6 +80,11 @@ def main():
         cel("2027-03-03", *bezet).hover()
         expect(pg.locator(".kr-res-tip")).to_contain_text(nep.ander("2027-03-03")[bezet])
         assert "Voorbeeldschool" not in pg.locator(".kr-res-tip").inner_text()
+        # Een vrij vak is leeg, een bezet vak toont de initialen.
+        initialen = "".join(w[0] for w in nep.ander("2027-03-03")[bezet].split())
+        pg.wait_for_function("""([iso, b, tekst]) => [...document.querySelectorAll("#kr-res td.kr-ander")].some(
+            (t) => t.krCel.x.d.iso === iso && t.krCel.blok === b && t.textContent === tekst)""", arg=["2027-03-03", f"77_{bezet[0]}_{bezet[1]}", initialen])
+        assert pg.evaluate("""[...document.querySelectorAll("#kr-res td.kr-vrij")].every((t) => t.textContent === "" || t.krCel.rest < +t.krCel.item.classcapacity)""")
         print("ok  erover gaan toont wie er zit")
 
         # Favorieten: de ster bewaart bij Smartschool, de schakelaar zet ze links of niet.

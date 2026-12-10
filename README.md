@@ -174,11 +174,13 @@ volgende dag**, of kies een datum.
 - **Reserveren**: klik op de vrije uren, of sleep eroverheen. Je mag uren op
   verschillende dagen en van verschillende items kiezen; **Reserveer** onderaan
   bewaart ze samen. Pas dan wordt er iets vastgelegd.
-- **Wie zit er?** Ga over een zwart vak: je ziet de naam en de toelichting.
+- **Wie zit er?** In een zwart vak staan de initialen. Ga erover en je ziet de
+  naam en de toelichting.
 - **Annuleren**: klik op een groen vak en bevestig.
 - **Je limieten**: wat je niet kan reserveren (defect, te vroeg, te ver
   vooruit) is lichtblauw, met de reden erbij. Wat voorbij is, is vaag.
-- Van dingen met meerdere stuks zie je hoeveel er nog vrij zijn als je erover gaat.
+- Van dingen met meerdere stuks staat er hoeveel er nog vrij zijn, zodra er een
+  deel weg is.
 - **Favorieten**: je favorieten van Smartschool staan links. Klik op de ster
   boven een kolom om er een bij te zetten of weg te halen; dat geldt ook in
   Smartschool zelf. De groene ster in de werkbalk zet ze vooraan of niet.

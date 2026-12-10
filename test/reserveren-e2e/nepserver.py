@@ -16,7 +16,7 @@ POORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 876
 SS = "77"
 
 UREN = [(11, "08:30", "09:20", "1e uur"), (12, "09:20", "10:10", "2e uur"), (13, "10:25", "11:15", "3e uur"),
-        (14, "11:15", "12:05", "4e uur"), (15, "12:05", "13:00", "middagpauze"), (16, "13:00", "13:50", "5e uur"),
+        (14, "11:15", "12:05", "4e uur"), (15, "12:05", "12:35", "middagmaal"), (20, "12:35", "13:00", "middagpauze"), (16, "13:00", "13:50", "5e uur"),
         (17, "13:50", "14:40", "6e uur"), (18, "14:55", "15:45", "7e uur"), (19, "15:45", "17:00", "avond")]
 # categorie: (id, naam, maxdagen, mindagen, items); item: (id, naam, aantal)
 CATS = [
