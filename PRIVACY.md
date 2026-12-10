@@ -21,7 +21,7 @@ server van Krijtje, geen analyse, geen reclame en geen tracking.
 - het adres van je school (bv. `jouwschool.smartschool.be`), zodat de
   aanwezigheidsmelding weet waar ze moet kijken;
 - je instellingen (welke functies aan staan, sortering, filter, breedte van
-  de lijst, dichtgeklapte categorieën bij Reserveren);
+  de lijst, favorieten en dichtgeklapte categorieën bij Reserveren);
 - welke lesuren al een aanwezigheidsvraag kregen, voor vandaag.
 
 Verwijder je Krijtje, dan verdwijnt dit allemaal.

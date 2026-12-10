@@ -28,7 +28,11 @@ html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !im
 #kr-res .kr-cat { overflow: hidden; }
 #kr-res .kr-cat button { display: block; width: 100%; padding: 5px 4px; border: 0; background: none; color: #262626; font-weight: 600; font-size: 12px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 #kr-res .kr-item { width: 38px; height: 148px; vertical-align: bottom; text-align: center; border-bottom: 1px solid #999; border-left: 1px solid #ccc; background: linear-gradient(#fafafa, #e3e3e3); }
-#kr-res .kr-item span { display: inline-block; max-height: 140px; margin: 4px auto; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; }
+#kr-res .kr-item span { display: inline-block; max-height: 118px; margin: 4px auto; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; }
+#kr-res .kr-item { position: relative; }
+#kr-res .kr-ster { position: absolute; top: 0; left: 0; width: 100%; height: 26px; padding: 0; border: 0; background: none; color: #8a8a8a; font-size: 16px; line-height: 26px; cursor: pointer; }
+#kr-res .kr-ster:hover, #kr-res .kr-ster[aria-pressed=true] { color: #c98a00; }
+#kr-res .kr-fav[aria-pressed=true] { border-color: #c98a00; background: #fff8e1; }
 #kr-res .kr-item.kr-hier { background: #dcebfa; font-weight: 600; }
 #kr-res .kr-eerste, #kr-res .kr-cat { border-left: 2px solid #999 !important; }
 #kr-res .kr-dag th { position: sticky; top: var(--kr-kop, 176px); z-index: 3; padding: 9px 0 4px; border-bottom: 1px solid #ddd; text-align: left; }

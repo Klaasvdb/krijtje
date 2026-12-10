@@ -67,9 +67,14 @@
   const gebruik = new Map();   // "iso|ding" -> belofte van showitemdayusage
   const aantallen = new Map(); // ding -> hoeveel stuks
   let cats = [], volgende = null, bezig = null, ronde = 0, bewaart = false;
-  const dicht = new Set(await new Promise((k) => {
-    try { chrome.storage.local.get({ reserverenDicht: [] }, (s) => k(s.reserverenDicht)); } catch (_) { k([]); }
-  }));
+  const standaard = { reserverenDicht: [], reserverenFavorieten: [], reserverenVooraan: true };
+  const opslag = await new Promise((k) => {
+    try { chrome.storage.local.get(standaard, k); } catch (_) { k(standaard); }
+  });
+  const onthoud = (x) => { try { chrome.storage.local.set(x); } catch (_) { /* geen opslag */ } };
+  const dicht = new Set(opslag.reserverenDicht);
+  const favorieten = new Set(opslag.reserverenFavorieten); // "ssID_itemID"
+  let vooraan = opslag.reserverenVooraan;
   // Verplicht deze school een toelichting? Dat staat in een script in de pagina.
   const moetToelichting = [...document.scripts].some((s) => /FORCEDESCRIPTION\s*=\s*['"]?(true|1)\b/.test(s.src ? "" : s.textContent));
   const ding = (i) => `${i.ssID}_${i.itemID}`;
@@ -84,6 +89,11 @@
   const tip = el("div", { className: "kr-res-tip", hidden: true });
   const melding = el("div", { className: "kr-res-melding", hidden: true, role: "status" });
   const dialoog = el("dialog", { className: "kr-res-dialoog" });
+  const favknop = el("button", { className: "kr-kn kr-fav", title: "Je favorieten links zetten. Een favoriet kies je met de ster boven een kolom.", onclick: () => {
+    vooraan = !vooraan;
+    onthoud({ reserverenVooraan: vooraan });
+    tekenAlles();
+  } });
   const legende = el("span", { className: "kr-res-leg" });
   for (const [k, t] of [["vrij", "vrij"], ["gekozen", "gekozen"], ["mijn", "van jou"], ["ander", "bezet"], ["dicht", "kan niet"]]) {
     legende.append(el("i", { className: "kr-" + k }), t);
@@ -94,6 +104,7 @@
       el("button", { className: "kr-kn", onclick: () => begin(new Date()) }, "Vandaag"),
       el("label", {}, "Ga naar ", kies),
       el("button", { className: "kr-kn", onclick: () => begin(dagBovenaan()) }, "Vernieuwen"),
+      favknop,
       legende,
       el("button", { className: "kr-kn", onclick: () => toon(false) }, "Gewone weergave")),
     rol, balk, tip, melding, dialoog);
@@ -181,34 +192,43 @@
   }
 
   // ---------- tekenen ----------
-  const catSleutel = (c) => `${c.ssID}_${c.categoryID}`;
+  const indeling = () => L.indeling(cats, favorieten, vooraan);
   function kolommen() {
-    return cats.flatMap((c) => {
-      const i = L.lijst(c.items);
-      if (!i.length) return [];
-      return dicht.has(catSleutel(c)) ? [{ c, toe: true }] : i.map((item, n) => ({ c, item, eerste: n === 0 }));
-    });
+    return indeling().flatMap((c) =>
+      dicht.has(c.sleutel) ? [{ toe: true }] : c.items.map((item, n) => ({ item, eerste: n === 0 })));
   }
   function tekenKop() {
+    favknop.textContent = `${vooraan ? "★" : "☆"} Favorieten vooraan`;
+    favknop.setAttribute("aria-pressed", String(vooraan));
     const rij1 = el("tr", {}, el("th", { className: "kr-hoek", rowSpan: 2 }));
     const rij2 = el("tr");
-    for (const c of cats) {
-      const n = L.lijst(c.items).length, toe = dicht.has(catSleutel(c));
-      if (!n) continue;
-      rij1.append(el("th", { className: "kr-cat", colSpan: toe ? 1 : n },
-        el("button", { onclick: () => klap(c), ariaExpanded: String(!toe), title: `${c.name}\nKlik om ${toe ? "open" : "dicht"} te klappen` }, (toe ? "▸ " : "▾ ") + c.name)));
+    for (const c of indeling()) {
+      const toe = dicht.has(c.sleutel);
+      rij1.append(el("th", { className: "kr-cat", colSpan: toe ? 1 : c.items.length },
+        el("button", { onclick: () => klap(c.sleutel), ariaExpanded: String(!toe), title: `${c.naam}\nKlik om ${toe ? "open" : "dicht"} te klappen` }, (toe ? "▸ " : "▾ ") + c.naam)));
     }
     for (const k of kolommen()) {
       rij2.append(k.toe ? el("th", { className: "kr-item kr-toe kr-eerste" })
-        : el("th", { className: "kr-item" + (k.eerste ? " kr-eerste" : ""), title: [k.item.name, platteTekst(k.item.description)].filter(Boolean).join("\n") }, el("span", {}, k.item.name)));
+        : el("th", { className: "kr-item" + (k.eerste ? " kr-eerste" : ""), title: [k.item.name, platteTekst(k.item.description)].filter(Boolean).join("\n") }, ster(k.item), el("span", {}, k.item.name)));
     }
     kop.replaceChildren(rij1, rij2);
     requestAnimationFrame(() => venster.style.setProperty("--kr-kop", kop.offsetHeight + "px"));
   }
-  function klap(c) {
-    const s = catSleutel(c);
+  function ster(item) {
+    const is = favorieten.has(ding(item));
+    return el("button", { className: "kr-ster", ariaPressed: String(is), ariaLabel: `${item.name} als favoriet`, title: is ? "Geen favoriet meer" : "Maak favoriet", onclick: () => {
+      if (!favorieten.delete(ding(item))) favorieten.add(ding(item));
+      onthoud({ reserverenFavorieten: [...favorieten] });
+      tekenAlles();
+    } }, is ? "★" : "☆");
+  }
+  function klap(s) {
     if (!dicht.delete(s)) dicht.add(s);
-    try { chrome.storage.local.set({ reserverenDicht: [...dicht] }); } catch (_) { /* geen opslag */ }
+    onthoud({ reserverenDicht: [...dicht] });
+    tekenAlles();
+  }
+  function tekenAlles() {
+    verbergTip();
     tekenKop();
     dagen.forEach(tekenDag);
     vul();

@@ -179,6 +179,8 @@ volgende dag**, of kies een datum.
 - **Je limieten**: wat je niet kan reserveren (defect, te vroeg, te ver
   vooruit, voorbij) is gearceerd.
 - Van dingen met meerdere stuks staat er hoeveel er nog vrij zijn.
+- **Favorieten**: klik op de ster boven een kolom en ze komt links te staan.
+  De knop **Favorieten vooraan** zet dat aan of uit.
 - Klik op een categorie om ze dicht te klappen. Krijtje onthoudt dat.
 
 **Gewone weergave** rechtsboven toont het scherm van Smartschool zelf.

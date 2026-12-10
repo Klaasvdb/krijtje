@@ -76,6 +76,26 @@ def main():
         assert "Voorbeeldschool" not in pg.locator(".kr-res-tip").inner_text()
         print("ok  erover gaan toont wie er zit")
 
+        # Favorieten: de ster zet een kolom links, de schakelaar zet dat uit, en het blijft na herladen.
+        kolom = pg.locator(".kr-item span")
+        oud = kolom.all_inner_texts()
+        for naam in ("Studio 1", "Schoolfiets"):
+            pg.get_by_role("button", name=f"{naam} als favoriet").click()
+        expect(kolom.nth(0)).to_have_text("Studio 1")
+        expect(kolom.nth(1)).to_have_text("Schoolfiets")
+        assert kolom.count() == len(oud)
+        pg.reload()
+        expect(kolom.nth(0)).to_have_text("Studio 1")
+        expect(dag.nth(3)).to_be_attached()
+        assert pg.locator("td.kr-mijn").first.evaluate("(t) => t.krCel.item.name") in ("Studio 1", "Tabletkoffer")
+        assert pg.evaluate("""[...document.querySelectorAll("#kr-res td")].every((t) => !t.krCel ||
+            t.krCel.item.name === document.querySelector("#kr-res thead").rows[1].cells[t.cellIndex - 1].querySelector("span").textContent)""")
+        knop = pg.get_by_role("button", name="Favorieten vooraan")
+        knop.click()
+        assert kolom.all_inner_texts() == oud
+        knop.click()
+        print("ok  favorieten links, aan en uit, en onthouden")
+
         # Slepen over twee uur op woensdag, een uur op donderdag erbij: per dag een aanroep.
         vrij = lambda iso, item, *u: all((item, x) not in nep.ander(iso) | {b: 1 for b in nep.van_mij(iso)} for x in u)
         a = next((i, u, v) for i in (202, 204, 205, 207) for u, v in ((11, 12), (12, 13), (13, 14), (16, 17)) if vrij("2027-03-03", i, u, v))
@@ -137,7 +157,7 @@ def main():
 
         n = pg.locator(".kr-item").count()
         pg.get_by_role("button", name="Lokalen", exact=False).nth(1).click()
-        assert pg.locator(".kr-item").count() == n - 6
+        assert pg.locator(".kr-item").count() == n - 6  # zeven lokalen worden een smalle kolom
         pg.get_by_role("button", name="Lokalen", exact=False).nth(1).click()
         pg.get_by_label("Ga naar een datum").fill("2027-03-27")  # zaterdag
         expect(dag.nth(0)).to_have_text("maandag 29 maart")

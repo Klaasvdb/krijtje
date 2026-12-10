@@ -153,7 +153,10 @@ PAGINA = """<!doctype html><html><head><meta charset="utf-8"><title>Reserveringe
 .nep-top {{ height: 48px; background: #1c3c64; color: #fff; padding: 0 20px; display: flex; align-items: center; font-size: 15px; }}</style>
 </head><body><div class="nep-top">Voorbeeldschool · Reserveringen</div>
 <div id="smscMain"><div id="reservation">De gewone weergave van Smartschool</div></div>
-<script>FORCEDESCRIPTION = false; globalThis.KrijtjeAan = async () => {aan};</script>
+<script>FORCEDESCRIPTION = false; globalThis.chrome = Object.assign(globalThis.chrome || {{}}, {{ storage: {{ local: {{
+  get: (s, f) => f({{ ...s, ...JSON.parse(localStorage.nep || "{{}}") }}),
+  set: (x) => {{ localStorage.nep = JSON.stringify({{ ...JSON.parse(localStorage.nep || "{{}}"), ...x }}); }} }} }} }});
+globalThis.KrijtjeAan = async () => {aan};</script>
 <script src="/ext/reserveren/logica.js"></script><script src="/ext/reserveren/reserveren.js"></script></body></html>"""
 AAN = ["true"]
 

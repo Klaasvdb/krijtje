@@ -54,7 +54,18 @@
 
   const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 
-  const L = { opdracht, dag, toestand, grens, opsomming, naam, iso, lijst };
+  // De groepen kolommen: de categorieën, met de favorieten er eventueel links voor.
+  // Een favoriet staat dan niet nog eens in zijn eigen categorie.
+  function indeling(cats, favorieten, vooraan) {
+    const fav = (i) => vooraan && favorieten.has(`${i.ssID}_${i.itemID}`);
+    const alle = cats.flatMap((c) => lijst(c.items));
+    return [
+      { sleutel: "favorieten", naam: "★ Favorieten", items: alle.filter(fav) },
+      ...cats.map((c) => ({ sleutel: `${c.ssID}_${c.categoryID}`, naam: c.name, items: lijst(c.items).filter((i) => !fav(i)) })),
+    ].filter((c) => c.items.length);
+  }
+
+  const L = { indeling, opdracht, dag, toestand, grens, opsomming, naam, iso, lijst };
   if (typeof module !== "undefined" && module.exports) module.exports = L;
   else g.KrijtjeReserveren = L;
 })(globalThis);

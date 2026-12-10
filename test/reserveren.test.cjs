@@ -27,6 +27,12 @@ assert.equal(soort(1, { iso: "2027-03-01", tijd: "23:00:00" }), "vrij");
 assert.equal(L.grens(d, item(1)), 2);
 assert.equal(L.grens(d, item(2)), 0);
 
+const cats = [{ ssID: "77", categoryID: "1", name: "Lokalen", items: [item(1), item(2)] }, { ssID: "77", categoryID: "2", name: "Studio's", items: [item(3)] }, { ssID: "77", categoryID: "3", name: "Leeg", items: [] }];
+const vorm = (f, aan) => L.indeling(cats, new Set(f), aan).map((c) => `${c.naam}:${c.items.map((i) => i.itemID)}`);
+assert.deepEqual(vorm(["77_3", "77_1"], true), ["★ Favorieten:1,3", "Lokalen:2"]);
+assert.deepEqual(vorm(["77_3", "77_1"], false), ["Lokalen:1,2", "Studio's:3"]);
+assert.deepEqual(vorm(["77_99"], true), ["Lokalen:1,2", "Studio's:3"], "een favoriet die niet meer bestaat");
+
 assert.equal(L.opsomming(["5e uur", "6e uur", "avond"]), "5e uur, 6e uur en avond");
 assert.equal(L.naam("Lena Peeters - Voorbeeldschool"), "Lena Peeters");
 assert.equal(L.naam("Lena Peeters"), "Lena Peeters");
