@@ -61,13 +61,13 @@ def main() -> None:
         fouten = []
         pg.on("pageerror", lambda e: fouten.append(str(e)))
         pg.on("console", lambda m: fouten.append(m.text) if m.type == "error" and "404" not in m.text else None)
-        start_pdf = pg.get_by_role("button", name="Download alles als één PDF bestand")
-        start_druk = pg.get_by_role("button", name="Verstuur naar afdrukdienst")
-        venster = pg.locator(".kp-venster")
-        hoofdknop = venster.locator(".kp-knop--hoofd")
+        start_pdf = pg.locator(".kv-knoppen").get_by_role("button", name="Download alles als één PDF bestand")
+        start_druk = pg.locator(".kv-knoppen").get_by_role("button", name="Verstuur naar afdrukdienst")
+        venster = pg.locator(".kv-venster")
+        hoofdknop = venster.locator(".btn--primary")
         stand = venster.locator(".kp-stand")
         mis = venster.locator(".kp-mis li")
-        namen = lambda: venster.locator(".kp-werk__naam").all_inner_texts()  # noqa: E731
+        namen = lambda: venster.locator(".kv-rij__naam").all_inner_texts()  # noqa: E731
 
         def haal_pdf() -> tuple[str, list[str], Path]:
             with pg.expect_download() as d:
@@ -76,18 +76,34 @@ def main() -> None:
             d.value.save_as(doel)
             return d.value.suggested_filename, teksten(doel), doel
 
-        # 1. Uploadzone: zonder gekozen uploadmap zijn de knoppen uit.
+        # 1. Uploadzone: de symbolen staan in de middenbalk, achter Downloaden, en
+        #    pas als er een uploadmap gekozen is. Linksboven alleen de schakelaar Krijtje.
         pg.goto(f"{HOST}/?module=Uploadzone&file=index&function=main&courseID={C}&ssID={SS}")
-        expect(start_pdf).to_be_disabled()
-        expect(start_druk).to_be_disabled()
-        pg.locator("#uploadmap_500 > a").click()
-        expect(start_pdf).to_be_enabled()
-        doos = start_pdf.bounding_box()
+        balk_pdf = pg.locator('#toolbarButtons [title="Download alles als één PDF bestand"]')
+        balk_druk = pg.locator('#toolbarButtons [title="Verstuur naar afdrukdienst"]')
+        schakel = pg.locator("#kz-schakel")
+        expect(schakel).to_be_visible()
+        doos = schakel.bounding_box()
         assert doos["x"] < 60 and doos["y"] < 120, doos  # linksboven
-        print("ok  uploadzone: knoppen linksboven, pas aan bij een uploadmap")
+        expect(balk_pdf).to_be_hidden()
+        expect(start_pdf).to_have_count(0)
+        pg.locator("#uploadmap_500 > a").click()
+        expect(balk_pdf).to_be_visible()
+        expect(balk_druk).to_be_visible()
+        assert pg.evaluate("document.querySelector('#toolbarDownload').nextElementSibling.dataset.krijtje") == "pdf"
+        # De schakelaar zet de symbolen uit en weer aan, en onthoudt het.
+        schakel.locator("label").click()
+        expect(balk_pdf).to_be_hidden()
+        pg.reload()
+        pg.locator("#uploadmap_500 > a").click()
+        expect(schakel.locator("input")).not_to_be_checked()
+        expect(balk_pdf).to_be_hidden()
+        schakel.locator("label").click()
+        expect(balk_pdf).to_be_visible()
+        print("ok  uploadzone: symbolen in de middenbalk, schakelaar Krijtje linksboven")
 
-        # 2. Wat niet mee kan, staat met naam en reden in beeld.
-        start_pdf.click()
+        # 2. Wat niet mee kan, staat met naam en reden in beeld (geopend via de middenbalk).
+        balk_pdf.click()
         expect(hoofdknop).to_have_text("Download PDF zonder die 5")
         redenen = "\n".join(mis.all_inner_texts())
         for stuk in ("MAES Finn: taak finn.docx", "Word-document", "SMETS Lina: taak lina.pdf", "beveiligde pdf",
@@ -134,7 +150,7 @@ def main() -> None:
         # 5. Vinkjes en volgorde.
         venster.get_by_text("Elke leerling begint op een nieuw blad").click()
         expect(stand).to_have_text("8 bestanden in de pdf, samen 9 bladzijden.")
-        venster.locator(".kp-werk", has_text="ROELS Ella").click()
+        venster.locator(".kv-rij", has_text="ROELS Ella").click()
         expect(stand).to_have_text("7 bestanden in de pdf, samen 8 bladzijden. 1 uitgevinkt.")
         venster.locator("select").select_option("map")
         assert namen()[0].startswith("WOUTERS Lotte")
@@ -147,7 +163,7 @@ def main() -> None:
         print("ok  vinkjes, uitvinken, volgorde")
 
         # 6. Naar de afdrukdienst: het bestaande venster, en pas besteld na de klik.
-        start_druk.click()
+        balk_druk.click()
         hoofdknop.click()
         sa = pg.locator(".sa-venster")
         expect(sa.locator(".sa-bestand__naam")).to_have_text("Taak functies 4B.pdf")
@@ -179,7 +195,7 @@ def main() -> None:
 
         # 8. Beheer, en de verkenner: de map waar je staat, ook na doorklikken.
         pg.goto(f"{HOST}/Documents/Admin/Index/courseID/{C}/parentID/0/ssID/{SS}")
-        expect(pg.locator("#dv-schakel .kp-knoppen")).to_be_visible()
+        expect(pg.locator("#dv-schakel .kv-knoppen")).to_be_visible()
         start_pdf.click()
         expect(stand).to_have_text("0 bestanden in de pdf, samen 0 bladzijden.")
         expect(hoofdknop).to_be_disabled()

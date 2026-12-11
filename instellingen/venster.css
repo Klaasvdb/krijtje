@@ -1,0 +1,85 @@
+/* Krijtje: een venster en knoppen in de stijl van Smartschool zelf.
+
+   Geen eigen kleuren. De knoppen zijn Smartschools eigen `btn btn--primary`
+   en `btn btn--neutral`, de titel `smsc-title--1`, en wat we toch zelf
+   schikken, gebruikt de tokens van Smartschool (Blueprint/tokens.css, op elke
+   pagina geladen): --bp-text-primary, --bp-border-default, --bp-radius-200,
+   --bp-shadow-overlay ... De opbouw volgt Smartschools eigen vensters
+   ([dialog-content] .dialog__button-bar: een lijn erboven, knoppen rechts).
+   Gelezen op 2026-12-11. Alles met het voorvoegsel kv-. */
+
+.kv-knoppen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bp-space-200); margin: var(--bp-space-200) 15px var(--bp-space-100); }
+.kv-knoppen .btn.btn { display: inline-flex; align-items: center; gap: var(--bp-space-200); min-width: 0; }
+.kv-knoppen .btn.btn:focus-visible { outline: 2px solid var(--bp-focus-ring); outline-offset: 1px; }
+.kv-ico { width: 16px; height: 16px; flex-shrink: 0; background: center / 16px no-repeat; }
+
+.kv-achter {
+  position: fixed; inset: 0; z-index: 100000;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bp-text-primary) 45%, transparent);
+  /* De pagina kan nowrap of een andere uitlijning doorgeven; hier niet. */
+  white-space: normal; text-align: left; line-height: 1.4;
+  font-family: "Open Sans", Arial, sans-serif; font-size: 14px; color: var(--bp-text-primary);
+}
+.kv-achter [hidden] { display: none !important; }
+.kv-venster {
+  display: flex; flex-direction: column; box-sizing: border-box;
+  width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+  padding: var(--bp-space-600) var(--bp-space-600) var(--bp-space-400);
+  background: var(--bp-surface-1); border-radius: var(--bp-radius-200);
+  box-shadow: var(--bp-shadow-overlay); outline: none;
+}
+.kv-kop { display: flex; align-items: center; justify-content: space-between; gap: var(--bp-space-300); margin-bottom: var(--bp-space-300); }
+.kv-kop .smsc-title--1 { margin: 0; line-height: 1.2; }
+.kv-kop .btn.btn--close.btn { font-size: 22px; line-height: 24px; color: var(--bp-text-secondary); }
+.kv-kop .btn.btn--close.btn:hover { color: var(--bp-text-primary); }
+.kv-lijf { display: flex; flex-direction: column; gap: var(--bp-space-300); min-height: 0; padding-bottom: var(--bp-space-400); overflow: auto; }
+.kv-lijf > * { flex-shrink: 0; }
+.kv-voet {
+  display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--bp-space-300);
+  padding-top: var(--bp-space-400); border-top: 1px solid var(--bp-border-default);
+}
+.kv-voet .btn.btn { min-width: 0; padding-left: var(--bp-space-400); padding-right: var(--bp-space-400); }
+
+.kv-uitleg { margin: 0; color: var(--bp-text-secondary); }
+.kv-fout { color: var(--bp-text-error); }
+.kv-voortgang { width: 100%; height: 6px; }
+.kv-link { padding: 0; border: 0; background: none; font: inherit; color: var(--bp-text-link); cursor: pointer; text-decoration: none; }
+.kv-link:hover { text-decoration: underline; }
+
+/* Een lijst om aan te vinken: een gewone rand, geen kleur ernaast. */
+.kv-lijst { border: 1px solid var(--bp-border-default); border-radius: var(--bp-radius-100); max-height: 260px; overflow: auto; }
+.kv-rij { display: flex; align-items: center; gap: var(--bp-space-200); margin: 0; padding: 5px 10px; font-weight: 400; cursor: pointer; }
+.kv-rij + .kv-rij { border-top: 1px solid var(--bp-border-default); }
+.kv-rij input { margin: 0; flex-shrink: 0; }
+.kv-rij__naam { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kv-rij__info { color: var(--bp-text-secondary); font-size: 12px; white-space: nowrap; }
+.kv-rij--uit .kv-rij__naam { color: var(--bp-text-secondary); text-decoration: line-through; }
+
+.kv-veld { display: flex; flex-direction: column; gap: var(--bp-space-100); margin: 0; font-weight: 600; }
+.kv-veld input[type=text], .kv-veld textarea, .kv-optie select {
+  box-sizing: border-box; width: 100%; padding: 5px 8px;
+  border: 1px solid var(--bp-border-default); border-radius: var(--bp-radius-100);
+  background: var(--bp-surface-1); font: inherit; font-weight: 400; color: inherit;
+}
+.kv-veld textarea { resize: vertical; min-height: 12em; }
+.kv-optie { display: flex; align-items: center; gap: var(--bp-space-200); margin: 0; font-weight: 400; }
+.kv-optie input { margin: 0; flex-shrink: 0; }
+.kv-optie select { width: auto; }
+
+/* ---------- de schakelaar linksboven in de Uploadzone (instellingen/uploadzone.js) ----------
+   Dezelfde vorm als de schakelaars van Gesprekken, Verkenner en Reserveren;
+   het blauw is dat van Smartschool (#278dd7, uit de css van de modules). */
+
+#kz-schakel { margin: 8px 15px 4px; }
+.kz-schakel__label { display: inline-flex; align-items: center; gap: 8px; height: 32px; cursor: pointer; user-select: none; color: var(--bp-text-primary); }
+.kz-schakel__vak { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kz-schakel__ico { width: 24px; height: 24px; flex-shrink: 0; background: center / 24px no-repeat; }
+.kz-schakel__tekst { font-size: 14px; font-weight: 600; }
+.kz-schakel__baan { position: relative; width: 34px; height: 20px; flex-shrink: 0; border-radius: 10px; background: #ccc; transition: background-color .15s; }
+.kz-schakel__duim { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s; }
+.kz-schakel__vak:checked ~ .kz-schakel__baan { background: #278dd7; }
+.kz-schakel__vak:checked ~ .kz-schakel__baan .kz-schakel__duim { transform: translateX(14px); }
+.kz-schakel__vak:focus-visible ~ .kz-schakel__baan { outline: 2px solid #278dd7; outline-offset: 2px; }
+/* Uit: Krijtjes symbolen weg uit de werkbalk (en een eventuele knoppenrij). */
+html.kz-uit #toolbarButtons [data-krijtje], html.kz-uit #kp-balk, html.kz-uit #kh-start { display: none !important; }

@@ -1,0 +1,7 @@
+/* Krijtje, Herinnering. Het venster, de knoppen, de lijst en de velden komen
+   uit instellingen/venster.css (Smartschools eigen klassen en tokens); hier
+   alleen de schikking. Geen eigen kleuren. Voorvoegsel kh-. */
+
+.kh-map { font-weight: 600; }
+.kh-klassen, .kh-wie, .kh-wat { display: flex; flex-direction: column; gap: var(--bp-space-200); }
+.kh-klassen .smsc-title--3, .kh-wie .smsc-title--3 { margin: 0; }

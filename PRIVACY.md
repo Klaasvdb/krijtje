@@ -10,7 +10,8 @@ server van Krijtje, geen analyse, geen reclame en geen tracking.
 - Krijtje praat alleen met **jouw eigen Smartschool** (`*.smartschool.be`),
   met je bestaande aanmelding in de browser, en doet daar dezelfde aanroepen
   als de Smartschool-pagina zelf: berichten lezen, een bericht op gelezen
-  zetten, een antwoord versturen, mappen beheren, de bestanden van een map of uploadmap ophalen, een
+  zetten, een antwoord of een herinnering versturen, de leerlingen van een
+  vak opvragen, mappen beheren, de bestanden van een map of uploadmap ophalen, een
   printopdracht plaatsen,
   het uurregister invullen, lokalen en materiaal
   reserveren (met je eigen lessen uit de Planner ernaast).

@@ -23,6 +23,7 @@ import threading
 from email.parser import BytesParser
 from email.policy import default as standaardbeleid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 C, SS = "4242", "77"
@@ -79,6 +80,7 @@ def pad_naar(i: int) -> list[dict]:
 
 def kader(binnen: str, titel: str = "Documenten") -> str:
     return f"""<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>{titel}</title>
+<link rel="stylesheet" href="/smartschool-stijl.css">
 <style>body{{font-family:Arial,sans-serif;margin:0}} header{{height:48px;background:#1f3a5a;color:#fff;padding:12px}}
 .smsc_cm_body_row_block{{padding:6px 6px 6px 40px;background-repeat:no-repeat}} .ico{{display:inline-block;width:16px}}
 .smsc_cm_tekst_grey{{color:#999}}</style></head><body>
@@ -292,6 +294,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.stuur(200, json.dumps(list(S["docs"].values()), default=str), "application/json")
         if pad == "/__log":
             return self.stuur(200, json.dumps(S["log"]), "application/json")
+        if pad == "/smartschool-stijl.css":  # Smartschools eigen klassen en tokens, zie dat bestand
+            return self.stuur(200, (Path(__file__).resolve().parent.parent / "smartschool-stijl.css").read_bytes(), "text/css")
         m = re.fullmatch(rf"/Documents/Admin/Index/courseID/{C}(?:/parentID/(\d+))?/ssID/{SS}", pad)
         if m:
             p = int(m.group(1) or 0)

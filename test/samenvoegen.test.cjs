@@ -41,7 +41,7 @@ assert.deepStrictEqual(S.gewoneRijen(gewoon), [
 
 // ---------- Uploadzone ----------
 const k = S.knopen('[{"attributes":{"id":"user_500-1-0-77","rel":"user","clickurl":"eyJ9=","class":""},"state":"","data":{"title":"PEETERS Jan","icon":"\\/x.png"},"hasChildren":false}]');
-assert.deepStrictEqual(k, [{ id: "user_500-1-0-77", soort: "user", klik: "eyJ9=", naam: "PEETERS Jan", kinderen: [], meer: false }]);
+assert.deepStrictEqual(k, [{ id: "user_500-1-0-77", soort: "user", klik: "eyJ9=", naam: "PEETERS Jan", icoon: "/x.png", kinderen: [], meer: false }]);
 assert.strictEqual(S.knopen("<html>aanmelden</html>"), null);
 assert.deepStrictEqual(S.knopen("[]"), []);
 

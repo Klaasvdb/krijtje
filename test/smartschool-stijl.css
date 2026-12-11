@@ -1,0 +1,42 @@
+/* Een uittreksel van Smartschools eigen stijl, zodat de nepservers en de
+   prenten in de README eruitzien zoals het echte Smartschool. Overgenomen van
+   hdc.smartschool.be op 2026-12-11: de tokens uit Blueprint/tokens.css (licht
+   thema, zoals getComputedStyle ze gaf) en de regels voor .btn en
+   .smsc-title-- uit de css van de Uploadzone. Alleen wat Krijtje gebruikt. */
+
+:root {
+  --bp-text-primary: #262626;
+  --bp-text-secondary: #757575;
+  --bp-text-error: #d70025;
+  --bp-text-link: #0033cc;
+  --bp-border-default: #cccccc;
+  --bp-surface-1: #ffffff;
+  --bp-focus-ring: #113979;
+  --bp-radius-100: calc(4rem / 12);
+  --bp-radius-200: calc(8rem / 12);
+  --bp-space-100: calc(4rem / 12);
+  --bp-space-200: calc(8rem / 12);
+  --bp-space-300: 1rem;
+  --bp-space-400: calc(16rem / 12);
+  --bp-space-600: 2rem;
+  --bp-shadow-overlay: 0px 4px 10px rgba(0, 0, 0, 0.3);
+  --bp-shadow-raised: 0px 0px 2px rgba(0, 42, 88, 0.08), 0px 1px 4px rgba(0, 42, 88, 0.08), 0px 2px 8px rgba(0, 42, 88, 0.08);
+}
+html { font-size: 12px; }
+body { font-family: "Open Sans", Arial, sans-serif; color: #262626; }
+
+.btn.btn { background-color: #fff; border: 1px solid #ccc; border-radius: 6px; color: #262626; cursor: pointer; display: inline-block; font-weight: 600; line-height: 15px; min-width: 150px; padding: 5px 8px 6px; text-align: center; transition: all .25s; }
+.btn.btn--primary { background-color: #3a70e6; border-color: #3a70e6; color: #fff; }
+.btn.btn--primary:hover { background-color: #1f5ce3; border-color: #1c58db; color: #fff; }
+.btn.btn--neutral { background-color: #d8e0e8; border-color: #d8e0e8; color: #262626; }
+.btn.btn--neutral:hover { background-color: #c5d1dd; border-color: #beccd9; color: #000; }
+.btn:disabled, .btn.btn[disabled] { cursor: default; opacity: .45; pointer-events: none; }
+.btn.btn--close.btn { appearance: none; background-color: transparent; border: none; color: inherit; margin: 0; min-width: auto; overflow: visible; padding: 0; text-align: inherit; width: 24px; height: 24px; }
+
+.smsc-title--1 { color: #868686; font-size: 2rem; font-weight: 300; }
+.smsc-title--3 { align-items: center; display: flex; flex-direction: row; font-size: 1rem; font-weight: 700; }
+
+/* De werkbalk (middenbalk) van de Uploadzone: elk div erin krijgt deze stijl. */
+.toolbar-buttons div { width: 30px; height: 28px; border-left: 1px solid #999; border-right: 1px solid #999; cursor: pointer; }
+.toolbar-buttons div.disabled div { opacity: .5; cursor: default; }
+.toolbar-buttons div div { background-position: center center; background-repeat: no-repeat; border: none; width: 28px; }

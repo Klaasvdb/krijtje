@@ -129,8 +129,10 @@ gewone weergave.
 
 ![Alles als één PDF: de bestanden per leerling, en bovenaan met naam wat niet mee kan](docs/samenvoegen.png)
 
-Twee knoppen linksboven, bij een map in **Documenten** (ook in de verkenner) en
-bij een uploadmap in de **Uploadzone**:
+Bij een map in **Documenten** (ook in de verkenner) staan twee knoppen
+linksboven. In de **Uploadzone** staan ze als symbolen in de werkbalk naast de
+boom, achter Downloaden, zodra je een uploadmap kiest; linksboven staat daar
+de schakelaar **Krijtje**, waarmee je Krijtjes symbolen aan- en uitzet.
 
 - **Download alles als één PDF bestand** haalt alle bestanden op en voegt ze
   samen tot één pdf.
@@ -154,6 +156,28 @@ Eerst zie je wat er in de pdf komt. Een dubbele of oude versie vink je uit.
 Alles gebeurt in je browser, met [pdf-lib](https://pdf-lib.js.org). Word omzetten
 naar pdf kan een browser niet; Smartschool toont Word via Microsoft, en daar
 stuurt Krijtje niets heen. Een foto in HEIC (iPhone) kan Chrome niet lezen.
+
+### Herinnering in de Uploadzone
+
+![Herinnering sturen: per klas wie nog niets indiende, de ontvangers en de tekst, voor er iets vertrekt](docs/herinnering.png)
+
+In de **Uploadzone**: de envelop **Herinnering sturen** in de werkbalk naast
+de boom, achter de symbolen van Alles als één PDF. Kies eerst een uploadmap.
+De schakelaar **Krijtje** linksboven zet de symbolen aan en uit.
+
+- Krijtje zoekt wie in het vak zit (zoals onder Studiegenoten) en wie in de
+  uploadmap nog **geen enkel bestand** heeft.
+- Een uploadmap weet niet voor welke klas ze bedoeld is. Daarom zie je per
+  klas hoeveel er nog ontbreken. Standaard staan alleen de klassen aan waarin
+  al iemand iets indiende; een andere klas vink je zelf aan.
+- Je ziet elke ontvanger met naam en kan iemand uitvinken. Het onderwerp en de
+  tekst pas je aan zoals je wil.
+- Er vertrekt **pas iets als je op Versturen klikt**. Elke leerling krijgt een
+  **eigen bericht** van jou: niemand ziet wie nog een herinnering kreeg. De
+  berichten staan daarna in je Verzonden.
+- Krijtje gebruikt Smartschools eigen opstelvenster en kijkt voor elk bericht
+  na dat er precies één ontvanger is. Loopt er iets mis, dan stopt Krijtje en
+  zie je bij wie; wie al een bericht kreeg, krijgt geen tweede.
 
 ### Skore
 
@@ -288,7 +312,7 @@ Klik op **Uitgepakte extensie laden** en kies de map `krijtje` (de map waarin
 Open Smartschool en ga naar je berichten. Linksboven staat de schakelaar
 **Gesprekken**. Klik op het puzzelstukje rechtsboven in Chrome en zet Krijtje
 vast met de punaise. Een klik op het icoon opent het menu: elke functie
-(Gesprekken, Afdrukdienst, Documentenverkenner, Alles als één PDF, Skore-Vakcommentaar, de
+(Gesprekken, Afdrukdienst, Documentenverkenner, Alles als één PDF, de herinnering in de Uploadzone, Skore-Vakcommentaar, de
 zoomreparatie van Skore, Reserveren en de aanwezigheidsmelding) heeft daar een eigen
 schakelaar. Standaard staat alles aan; een wijziging geldt vanaf het volgende
 laden van de pagina, en de knop "Smartschool-tabblad herladen" doet dat meteen.
@@ -323,14 +347,15 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `gesprekken/` | de gespreksweergave in het postvak; `brug.js` draait in de pagina zelf voor de vensters van Smartschool |
 | `afdrukken/` | Stuur naar Afdrukdienst |
 | `documenten/` | de verkenner voor de documenten van een vak |
+| `herinnering/` | in de Uploadzone wie nog niets indiende een bericht sturen |
 | `samenvoegen/` | alle bestanden van een map of uploadmap als één pdf; `pdf-lib.min.js` is [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT), ongewijzigd op de verwijzing naar de source map na |
 | `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
 | `reserveren/` | lokalen en materiaal reserveren in één tabel |
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
-| `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat |
+| `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat; `venster.css` is het venster in de stijl van Smartschool, voor Alles als één PDF en de herinnering; `uploadzone.js` is de schakelaar Krijtje linksboven in de Uploadzone |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
-| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright); Alles als één PDF: `node test/samenvoegen.test.cjs` en `python test/samenvoegen-e2e/samenvoegen_test.py` (Playwright, pypdf, PyMuPDF, Pillow) |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright); Alles als één PDF: `node test/samenvoegen.test.cjs` en `python test/samenvoegen-e2e/samenvoegen_test.py` (Playwright, pypdf, PyMuPDF, Pillow); Herinnering: `node test/herinnering.test.cjs` en `python test/herinnering-e2e/herinnering_test.py` (Playwright, tegen dezelfde nepserver; er vertrekt niets). De nepservers laden `test/smartschool-stijl.css`, een uittreksel van Smartschools eigen stijl. |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 

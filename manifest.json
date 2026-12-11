@@ -72,6 +72,7 @@
         "samenvoegen/samenvoegen.js"
       ],
       "css": [
+        "instellingen/venster.css",
         "samenvoegen/samenvoegen.css"
       ],
       "run_at": "document_idle"
@@ -87,10 +88,32 @@
         "instellingen/aan.js",
         "samenvoegen/pdf-lib.min.js",
         "samenvoegen/logica.js",
-        "samenvoegen/samenvoegen.js"
+        "samenvoegen/samenvoegen.js",
+        "instellingen/uploadzone.js"
       ],
       "css": [
+        "instellingen/venster.css",
         "samenvoegen/samenvoegen.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/*"
+      ],
+      "include_globs": [
+        "*module=Uploadzone*"
+      ],
+      "js": [
+        "instellingen/aan.js",
+        "samenvoegen/logica.js",
+        "herinnering/logica.js",
+        "herinnering/herinnering.js",
+        "instellingen/uploadzone.js"
+      ],
+      "css": [
+        "instellingen/venster.css",
+        "herinnering/herinnering.css"
       ],
       "run_at": "document_idle"
     },

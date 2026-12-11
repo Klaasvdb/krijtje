@@ -5,9 +5,13 @@ de gewone weergave van Documenten, een uploadmap met ingediend werk en het
 afdrukcentrum. Vormen gelezen op het echte Smartschool op 2026-12-11, alle
 namen verzonnen.
 
-NB: een uploadmap met leerlingen erin is in het echt alleen gezien van de kant
-van iemand die indient. De boom van een leerkracht (met groepen) is afgeleid
-uit de JavaScript van de pagina.
+De boom van een leerkracht is op 2026-12-11 ook echt gelezen: een leerling is
+`user_<uploadmap>-<userID>-0-<ssID>`, met een vierkantje in het icoon als hij
+iets indiende. Groepen zijn afgeleid uit de JavaScript van de pagina.
+
+Voor Herinnering ook: Studiegenoten (de leden van het vak) en Smartschools
+opstelvenster (composeMessage, searchUsers). Een "verstuurd" bericht komt in
+U["berichten"] terecht; er gaat niets naar buiten.
 """
 from __future__ import annotations
 
@@ -17,6 +21,9 @@ import io
 import json
 import re
 import threading
+import secrets
+from email.parser import BytesParser
+from email.policy import default as standaardbeleid
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -112,6 +119,15 @@ def begin() -> None:
                ("user_500-22-0-77", "HERMANS Bas", [(30, "groepstaak.pdf", pdf("Groep", 1))], None)],
         geen_toegang={20},
         besteld=[], geupload=None,
+        # Studiegenoten: wie in het vak zit. In 4B dienden de meesten in; in 4C
+        # nog niemand. Baert Kobe staat in de boom zonder bestand.
+        klassen=[
+            ("4B", [(1, "Adams Noor"), (2, "Claes Sam"), (3, "Maes Finn"), (4, "Wouters Lotte"), (5, "Smets Lina"),
+                    (6, "Jacobs Mats"), (7, "De Smet Ilse"), (8, "Baert Kobe"), (9, "Nys Tibo"), (10, "Roels Ella"),
+                    (21, "Goossens Amy"), (22, "Hermans Bas"), (31, "Dubois Emma"), (32, "Peeters Lars")]),
+            ("4C", [(41, "Vermeulen Jonas"), (42, "Lambrechts Zoë")]),
+        ],
+        usc={}, berichten=[], weiger=set(),
     )
 
 
@@ -145,12 +161,22 @@ def gewone_pagina(p: int) -> str:
 
 
 def uploadzone() -> str:
-    return kader(f"""<table id="uploadzone" class="uploadzone"><tr><td width="200" valign="top"><div id="folders"><div id="uplzoneTree"><ul>
+    return kader(f"""<a href="javascript:oUploadzone.editUploadMap();" hidden>Nieuwe uploadmap</a>
+<table id="uploadzone" class="uploadzone"><tr><td width="200" valign="top"><div id="folders"><div id="uplzoneTree"><ul>
 <li id="tree_0"><a href="#">Uploadzone</a><ul><li id="uploadmap_500" rel="uploadmap"><a href="#">Taak functies 4B</a></li></ul></li>
-</ul></div></div></td><td valign="top"><div id="navigation"></div><div id="fileList">Kies een uploadmap.</div></td></tr></table>
+</ul></div></div></td><td width="32" valign="top"><div class="toolbar" id="toolbar"><div class="toolbar-top"></div>
+<div class="resize-handle" title="Formaat aanpassen" id="resizeHandle"></div><div class="toolbar-buttons" id="toolbarButtons">
+<div class="toolbar-spacer" id="toolbarSpacer2"></div>
+<div title="Nieuwe uploadmap" id="toolbarAddUploadMap" class="new-uploadmap"><div class="icon"></div></div>
+<div class="toolbar-spacer" id="toolbarSpacer1"></div>
+<div title="Downloaden" id="toolbarDownload" class="download" style="visibility: hidden; display: none;"><div class="icon"></div></div>
+<div title="Bewerken" id="toolbarEditUploadMap" class="edit-uploadmap" style="visibility: hidden; display: none;"><div class="icon"></div></div>
+</div></div></td><td valign="top"><div id="navigation"></div><div id="fileList">Kies een uploadmap.</div></td></tr></table>
 <script>document.querySelector("#uploadmap_500 > a").onclick = () => {{ document.getElementById("fileList").innerHTML =
 "<input type='hidden' id='formval_courseID' value='{C}'><input type='hidden' id='formval_mapID' value='500'>" +
-"<input type='hidden' id='formval_ssID' value='{SS}'><b>Taak functies 4B</b><p>Uploadmap</p>"; return false; }};</script>""",
+"<input type='hidden' id='formval_ssID' value='{SS}'><b>Taak functies 4B</b><p>Uploadmap</p>";
+for (const i of ["toolbarDownload", "toolbarEditUploadMap"]) document.getElementById(i).style.cssText = "visibility: visible; display: block;";
+return false; }};</script>""",
                  "Uploadzone").replace("</body>", IK + "</body>")
 
 
@@ -158,9 +184,37 @@ def klik(knoop: str) -> str:
     return "kl" + knoop.encode().hex()
 
 
-def knoop(rel: str, i: str, naam: str, kinderen: bool) -> dict:
+def knoop(rel: str, i: str, naam: str, kinderen: bool, bestanden: int = 0) -> dict:
+    # Zoals het echte icoon: met vierkantje als de leerling iets indiende.
+    ico = "/smsc/img/user_uni_square_blue/user_uni_square_blue_16x16.png" if bestanden else "/smsc/img/user_uni/user_uni_16x16.png"
     return {"attributes": {"id": i, "rel": rel, "clickurl": klik(i) if rel == "user" else "", "class": ""},
-            "state": "closed" if kinderen else "", "data": {"title": naam, "icon": "/x.png"}, "hasChildren": kinderen}
+            "state": "closed" if kinderen else "", "data": {"title": naam, "icon": ico if rel == "user" else "/x.png"},
+            "hasChildren": kinderen}
+
+
+def studiegenoten() -> dict:
+    """GET /classmates/api/v1/courses/<ss>/<course>/overview, zoals op 2026-12-11."""
+    groep = lambda i, naam, leden: {  # noqa: E731
+        "description": "", "id": i, "name": naam, "platformId": int(SS), "school": "Voorbeeldschool", "type": "class",
+        "visible": True, "members": [{"avatarUrl": "/x.png", "displayName": n, "platformId": int(SS), "userId": u} for u, n in leden]}
+    return {"teachers": [{"avatarUrl": "/x.png", "displayName": "Peeters Jan", "platformId": int(SS), "role": "main", "userId": 77}],
+            "classTitulars": [],
+            "studentGroups": [groep(100 + i, k, leden) for i, (k, leden) in enumerate(U["klassen"])]}
+
+
+def opstelvenster(usc: str) -> str:
+    """?module=Messages&file=composeMessage&boxType=inbox&composeType=0, ingekort."""
+    return f"""<!DOCTYPE html><html><body><form name="form" id="msgForm" method="post" action="" enctype="multipart/form-data">
+<input type="hidden" name="encryptedSender" value="0123456789abcdef0123456789abcdef">
+<input type="hidden" name="send" id="msgFormsend" value="refresh">
+<input type="hidden" name="origMsgID" value="0"><input type="hidden" name="composeAction" value="0">
+<input type="hidden" name="randomDir" value="rd{usc}"><input type="hidden" name="uniqueUsc" id="msgFormuniqueUsc" value="{usc}">
+<input type="hidden" name="showTab" value="tab1Container"><input type="hidden" name="delFile" value="0">
+<input type="hidden" id="composeTypeVal" value="0"><input type="hidden" id="msgIDVal" value="0">
+<input type="hidden" name="msgFormSelectedTab" value=""><input type="hidden" name="sendDate" value="">
+<input type="text" name="searchField0" id="searchField0"><input type="text" name="subject" id="subjectInput" value="">
+<select name="copyToLVS"><option value="dontCopyToLVS" selected>x</option></select>
+<textarea name="message"></textarea><input type="hidden" name="bcc" value="0"></form></body></html>"""
 
 
 def leerlingpagina(l) -> str:
@@ -195,6 +249,12 @@ class Handler(nepdoc.Handler):
                         # Zo stuurt Smartschool het echt: een Content-Type dat niets zegt.
                         return self.stuur(200, data, "application/x-www-form-urlencoded",
                                           {"Content-Disposition": f'attachment; filename="{naam}"'})
+        if u.path == f"/classmates/api/v1/courses/{SS}/{C}/overview":
+            return self.stuur(200, json.dumps(studiegenoten()), "application/json")
+        if q.get("module") == "Messages" and q.get("file") == "composeMessage" and q.get("composeType") == "0":
+            usc = secrets.token_hex(8)
+            U["usc"][usc] = []
+            return self.stuur(200, opstelvenster(usc))
         if u.path == "/printing-center/api/v1/print-presets/":
             return self.stuur(200, json.dumps([{"name": "Toetsen", "isDefault": True, "printSettings": [
                 {"id": "paper-format", "value": "A4"}, {"id": "double-sided", "value": "yes"}]}]), "application/json")
@@ -214,9 +274,9 @@ class Handler(nepdoc.Handler):
             if q.get("file") == "tree":
                 i = f.get("id", ["0"])[0]
                 if i == "uploadmap_500":
-                    uit = [knoop("user", k, n, False) for k, n, _, _ in U["leerlingen"]] + [knoop("group", "group_500-1", "Groep 1", True)]
+                    uit = [knoop("user", k, n, False, len(f)) for k, n, f, _ in U["leerlingen"]] + [knoop("group", "group_500-1", "Groep 1", True)]
                 elif i == "group_500-1":
-                    uit = [knoop("user", k, n, False) for k, n, _, _ in U["groep"]]
+                    uit = [knoop("user", k, n, False, len(f)) for k, n, f, _ in U["groep"]]
                 else:
                     uit = []
                 return self.stuur(200, json.dumps(uit))
@@ -228,6 +288,38 @@ class Handler(nepdoc.Handler):
                                       f"<data><details><loadpage>{html.escape(leerlingpagina(l))}</loadpage></details></data>"
                                       "</action></actions></response></server>", "text/xml")
             return self.fout("Uploadzone: onbekend commando")
+        if q.get("module") == "Messages" and q.get("file") == "searchUsers":
+            f = self.form(body)
+            een = lambda k: (f.get(k) or [""])[0]  # noqa: E731
+            usc = een("uniqueUsc")
+            if usc not in U["usc"]:
+                return self.fout("searchUsers: onbekende uniqueUsc")
+            if q.get("function") == "addUserToSelected":
+                if (een("typeId"), een("type"), een("ssid"), een("userlt")) != ("users", "0", SS, "0"):
+                    return self.fout("addUserToSelected: onverwachte velden " + json.dumps(f))
+                U["usc"][usc].append(int(een("id")))
+                return self.stuur(200, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<users><user><type>0</type>'
+                                  f'<ssID>{SS}</ssID><userID>{int(een("id"))}</userID><userLT>0</userLT></user></users>', "text/xml")
+            if q.get("function") == "countUsers":
+                return self.stuur(200, json.dumps({"amountTo": len(U["usc"][usc]), "amountCc": 0, "amountBcc": 0}))
+            return self.fout("searchUsers: onbekende functie")
+        if q.get("module") == "Messages" and q.get("file") == "composeMessage":
+            soort = self.headers.get("Content-Type") or ""
+            if "multipart/form-data" not in soort:
+                return self.fout("composeMessage: geen multipart")
+            bericht = BytesParser(policy=standaardbeleid).parsebytes(b"Content-Type: " + soort.encode() + b"\r\n\r\n" + body)
+            v = {d.get_param("name", header="content-disposition"): d.get_content() for d in bericht.iter_parts()}
+            aan = U["usc"].get(v.get("uniqueUsc"))
+            if v.get("send") != "send" or aan is None:
+                return self.fout("composeMessage: geen send of onbekende uniqueUsc")
+            if set(aan) & U["weiger"]:
+                return self.stuur(200, opstelvenster(v["uniqueUsc"]))  # het formulier komt terug: niet verstuurd
+            U["berichten"].append({"aan": list(aan), "onderwerp": v.get("subject"), "tekst": v.get("message"),
+                                   "lvs": v.get("copyToLVS")})
+            del U["usc"][v["uniqueUsc"]]
+            # Niet in het echt gezien (we versturen niets om het te zien): het
+            # venster sluit zich, zoals het opstelvenster na versturen doet.
+            return self.stuur(200, "<html><body><script>window.close();</script></body></html>")
         if u.path == "/Upload/Upload/index":
             # Alleen de bytes van de pdf, tussen %PDF en het laatste %%EOF.
             U["geupload"] = body[body.find(b"%PDF"):body.rfind(b"%%EOF") + 5]

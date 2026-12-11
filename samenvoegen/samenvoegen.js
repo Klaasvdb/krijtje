@@ -25,7 +25,7 @@
   if (uploadzone ? !document.getElementById("uploadzone") : !documenten) return;
   const afdrukken = await KrijtjeAan("afdrukken");
   if (!uploadzone) await KrijtjeAan("documenten"); // de verkenner zet zijn schakelaar eerst
-  if (document.getElementById("kp-balk")) return;
+  if (document.getElementById("kp-balk") || document.querySelector('[data-krijtje="pdf"]')) return;
 
   const el = (tag, cls, tekst) => {
     const e = document.createElement(tag);
@@ -257,18 +257,18 @@
   // ---------- het venster ----------
 
   function venster(titel) {
-    const achter = el("div", "kp-achter");
-    const v = el("div", "kp-venster");
+    const achter = el("div", "kv-achter");
+    const v = el("div", "kv-venster");
     v.setAttribute("role", "dialog");
     v.setAttribute("aria-modal", "true");
     v.setAttribute("aria-label", titel);
     v.tabIndex = -1;
-    const kop = el("div", "kp-kop");
-    const x = knop("kp-sluit", "×");
+    const kop = el("div", "kv-kop");
+    const x = knop("btn btn--close", "×");
     x.setAttribute("aria-label", "Sluiten");
-    kop.append(el("h2", "kp-titel", titel), x);
-    const lijf = el("div", "kp-lijf");
-    const voet = el("div", "kp-voet");
+    kop.append(el("h2", "smsc-title--1", titel), x);
+    const lijf = el("div", "kv-lijf");
+    const voet = el("div", "kv-voet");
     v.append(kop, lijf, voet);
     achter.append(v);
     document.body.append(achter);
@@ -294,20 +294,20 @@
     const { lijf, voet, sluit, signal } = venster(naarDruk ? "Verstuur naar afdrukdienst" : "Download alles als één PDF");
 
     const mapNaam = el("div", "kp-map");
-    const balk = el("div", "kp-balkje");
-    const vul = el("div", "kp-balkje__vul");
-    balk.append(vul);
+    const balk = el("progress", "kv-voortgang");
+    balk.max = 1;
+    balk.value = 0;
     const stand = el("div", "kp-stand");
     stand.setAttribute("aria-live", "polite");
     const mis = el("div", "kp-mis");
     mis.hidden = true;
-    const lijst = el("div", "kp-lijst");
+    const lijst = el("div", "kv-lijst");
     const leeg = el("details", "kp-leeg");
     leeg.hidden = true;
 
     const opties = el("div", "kp-opties");
     const vinkje = (tekst, aan) => {
-      const l = el("label", "kp-optie");
+      const l = el("label", "kv-optie");
       const i = el("input");
       i.type = "checkbox";
       i.checked = aan;
@@ -318,7 +318,7 @@
     const nieuwBlad = vinkje(`${uploadzone ? "Elke leerling" : "Elk bestand"} begint op een nieuw blad (voor dubbelzijdig afdrukken)`, wist("kp-nieuwblad", "1") === "1");
     const sub = vinkje("", false);
     sub.l.hidden = true;
-    const volg = el("label", "kp-optie");
+    const volg = el("label", "kv-optie");
     const kies = el("select");
     for (const [w, t] of [["naam", uploadzone ? "naam van de leerling" : "naam"], ["map", "zoals in Smartschool"]]) {
       const o = el("option", "", t);
@@ -331,8 +331,8 @@
     opties.append(volg);
 
     lijf.append(mapNaam, balk, stand, mis, lijst, leeg, opties);
-    const annuleer = knop("kp-knop", "Annuleren");
-    const ga = knop("kp-knop kp-knop--hoofd", "Even geduld...");
+    const annuleer = knop("btn btn--neutral", "Annuleren");
+    const ga = knop("btn btn--primary", "Even geduld...");
     ga.disabled = true;
     voet.append(annuleer, ga);
     annuleer.addEventListener("click", sluit);
@@ -358,7 +358,7 @@
       const wat = naarDruk ? "Verder naar afdrukdienst" : "Download PDF";
       ga.textContent = fout && g.length ? `${wat} zonder ${fout === 1 ? "dat bestand" : `die ${fout}`}` : wat;
       const uitgevinkt = alles.werken.filter((w) => w.uit).length;
-      stand.classList.remove("kp-fout");
+      stand.classList.remove("kv-fout");
       stand.textContent = !alles.werken.length ? "Hier staan geen bestanden."
         : `${bestanden(g.length)} in de pdf, samen ${bladz(S.totaal(g.map((w) => w.paginas), nieuwBlad.i.checked, g.map(samen)))}.` +
           (uitgevinkt ? ` ${uitgevinkt} uitgevinkt.` : "");
@@ -369,13 +369,13 @@
       mis.hidden = !fout.length;
       mis.replaceChildren();
       if (!fout.length) return;
-      mis.append(el("b", "", fout.length === 1 ? "1 bestand kan niet mee in de pdf" : `${fout.length} bestanden kunnen niet mee in de pdf`));
+      mis.append(el("h3", "smsc-title--3", fout.length === 1 ? "1 bestand kan niet mee in de pdf" : `${fout.length} bestanden kunnen niet mee in de pdf`));
       const ul = el("ul");
       for (const w of S.sorteer(fout, "naam")) {
         const li = el("li");
         li.append(el("span", "kp-mis__naam", toonNaam(w)), el("span", "kp-mis__reden", w.reden));
         if (w.url) {
-          const a = el("a", "kp-link", "apart downloaden");
+          const a = el("a", "kv-link", "apart downloaden");
           a.href = w.url;
           a.target = "_blank";
           a.rel = "noopener";
@@ -385,7 +385,7 @@
       }
       mis.append(ul);
       if (klaar && !bezig && fout.some((w) => w.opnieuw)) {
-        const o = knop("kp-link kp-opnieuw", "Opnieuw proberen");
+        const o = knop("kv-link kp-opnieuw", "Opnieuw proberen");
         o.addEventListener("click", () => verwerk(fout.filter((w) => w.opnieuw)));
         mis.append(o);
       }
@@ -395,18 +395,18 @@
       const hoogte = lijst.scrollTop;
       lijst.replaceChildren();
       for (const w of S.sorteer(alles.werken.filter((x) => x.staat === "goed"), kies.value)) {
-        const l = el("label", "kp-werk" + (w.uit ? " kp-werk--uit" : ""));
+        const l = el("label", "kv-rij" + (w.uit ? " kv-rij--uit" : ""));
         const i = el("input");
         i.type = "checkbox";
         i.checked = !w.uit;
         i.disabled = bezig;
-        i.addEventListener("change", () => { w.uit = !i.checked; l.classList.toggle("kp-werk--uit", w.uit); tekenKnop(); });
-        const naam = el("span", "kp-werk__naam");
+        i.addEventListener("change", () => { w.uit = !i.checked; l.classList.toggle("kv-rij--uit", w.uit); tekenKnop(); });
+        const naam = el("span", "kv-rij__naam");
         if (w.groep) naam.append(el("b", "", w.groep), " ");
         naam.append(w.naam);
         l.append(i, naam);
-        if (w.waarschuwing) l.append(el("span", "kp-werk__let", "let op: " + w.waarschuwing));
-        l.append(el("span", "kp-werk__info", w.soort === "foto" ? "foto" : w.paginas + " blz."));
+        if (w.waarschuwing) l.append(el("span", "kv-rij__info", "let op: " + w.waarschuwing));
+        l.append(el("span", "kv-rij__info", w.soort === "foto" ? "foto" : w.paginas + " blz."));
         lijst.append(l);
       }
       lijst.hidden = !lijst.children.length;
@@ -422,7 +422,7 @@
       tekenKnop();
       let n = 0;
       const tel = () => {
-        vul.style.width = (werken.length ? (n / werken.length) * 100 : 100) + "%";
+        balk.value = werken.length ? n / werken.length : 1;
         stand.textContent = `Bestanden ophalen: ${n} van ${werken.length}`;
       };
       tel();
@@ -444,7 +444,7 @@
       alles = { werken: [], submappen: [], leeg: [] };
       teken();
       balk.hidden = false;
-      vul.style.width = "0";
+      balk.value = 0;
       stand.textContent = "Map lezen...";
       try {
         const l = await bron.lijst(plek, sub.i.checked, signal, (t) => { if (nr === ronde) stand.textContent = t; });
@@ -457,7 +457,7 @@
         if (signal.aborted || nr !== ronde) return;
         balk.hidden = true;
         stand.textContent = "Kon de map niet lezen: " + e.message;
-        stand.classList.add("kp-fout");
+        stand.classList.add("kv-fout");
         return;
       }
       mapNaam.textContent = alles.titel;
@@ -492,7 +492,7 @@
           nieuwBlad: nieuwBlad.i.checked, titel: alles.titel,
           voortgang: async (i) => {
             if (signal.aborted) throw new Error("gestopt");
-            vul.style.width = (i / werken.length) * 100 + "%";
+            balk.value = i / werken.length;
             stand.textContent = `Samenvoegen: ${i + 1} van ${werken.length}`;
             await adem();
           },
@@ -523,7 +523,7 @@
       teken();
       if (fout) {
         stand.textContent = "Samenvoegen mislukt, er is geen pdf gemaakt. " + (fout.message || fout);
-        stand.classList.add("kp-fout");
+        stand.classList.add("kv-fout");
       } else {
         stand.textContent = `Gedownload: ${naam}`;
         annuleer.textContent = "Sluiten";
@@ -533,30 +533,64 @@
     begin();
   }
 
-  // ---------- de knoppen, linksboven ----------
+  // ---------- de knoppen ----------
+  //
+  // In de Uploadzone als symbolen in Smartschools werkbalk (de middenbalk
+  // naast de boom), achter Downloaden, zoals de gebruiker het wil. Die werkbalk
+  // stijlt elk div erin zelf (.toolbar-buttons div, div div): 30 op 28, het
+  // icoon in het midden. Elders (Documenten), of als die werkbalk er niet is,
+  // als knoppen linksboven.
 
-  const groep = el("div", "kp-knoppen");
+  const werkbalk = uploadzone ? document.getElementById("toolbarButtons") : null;
+  const knoppen = [];
+
+  const balkKnop = (titel, ico, doel) => {
+    const b = el("div");
+    b.title = titel;
+    b.setAttribute("role", "button");
+    b.setAttribute("aria-label", titel);
+    b.tabIndex = 0;
+    b.dataset.krijtje = doel;
+    const i = el("div", "icon");
+    i.style.backgroundImage = icoon(ico + "_24x24" + (ico.startsWith("svg/") ? ".svg" : ".png"));
+    b.append(i);
+    b.addEventListener("click", () => open(doel));
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(doel); } });
+    const na = [...werkbalk.querySelectorAll("[data-krijtje]")].pop() || document.getElementById("toolbarDownload");
+    if (na && na.parentElement === werkbalk) na.after(b); else werkbalk.append(b);
+    return b;
+  };
+
+  const groep = el("div", "kv-knoppen");
   groep.id = "kp-balk";
-  const maak = (tekst, ico, doel) => {
-    const b = knop("kp-start", "");
-    const i = el("span", "kp-start__ico");
-    i.style.backgroundImage = icoon(ico);
+  const startKnop = (tekst, ico, doel) => {
+    const b = knop("btn btn--neutral", "");
+    const i = el("span", "kv-ico");
+    i.style.backgroundImage = icoon(ico + "_16x16" + (ico.startsWith("svg/") ? ".svg" : ".png"));
     b.append(i, el("span", "", tekst));
     b.addEventListener("click", () => open(doel));
     groep.append(b);
     return b;
   };
-  const starters = [maak("Download alles als één PDF bestand", "img/mime_pdf/mime_pdf_24x24.png", "pdf")];
-  if (afdrukken) starters.push(maak("Verstuur naar afdrukdienst", "svg/printer/printer_24x24.svg", "druk"));
 
-  // Staat de schakelaar van de verkenner er, dan ernaast; anders op die plek.
-  const schakel = document.getElementById("dv-schakel");
-  if (schakel) { schakel.classList.add("kp-naast"); schakel.append(groep); } else hoofd.prepend(groep);
+  const maak = werkbalk ? balkKnop : startKnop;
+  knoppen.push(maak("Download alles als één PDF bestand", "img/mime_pdf/mime_pdf", "pdf"));
+  if (afdrukken) knoppen.push(maak("Verstuur naar afdrukdienst", "svg/printer/printer", "druk"));
+
+  if (!werkbalk) {
+    // Staat de schakelaar van de verkenner er, dan ernaast; anders op die plek.
+    const schakel = document.getElementById("dv-schakel");
+    if (schakel) { schakel.classList.add("kp-naast"); schakel.append(groep); } else hoofd.prepend(groep);
+  }
 
   if (uploadzone) {
     const kijk = () => {
       const uit = !uploadBron.plek();
-      for (const b of starters) { b.disabled = uit; b.title = uit ? "Klik eerst een uploadmap aan" : ""; }
+      for (const b of knoppen) {
+        // In de werkbalk zoals Smartschools eigen knoppen daar: alleen te zien als er iets gekozen is.
+        if (werkbalk) b.style.display = uit ? "none" : "block";
+        else { b.disabled = uit; b.title = uit ? "Klik eerst een uploadmap aan" : ""; }
+      }
     };
     new MutationObserver(kijk).observe(document.getElementById("uploadzone"), { childList: true, subtree: true });
     kijk();

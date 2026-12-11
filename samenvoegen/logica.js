@@ -67,6 +67,7 @@
       const titel = k && k.data && typeof k.data === "object" ? k.data.title : k && k.data;
       return {
         id: String(a.id || ""), soort: a.rel || "", klik: a.clickurl || "", naam: schoon(titel),
+        icoon: String((k && k.data && typeof k.data === "object" && k.data.icon) || ""),
         kinderen: Array.isArray(k && k.children) ? k.children.map(knoop) : [],
         meer: !!(k && k.hasChildren),
       };
