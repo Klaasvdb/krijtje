@@ -10,9 +10,13 @@ server van Krijtje, geen analyse, geen reclame en geen tracking.
 - Krijtje praat alleen met **jouw eigen Smartschool** (`*.smartschool.be`),
   met je bestaande aanmelding in de browser, en doet daar dezelfde aanroepen
   als de Smartschool-pagina zelf: berichten lezen, een bericht op gelezen
-  zetten, een antwoord versturen, mappen beheren, een printopdracht plaatsen,
+  zetten, een antwoord versturen, mappen beheren, de bestanden van een map of uploadmap ophalen, een
+  printopdracht plaatsen,
   het uurregister invullen, lokalen en materiaal
   reserveren (met je eigen lessen uit de Planner ernaast).
+- Bestanden samenvoegen tot één pdf gebeurt **in je eigen browser**. Ingediend
+  werk van leerlingen gaat naar geen enkele andere dienst, en pas naar de
+  afdrukdienst van Smartschool als je op **Bestellen** klikt.
 - Wat Krijtje schrijft, gebeurt alleen nadat jij op een knop drukt.
 - Berichten, leerlingnamen en afwezigheden worden alleen in het geheugen van
   de browser gehouden zolang je ze bekijkt, en nergens anders bewaard.
@@ -22,7 +26,8 @@ server van Krijtje, geen analyse, geen reclame en geen tracking.
 - het adres van je school (bv. `jouwschool.smartschool.be`), zodat de
   aanwezigheidsmelding weet waar ze moet kijken;
 - je instellingen (welke functies aan staan, sortering, filter, breedte van
-  de lijst, dichtgeklapte categorieën bij Reserveren);
+  de lijst, dichtgeklapte categorieën bij Reserveren, volgorde en nieuw blad
+  bij Alles als één PDF);
 - welke lesuren al een aanwezigheidsvraag kregen, voor vandaag.
 
 Verwijder je Krijtje, dan verdwijnt dit allemaal.

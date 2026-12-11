@@ -125,6 +125,36 @@ Er wordt pas iets veranderd na een klik, een toets of een sleepbeweging van
 jou. Een webpagina die in Smartschool zelf gemaakt is, hernoem je nog via de
 gewone weergave.
 
+### Alles als één PDF
+
+![Alles als één PDF: de bestanden per leerling, en bovenaan met naam wat niet mee kan](docs/samenvoegen.png)
+
+Twee knoppen linksboven, bij een map in **Documenten** (ook in de verkenner) en
+bij een uploadmap in de **Uploadzone**:
+
+- **Download alles als één PDF bestand** haalt alle bestanden op en voegt ze
+  samen tot één pdf.
+- **Verstuur naar afdrukdienst** doet hetzelfde en opent dan het venster Stuur
+  naar Afdrukdienst. Er wordt pas besteld als je daar op **Bestellen** klikt.
+
+Eerst zie je wat er in de pdf komt. Een dubbele of oude versie vink je uit.
+
+- **Pdf's en foto's** (jpg, png en zo) gaan mee. Een foto van een telefoon staat
+  rechtop en vult een A4.
+- **Wat niet mee kan, staat met naam bovenaan**, in het rood: een Word-document,
+  een kapotte of beveiligde pdf, een bestand zonder toegang. Je downloadt het
+  van daar apart. Er valt nooit stil een werk weg: telt Smartschool bij een
+  leerling meer bestanden dan Krijtje vond, dan staat dat er ook.
+- **Dubbelzijdig afdrukken**: elke leerling (of elk bestand) begint op een nieuw
+  blad. Dat kan je uitzetten.
+- **Volgorde**: op naam van de leerling, of zoals in Smartschool. Een groepswerk
+  komt er één keer in.
+- **Submappen** zitten er niet in, tenzij je dat aanvinkt.
+
+Alles gebeurt in je browser, met [pdf-lib](https://pdf-lib.js.org). Word omzetten
+naar pdf kan een browser niet; Smartschool toont Word via Microsoft, en daar
+stuurt Krijtje niets heen. Een foto in HEIC (iPhone) kan Chrome niet lezen.
+
 ### Skore
 
 Twee dingen in het puntenboek: het blijft staan bij elke zoom, en een knop
@@ -258,7 +288,7 @@ Klik op **Uitgepakte extensie laden** en kies de map `krijtje` (de map waarin
 Open Smartschool en ga naar je berichten. Linksboven staat de schakelaar
 **Gesprekken**. Klik op het puzzelstukje rechtsboven in Chrome en zet Krijtje
 vast met de punaise. Een klik op het icoon opent het menu: elke functie
-(Gesprekken, Afdrukdienst, Documentenverkenner, Skore-Vakcommentaar, de
+(Gesprekken, Afdrukdienst, Documentenverkenner, Alles als één PDF, Skore-Vakcommentaar, de
 zoomreparatie van Skore, Reserveren en de aanwezigheidsmelding) heeft daar een eigen
 schakelaar. Standaard staat alles aan; een wijziging geldt vanaf het volgende
 laden van de pagina, en de knop "Smartschool-tabblad herladen" doet dat meteen.
@@ -293,13 +323,14 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `gesprekken/` | de gespreksweergave in het postvak; `brug.js` draait in de pagina zelf voor de vensters van Smartschool |
 | `afdrukken/` | Stuur naar Afdrukdienst |
 | `documenten/` | de verkenner voor de documenten van een vak |
+| `samenvoegen/` | alle bestanden van een map of uploadmap als één pdf; `pdf-lib.min.js` is [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT), ongewijzigd op de verwijzing naar de source map na |
 | `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
 | `reserveren/` | lokalen en materiaal reserveren in één tabel |
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
 | `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
-| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright) |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright); Alles als één PDF: `node test/samenvoegen.test.cjs` en `python test/samenvoegen-e2e/samenvoegen_test.py` (Playwright, pypdf, PyMuPDF, Pillow) |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 
@@ -310,4 +341,5 @@ zet er geen namen of berichten van leerlingen in.
 
 ## Licentie
 
-MIT, zie `LICENSE`.
+MIT, zie `LICENSE`. De meegeleverde bibliotheek pdf-lib is ook MIT, zie
+`samenvoegen/pdf-lib.LICENSE.md`.

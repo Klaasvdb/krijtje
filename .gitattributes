@@ -4,3 +4,4 @@ winkel/ export-ignore
 .gitattributes export-ignore
 .gitignore export-ignore
 .github/ export-ignore
+samenvoegen/pdf-lib.min.js -text -diff

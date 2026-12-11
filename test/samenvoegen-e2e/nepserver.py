@@ -1,0 +1,247 @@
+"""Een nep-Smartschool voor Samenvoegen: Documenten, Uploadzone en afdrukcentrum.
+
+Bouwt voort op de nepserver van de verkenner en voegt toe wat die niet heeft:
+de gewone weergave van Documenten, een uploadmap met ingediend werk en het
+afdrukcentrum. Vormen gelezen op het echte Smartschool op 2026-12-11, alle
+namen verzonnen.
+
+NB: een uploadmap met leerlingen erin is in het echt alleen gezien van de kant
+van iemand die indient. De boom van een leerkracht (met groepen) is afgeleid
+uit de JavaScript van de pagina.
+"""
+from __future__ import annotations
+
+import html
+import importlib.util
+import io
+import json
+import re
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import fitz
+from PIL import Image
+from pypdf import PdfReader, PdfWriter
+
+_spec = importlib.util.spec_from_file_location(
+    "nepdoc", Path(__file__).resolve().parent.parent / "documenten-e2e" / "nepserver.py")
+nepdoc = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(nepdoc)
+C, SS, kader = nepdoc.C, nepdoc.SS, nepdoc.kader
+
+DOCX = b"PK\x03\x04" + b"\0" * 200
+
+
+# ---------- verzonnen bestanden ----------
+
+def pdf(tekst: str, n: int = 1) -> bytes:
+    d = fitz.open()
+    for i in range(n):
+        d.new_page(width=595, height=842).insert_text((60, 80), f"{tekst} blz {i + 1}", fontsize=20)
+    return d.tobytes()
+
+
+def pdf_met_veld(tekst: str) -> bytes:
+    d = fitz.open()
+    p = d.new_page(width=595, height=842)
+    w = fitz.Widget()
+    w.field_name, w.field_type, w.field_value = "antwoord", fitz.PDF_WIDGET_TYPE_TEXT, tekst
+    w.rect = fitz.Rect(60, 60, 300, 90)
+    p.add_widget(w)
+    return d.tobytes()
+
+
+def pdf_met_wachtwoord() -> bytes:
+    w = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf("geheim"))))
+    w.encrypt("wachtwoord")
+    uit = io.BytesIO()
+    w.write(uit)
+    return uit.getvalue()
+
+
+def foto_gedraaid() -> bytes:
+    """Een telefoonfoto: liggend bewaard (rood links, blauw rechts), EXIF zegt
+    'draai 90 graden'. Goed getoond staat ze rechtop, met rood boven."""
+    im = Image.new("RGB", (800, 600), (0, 0, 255))
+    im.paste((255, 0, 0), (0, 0, 400, 600))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    uit = io.BytesIO()
+    im.save(uit, "JPEG", exif=exif, quality=92)
+    return uit.getvalue()
+
+
+def png_doorzichtig() -> bytes:
+    uit = io.BytesIO()
+    Image.new("RGBA", (500, 300), (0, 0, 0, 0)).save(uit, "PNG")
+    return uit.getvalue()
+
+
+def begin() -> None:
+    S = nepdoc.S
+    S.clear()
+    S.update(nepdoc.begin())
+    inhoud = {
+        201: ("Cursus.pdf", pdf("Cursus", 3)), 202: ("Oefeningen.docx", DOCX),
+        203: ("Reeks.pdf", pdf("Reeks", 2)), 205: ("Jaarplanning.xlsx", DOCX), 206: ("Applet.html", b"<html>"),
+    }
+    for i, (naam, data) in inhoud.items():
+        S["docs"][i].update(bestand=naam, inhoud=data)
+    # Een bestand waarvan de naam liegt: het heet pdf, maar is een foto.
+    S["docs"][207] = {**S["docs"][201], "id": 207, "naam": "Bordfoto.pdf", "volgorde": 50, "ouder": 101,
+                      "bestand": "Bordfoto.pdf", "inhoud": foto_gedraaid()}
+    U.clear()
+    U.update(
+        leerlingen=[
+            # knoop, naam, [(fileID, naam, inhoud)], teller (None: klopt)
+            ("user_500-4-0-77", "WOUTERS Lotte", [(14, "taak lotte.pdf", pdf("Lotte", 2))], None),
+            ("user_500-1-0-77", "ADAMS Noor", [(11, "taak noor.pdf", pdf("Noor", 1))], None),
+            ("user_500-2-0-77", "CLAES Sam", [(12, "IMG_0012.jpg", foto_gedraaid()), (13, "IMG_0013.png", png_doorzichtig())], None),
+            ("user_500-3-0-77", "MAES Finn", [(15, "taak finn.docx", DOCX)], None),
+            ("user_500-5-0-77", "SMETS Lina", [(16, "taak lina.pdf", pdf_met_wachtwoord())], None),
+            ("user_500-6-0-77", "JACOBS Mats", [(17, "taak mats.pdf", pdf("Mats", 3)[:700])], None),
+            ("user_500-7-0-77", "DE SMET Ilse", [(18, "invulblad.pdf", pdf_met_veld("antwoord tweeenveertig"))], None),
+            ("user_500-8-0-77", "BAERT Kobe", [], None),
+            ("user_500-9-0-77", "NYS Tibo", [(19, "taak tibo.pdf", pdf("Tibo", 1))], 2),  # Smartschool telt er 2
+            ("user_500-10-0-77", "ROELS Ella", [(20, "taak ella.pdf", pdf("Ella", 1))], None),  # eerst geen toegang
+        ],
+        # Groepswerk: het bestand staat bij elk lid.
+        groep=[("user_500-21-0-77", "GOOSSENS Amy", [(30, "groepstaak.pdf", pdf("Groep", 1))], None),
+               ("user_500-22-0-77", "HERMANS Bas", [(30, "groepstaak.pdf", pdf("Groep", 1))], None)],
+        geen_toegang={20},
+        besteld=[], geupload=None,
+    )
+
+
+U: dict = {}
+
+
+def alle_leerlingen():
+    return U["leerlingen"] + U["groep"]
+
+
+# ---------- pagina's ----------
+
+IK = '<script>window.x={"initialScope":{"user":{"id":"77_1_0"}}}</script>'
+
+
+def gewone_pagina(p: int) -> str:
+    rijen = ""
+    for d in nepdoc.kinderen(p):
+        i, naam = d["id"], html.escape(d["naam"])
+        if d["map"]:
+            link = f'<a href="/Documents/Index/Index/courseID/{C}/parentID/{i}/ssID/{SS}" title="{naam}" class="smsc_cm_link">{naam}</a>'
+        else:
+            link = (f'<!-- BEGIN realurl --><a target="_blank" href="/Documents/Wopi/Index/docID/{i}/courseID/{C}/mode/view/ssID/{SS}" '
+                    f'title="{naam}" index="0" class="smsc_cm_link smsc-download__link ">{naam}&nbsp;'
+                    f'<a href="/Documents/Download/Index/htm/0/courseID/{C}/docID/{i}/ssID/{SS}" title="Download" '
+                    f'class="js-download-link" download>v</a></a><!-- END realurl -->')
+        rijen += f'<div id="docID_{i}" class="smsc_cm_body_row "><div class="smsc_cm_body_row_block"><div class="name">{link}</div></div></div>'
+    pad = "".join(f'<div class="breadcrumb_url">{html.escape(d["naam"])}</div>' for d in nepdoc.pad_naar(p))
+    return kader(f'<div class="smsc_cm_breadcrumb "><div class="breadcrumb_url">Documenten</div>{pad}</div>'
+                 f'<div class="smsc_cm_body">{rijen}</div>').replace("</body>", IK + "</body>")
+
+
+def uploadzone() -> str:
+    return kader(f"""<table id="uploadzone" class="uploadzone"><tr><td width="200" valign="top"><div id="folders"><div id="uplzoneTree"><ul>
+<li id="tree_0"><a href="#">Uploadzone</a><ul><li id="uploadmap_500" rel="uploadmap"><a href="#">Taak functies 4B</a></li></ul></li>
+</ul></div></div></td><td valign="top"><div id="navigation"></div><div id="fileList">Kies een uploadmap.</div></td></tr></table>
+<script>document.querySelector("#uploadmap_500 > a").onclick = () => {{ document.getElementById("fileList").innerHTML =
+"<input type='hidden' id='formval_courseID' value='{C}'><input type='hidden' id='formval_mapID' value='500'>" +
+"<input type='hidden' id='formval_ssID' value='{SS}'><b>Taak functies 4B</b><p>Uploadmap</p>"; return false; }};</script>""",
+                 "Uploadzone").replace("</body>", IK + "</body>")
+
+
+def klik(knoop: str) -> str:
+    return "kl" + knoop.encode().hex()
+
+
+def knoop(rel: str, i: str, naam: str, kinderen: bool) -> dict:
+    return {"attributes": {"id": i, "rel": rel, "clickurl": klik(i) if rel == "user" else "", "class": ""},
+            "state": "closed" if kinderen else "", "data": {"title": naam, "icon": "/x.png"}, "hasChildren": kinderen}
+
+
+def leerlingpagina(l) -> str:
+    _, naam, files, teller = l
+    blokken = "".join(f"""<div class='fileimgholder'></div>
+<div class='correctioninfo ' id="correctioninfo_{i}"><div><div style="float:left">
+<span><a target='_blank' href='/?module=Uploadzone&file=wopi&fileID={i}&ssID={SS}&hash=a'>{html.escape(n)}</a>&nbsp;<a href="/?module=Uploadzone&file=download&function=downloaduploadfile&courseID={C}&mapID=500&fileID={i}&ssID={SS}&hash=b" title="Download"><img src="/x.png"></a></span><br>
+<span class="uploaddetail">{html.escape(naam)} op 2026-12-04 om 10:52</span></div></div></div>""" for i, n, _ in files)
+    n = len(files) if teller is None else teller
+    return (f"<div class=\"fileinfo\">Bestanden van&nbsp;{html.escape(naam)}</div>"
+            f"<div class=\"fileinfogrey\">Aantal ingediende bestanden:&nbsp;{n}</div>"
+            f"<div class=\"fileinfowhite\">Aantal verbeterde bestanden:&nbsp;0</div>"
+            f"<div class=\"fileinfocorrection\">Ingediende bestanden</div>{blokken}")
+
+
+class Handler(nepdoc.Handler):
+    def _get(self):
+        u = urlsplit(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        m = re.fullmatch(rf"/Documents/Index/Index/courseID/{C}(?:/parentID/(\d+))?/ssID/{SS}", u.path)
+        if m:
+            return self.stuur(200, gewone_pagina(int(m.group(1) or 0)))
+        if q.get("module") == "Uploadzone" and q.get("file") == "index":
+            return self.stuur(200, uploadzone())
+        if q.get("function") == "downloaduploadfile":
+            i = int(q["fileID"])
+            if i in U["geen_toegang"]:
+                return self.stuur(200, "<html>Geen toegang</html>")
+            for _, _, files, _ in alle_leerlingen():
+                for fid, naam, data in files:
+                    if fid == i:
+                        # Zo stuurt Smartschool het echt: een Content-Type dat niets zegt.
+                        return self.stuur(200, data, "application/x-www-form-urlencoded",
+                                          {"Content-Disposition": f'attachment; filename="{naam}"'})
+        if u.path == "/printing-center/api/v1/print-presets/":
+            return self.stuur(200, json.dumps([{"name": "Toetsen", "isDefault": True, "printSettings": [
+                {"id": "paper-format", "value": "A4"}, {"id": "double-sided", "value": "yes"}]}]), "application/json")
+        if u.path == "/upload/api/v1/get-upload-directory":
+            return self.stuur(200, json.dumps({"uploadDir": "map1"}), "application/json")
+        if u.path == "/upload/api/v1/files/map1":
+            return self.stuur(200, json.dumps([{"name": "x"}] if U["geupload"] else []), "application/json")
+        if u.path.startswith("/smsc/svg/") or u.path.startswith("/smsc/img/mime_"):
+            return self.stuur(200, nepdoc.icoon("pdf" if "pdf" in u.path else "folder" if "folder" in u.path else "x"), "image/svg+xml")
+        return super()._get()
+
+    def _post(self, body: bytes):
+        u = urlsplit(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if q.get("module") == "Uploadzone":
+            f = self.form(body)
+            if q.get("file") == "tree":
+                i = f.get("id", ["0"])[0]
+                if i == "uploadmap_500":
+                    uit = [knoop("user", k, n, False) for k, n, _, _ in U["leerlingen"]] + [knoop("group", "group_500-1", "Groep 1", True)]
+                elif i == "group_500-1":
+                    uit = [knoop("user", k, n, False) for k, n, _, _ in U["groep"]]
+                else:
+                    uit = []
+                return self.stuur(200, json.dumps(uit))
+            xml = (f.get("command") or [""])[0]
+            m = re.search(r"<subsystem>page</subsystem><action>(\w+)</action>", xml)
+            for l in alle_leerlingen():
+                if m and m.group(1) == klik(l[0]):
+                    return self.stuur(200, '<?xml version="1.0"?><server><response><status>ok</status><actions><action>'
+                                      f"<data><details><loadpage>{html.escape(leerlingpagina(l))}</loadpage></details></data>"
+                                      "</action></actions></response></server>", "text/xml")
+            return self.fout("Uploadzone: onbekend commando")
+        if u.path == "/Upload/Upload/index":
+            # Alleen de bytes van de pdf, tussen %PDF en het laatste %%EOF.
+            U["geupload"] = body[body.find(b"%PDF"):body.rfind(b"%%EOF") + 5]
+            return self.stuur(200, "{}", "application/json")
+        if u.path == "/printing-center/api/v1/print-jobs/":
+            U["besteld"].append(json.loads(body))
+            return self.stuur(200, "{}", "application/json")
+        return super()._post(body)
+
+
+def start(poort: int = 0, ssl_context=None) -> ThreadingHTTPServer:
+    begin()
+    srv = ThreadingHTTPServer(("127.0.0.1", poort), Handler)
+    if ssl_context is not None:
+        srv.socket = ssl_context.wrap_socket(srv.socket, server_side=True)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv

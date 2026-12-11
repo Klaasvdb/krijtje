@@ -62,6 +62,40 @@
     },
     {
       "matches": [
+        "https://*.smartschool.be/Documents/Index*",
+        "https://*.smartschool.be/Documents/Admin/Index*"
+      ],
+      "js": [
+        "instellingen/aan.js",
+        "samenvoegen/pdf-lib.min.js",
+        "samenvoegen/logica.js",
+        "samenvoegen/samenvoegen.js"
+      ],
+      "css": [
+        "samenvoegen/samenvoegen.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/*"
+      ],
+      "include_globs": [
+        "*module=Uploadzone*"
+      ],
+      "js": [
+        "instellingen/aan.js",
+        "samenvoegen/pdf-lib.min.js",
+        "samenvoegen/logica.js",
+        "samenvoegen/samenvoegen.js"
+      ],
+      "css": [
+        "samenvoegen/samenvoegen.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
         "https://*.smartschool.be/*"
       ],
       "include_globs": [

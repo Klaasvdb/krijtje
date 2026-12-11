@@ -1,0 +1,78 @@
+/* Krijtje, Samenvoegen. Kleuren uit Smartschool zelf: #262626 tekst, #868686
+   grijs, #ccc lijnen, #278dd7 accent. Alles met het voorvoegsel kp-. */
+
+/* ---------- de knoppen linksboven ---------- */
+
+.kp-knoppen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 15px 4px; }
+#dv-schakel.kp-naast { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+#dv-schakel .kp-knoppen { margin: 0; }
+.kp-start {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 8px;
+  border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #262626;
+  font: 600 13px "Open Sans", Arial, sans-serif; cursor: pointer;
+}
+.kp-start:hover:not(:disabled) { background: #f1f1f1; }
+.kp-start:focus-visible { outline: 2px solid #278dd7; outline-offset: 1px; }
+.kp-start:disabled { opacity: .5; cursor: default; }
+.kp-start__ico { width: 20px; height: 20px; background: center / 20px no-repeat; }
+
+/* ---------- het venster ---------- */
+
+.kp-achter {
+  position: fixed; inset: 0; z-index: 100000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(38, 38, 38, .45);
+  white-space: normal; text-align: left; line-height: 1.4;
+  font-family: "Open Sans", Arial, sans-serif; font-size: 14px; color: #262626;
+}
+.kp-achter [hidden] { display: none !important; }
+.kp-venster {
+  display: flex; flex-direction: column; box-sizing: border-box;
+  width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+  background: #fff; border-radius: 6px; box-shadow: 0 8px 32px rgba(0, 0, 0, .25); outline: none;
+}
+.kp-kop { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+.kp-titel { margin: 0; font-size: 18px; font-weight: 600; color: #262626; }
+.kp-sluit {
+  width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent;
+  font-size: 22px; line-height: 1; color: #868686; cursor: pointer;
+}
+.kp-sluit:hover { background: #f1f1f1; color: #262626; }
+.kp-lijf { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 4px 20px 12px; overflow: auto; }
+.kp-lijf > * { flex-shrink: 0; }
+.kp-map { font-weight: 600; }
+.kp-map:empty { display: none; }
+.kp-balkje { height: 6px; border-radius: 3px; background: #eee; overflow: hidden; }
+.kp-balkje__vul { width: 0; height: 100%; background: #278dd7; transition: width .2s; }
+.kp-fout { color: #c0392b; }
+
+.kp-mis { padding: 10px 12px; border: 1px solid #e0a89f; border-radius: 4px; background: #fdf1ef; }
+.kp-mis ul { margin: 4px 0 0; padding: 0; list-style: none; max-height: 170px; overflow: auto; }
+.kp-mis li { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 3px 0; }
+.kp-mis__naam { font-weight: 600; overflow-wrap: anywhere; }
+.kp-mis__reden { color: #8a2f22; }
+.kp-link { padding: 0; border: 0; background: none; font: inherit; color: #1f78b9; cursor: pointer; text-decoration: none; }
+.kp-link:hover { text-decoration: underline; }
+.kp-opnieuw { margin-top: 4px; }
+
+.kp-lijst { border: 1px solid #ccc; border-radius: 4px; max-height: 260px; overflow: auto; }
+.kp-werk { display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 10px; font-weight: 400; cursor: pointer; }
+.kp-werk + .kp-werk { border-top: 1px solid #eee; }
+.kp-werk input, .kp-optie input { margin: 0; flex-shrink: 0; }
+.kp-werk__naam { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kp-werk__naam b { margin-right: 4px; }
+.kp-werk__info { color: #868686; font-size: 12px; white-space: nowrap; }
+.kp-werk__let { color: #8a5a00; font-size: 12px; }
+.kp-werk--uit .kp-werk__naam { color: #868686; text-decoration: line-through; }
+.kp-leeg { font-size: 13px; color: #666; }
+.kp-leeg summary { cursor: pointer; }
+
+.kp-opties { display: flex; flex-direction: column; gap: 6px; }
+.kp-optie { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; }
+.kp-optie select { padding: 3px 6px; border: 1px solid #ccc; border-radius: 4px; background: #fff; font: inherit; color: inherit; }
+.kp-voet { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 20px 16px; border-top: 1px solid #eee; }
+.kp-knop { padding: 6px 16px; border: 1px solid #ccc; border-radius: 4px; background: #fff; font: inherit; color: #262626; cursor: pointer; }
+.kp-knop:hover { background: #f1f1f1; }
+.kp-knop--hoofd { background: #278dd7; border-color: #278dd7; color: #fff; font-weight: 600; }
+.kp-knop--hoofd:hover { background: #1f78b9; }
+.kp-knop:disabled { opacity: .55; cursor: default; }
