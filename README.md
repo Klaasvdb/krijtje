@@ -17,6 +17,7 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 ## Wat het doet
 
 - [Gesprekken](#gesprekken): je berichten als gesprekken, zoals in een mailprogramma
+- [Berichten schrijven in het venster](#berichten-schrijven-in-het-venster): geen pop-ups meer, concepten meteen bewerkbaar
 - [Stuur naar Afdrukdienst](#stuur-naar-afdrukdienst): een printerknop bij elk document
 - [Afdrukcentrum op één scherm](#afdrukcentrum-op-één-scherm): een nieuwe afdrukopdracht zonder drie stappen
 - [Verkenner voor vakdocumenten](#verkenner-voor-vakdocumenten): vakdocumenten beheren zoals in Windows
@@ -32,7 +33,9 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 
 - **Schakelaar Gesprekken** linksboven in je berichten.
 - **Aan**: je berichten staan als gesprekken, zoals in elke mailclient.
-  - Postvak in, het archief, je eigen mappen en Verzonden komen samen.
+  - Postvak in, het archief, je eigen mappen, Verzonden en In ontwerp komen samen.
+  - Een antwoord dat je nog aan het schrijven bent, staat in zijn gesprek met
+    het label **Concept** en een knop **Verder schrijven**.
   - Per onderwerp, het nieuwste gesprek bovenaan.
 
 **Lezen**
@@ -63,7 +66,9 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
   - alleen als jij bij naam staat, als hoofdgeadresseerde of in CC; een bericht aan een hele groep telt niet;
   - een vraag in het bericht zet het hoger;
   - het kruisje haalt een voorstel weg ("hoeft geen antwoord");
-  - in de lijst staat een label "Aan jou" of "CC", en de filter "Te beantwoorden" toont ze allemaal.
+  - in de lijst staat een label "Aan jou" of "CC", en de filter "Te beantwoorden" toont ze allemaal;
+  - een antwoord dat je begon maar nog niet verstuurde, staat er ook, in het
+    groen en bovenaan, met de knop **Bericht afmaken**.
 
 **Ordenen**
 
@@ -94,6 +99,36 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 
 Smartschool kent zelf geen gesprekken. Een gesprek is een reconstructie op
 onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
+
+### Berichten schrijven in het venster
+
+![Een concept, meteen bewerkbaar in het venster: ontvangers, onderwerp, de editor met opmaakknoppen, en bovenaan Opslaan als concept, Verwijderen en Sluiten](docs/opstellen.png)
+
+- **Geen pop-ups meer**: Smartschool opent elk bericht dat je schrijft in een
+  pop-up. Met Krijtje schrijf je in de pagina zelf, in een paneel naast de mappenkolom.
+- **Een concept opent meteen om verder te schrijven**:
+  - klik erop in **In ontwerp** en je zit in het bericht;
+  - in Gesprekken staat een antwoord in ontwerp in zijn gesprek, met **Verder schrijven**.
+- **Nieuw bericht, Beantwoorden, Beantwoorden aan allen, Doorsturen** openen het
+  paneel, vanuit de werkbalk, het rechtsklikmenu en Gesprekken.
+  - Staat er al een bericht open, dan vraagt Smartschool niet meer "verder met
+    of nieuw bericht?".
+  - Het bericht dat open stond, wordt bewaard in **In ontwerp**; het nieuwe opent meteen.
+- **Bijlage vergeten?**
+  - Schrijf je over een bijlage ("bijlage", "bijgevoegd") zonder er een toe te
+    voegen, dan vraagt **Versturen** eerst of dat klopt.
+  - Het geciteerde bericht onder een antwoord telt niet mee.
+- **Alles van Smartschool zit erin**, want het is het echte opstelvenster:
+  - ontvangers (ook co-accounts en uit de Planner), Kopie en Blinde kopie;
+  - bijlagen, sjablonen, bewaren in het LVS;
+  - **Versturen** en uitgesteld versturen;
+  - de editor met opmaakknoppen: vet, cursief, onderlijnd, kleur, lijsten,
+    uitlijnen, links, tabellen en afbeeldingen.
+- **Opslaan als concept** bewaart meteen; Smartschool bewaart ook vanzelf, om de tien seconden.
+- **Sluiten** bewaart eerst als concept. Een leeg bericht wordt geen concept.
+- **Verwijderen** haalt het concept weg, na een bevestiging, naar de prullenmand.
+- Na versturen gaat het paneel dicht en ververst de lijst.
+- Uit in het menu van Krijtje, en alles gaat weer in een pop-up.
 
 ### Stuur naar Afdrukdienst
 
@@ -401,7 +436,7 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 
 **Het menu van Krijtje** (klik op het icoon):
 
-- Elke functie heeft een eigen schakelaar: Gesprekken, Afdrukdienst,
+- Elke functie heeft een eigen schakelaar: Gesprekken, Berichten schrijven in het venster, Afdrukdienst,
   Documentenverkenner, Alles als één PDF, de herinnering in de Uploadzone,
   Skore-Vakcommentaar, de zoomreparatie van Skore, Reserveren en de
   aanwezigheidsmelding.
@@ -436,6 +471,8 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 
 Elke functie staat in een eigen map, zodat ze apart aan en uit kan.
 
+- `berichten/`: berichten schrijven in de pagina; `brug.js` vangt de pop-ups
+  op in de pagina zelf, `kader.js` draait in het paneel.
 - `gesprekken/`: de gespreksweergave in het postvak; `brug.js` draait in de
   pagina zelf voor de vensters van Smartschool.
 - `afdrukken/`: Stuur naar Afdrukdienst: de printerknoppen.
@@ -465,6 +502,7 @@ een uittreksel van Smartschools eigen stijl.
 
 - **Unit-tests** (Node):
   - `node test/gesprekken.test.cjs`
+  - `node test/berichten.test.cjs`
   - `node test/aanwezigheid.test.mjs`
   - `node test/documenten.test.cjs`
   - `node test/reserveren.test.cjs`

@@ -61,6 +61,18 @@ d = maakDraden([
 ]);
 assert.equal(d.length, 2);
 
+// 7. Een antwoord in ontwerp hoort bij zijn gesprek (van = de ontvangers,
+// zoals inhoud.js ze invult), ook bij een kort onderwerp.
+d = maakDraden([
+  m("inbox", "Bo Mertens", "Toets", "2026-12-01 10:00"),
+  m("inbox", "Lien Claes", "Toets", "2026-12-01 10:30"),
+  m("draft", "Bo Mertens", "Re: Toets", "2026-12-02 09:00"),
+]);
+assert.equal(d.length, 2);
+const metConcept = d.find((x) => x.berichten.some((b) => b.box === "draft"));
+assert.deepEqual(metConcept.berichten.map((b) => b.van), ["Bo Mertens", "Bo Mertens"]);
+assert.equal(metConcept.laatste.box, "draft");
+
 // Nieuwste draad eerst.
 d = maakDraden([
   m("inbox", "A B", "oud onderwerp", "2026-11-01 10:00"),

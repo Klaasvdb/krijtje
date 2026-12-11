@@ -97,7 +97,9 @@
         id: Number(veld(m, "id")),
         box,                                // voor `show message`
         map: mapSleutel(map),               // waar hij gevonden werd
-        van: veld(m, "from"),               // in Verzonden: de ontvangers
+        // In Verzonden: de ontvangers. In ontwerp zegt Smartschool "jij";
+        // daar vullen we de ontvangers later in (conceptOntvangers).
+        van: box === "draft" ? "" : veld(m, "from"),
         foto: veld(m, "fromImage"),
         onderwerp: veld(m, "subject"),
         datum: veld(m, "date"),
@@ -219,12 +221,14 @@
   // Wat er bij een map in beeld komt: elk gesprek met minstens een bericht uit
   // die map. Om dat gesprek heel te tonen, laden we de rest erbij: Postvak in,
   // het archief en elke eigen map (een gesprek dat je half archiveerde of
-  // verplaatste, blijft zo heel), en Verzonden.
+  // verplaatste, blijft zo heel), Verzonden, en In ontwerp: een antwoord dat
+  // je nog aan het schrijven bent, hoort bij het gesprek.
   const VERZONDEN = { type: "outbox", id: "0", naam: "Verzonden" };
+  const CONCEPTEN = { type: "draft", id: "0", naam: "In ontwerp" };
   function contextVan(map) {
     if (["draft", "scheduled", "trash"].includes(map.type)) return [];
     const k = mapSleutel(map);
-    return [...handmatig(), VERZONDEN].filter((m) => mapSleutel(m) !== k);
+    return [...handmatig(), VERZONDEN, CONCEPTEN].filter((m) => mapSleutel(m) !== k);
   }
 
   // ---------- toestand ----------
@@ -538,12 +542,28 @@
     return l.box === "inbox" && !l.beantwoord && l.antwoordbaar && recent(l.datum, VOORSTEL_DAGEN) &&
       !geenAntwoord.has(l.box + l.id);
   }
+  // Een antwoord dat je begon en nog niet verstuurde: ook te beantwoorden,
+  // maar dan om af te maken. Het laatste bericht is je concept, het bericht
+  // ervoor kwam binnen. Geen rol nodig: wie begon te antwoorden, weet dat het
+  // voor hem is.
+  function afmaken(d) {
+    const l = d.laatste;
+    if (l.box !== "draft" || d.berichten.length < 2 || !recent(l.datum, VOORSTEL_DAGEN) || geenAntwoord.has(l.box + l.id)) return null;
+    return laatsteVerstuurd(d.berichten).box === "inbox" ? { rol: "afmaken", vraag: false } : null;
+  }
   function voorstelVan(d) {
+    const a = afmaken(d);
+    if (a) return a;
     if (!kandidaat(d)) return null;
     const r = rollen.get(d.laatste.box + d.laatste.id);
     return r && (r.rol === "aan" || r.rol === "cc") ? r : null;
   }
   function rolChip(v) {
+    if (v.rol === "afmaken") {
+      const c = el("span", "sd-rol sd-rol--afmaken", "Concept");
+      c.title = "Je begon een antwoord en verstuurde het nog niet.";
+      return c;
+    }
     const c = el("span", "sd-rol sd-rol--" + v.rol, v.rol === "aan" ? (v.anderen ? "Aan jou" : "Alleen aan jou") : "CC");
     c.title = (v.rol === "aan" ? "Je staat als hoofdgeadresseerde in dit bericht" : "Je staat in CC") +
       (v.anderen ? `, met ${v.anderen} ${v.anderen === 1 ? "andere" : "anderen"}` : "") + (v.vraag ? ". Er staat een vraag in." : ".");
@@ -573,29 +593,32 @@
     if (nieuw) tekenLijst();
   }
   function tekenVoorstellen() {
+    // Wat je al begon, eerst: dat is het snelst af.
+    const eerst = (d) => (voorstelVan(d).rol === "afmaken" ? 1 : 0);
     const lijst = staat.draden.filter(voorstelVan)
-      .sort((a, b) => (voorstelVan(b).vraag - voorstelVan(a).vraag) || (voorstelVan(a).rol === "aan" ? -1 : 1) - (voorstelVan(b).rol === "aan" ? -1 : 1) || tijd(b).localeCompare(tijd(a)));
+      .sort((a, b) => (eerst(b) - eerst(a)) || (voorstelVan(b).vraag - voorstelVan(a).vraag) || (voorstelVan(a).rol === "aan" ? -1 : 1) - (voorstelVan(b).rol === "aan" ? -1 : 1) || tijd(b).localeCompare(tijd(a)));
     if (!lijst.length) return;
     const dicht = localStorage.getItem("sd-voorstel-dicht") === "1";
     const vak = el("div", "sd-voorstellen" + (dicht ? " sd-voorstellen--dicht" : ""));
     const kop = el("button", "sd-voorstellen__kop", `Te beantwoorden (${lijst.length})`);
     kop.type = "button";
-    kop.title = "Berichten aan jou of in CC, nog niet beantwoord, van de laatste drie weken";
+    kop.title = "Berichten aan jou of in CC, nog niet beantwoord, en antwoorden die je nog moet afmaken, van de laatste drie weken";
     kop.addEventListener("click", () => { localStorage.setItem("sd-voorstel-dicht", dicht ? "0" : "1"); tekenLijst(); });
     vak.append(kop);
     if (!dicht) {
       for (const d of lijst.slice(0, 5)) {
         const v = voorstelVan(d);
-        const rij = el("div", "sd-voorstel" + (d.id === staat.gekozen ? " sd-voorstel--gekozen" : ""));
+        const rij = el("div", "sd-voorstel" + (v.rol === "afmaken" ? " sd-voorstel--afmaken" : "") + (d.id === staat.gekozen ? " sd-voorstel--gekozen" : ""));
         const tekst = el("button", "sd-voorstel__tekst");
         tekst.type = "button";
         tekst.append(el("span", "sd-voorstel__wie", wieVanDraad(d)), el("span", "sd-voorstel__ond", d.onderwerp));
         tekst.addEventListener("click", () => kies(d.id));
         const chip = rolChip(v);
         if (v.vraag) chip.textContent += " · vraag";
-        const ant = el("button", "sd-voorstel__knop", "Beantwoorden");
+        const ant = el("button", "sd-voorstel__knop", v.rol === "afmaken" ? "Bericht afmaken" : "Beantwoorden");
         ant.type = "button";
-        ant.addEventListener("click", () => { kies(d.id); klikAntwoord(); });
+        if (v.rol === "afmaken") ant.addEventListener("click", () => { kies(d.id); conceptBewerken(d.laatste); });
+        else ant.addEventListener("click", () => { kies(d.id); klikAntwoord(); });
         const weg = el("button", "sd-voorstel__weg", "×");
         weg.type = "button";
         weg.title = "Hoeft geen antwoord";
@@ -668,6 +691,7 @@
       const r2 = el("div", "modern-message__content__row");
       const v = voorstelVan(d);
       if (v) iconen.prepend(rolChip(v));
+      else if (l.box === "draft") iconen.prepend(el("span", "sd-rol sd-rol--concept", "Concept"));
       r2.append(el("div", "modern-message__subject", d.onderwerp), iconen);
       const inhoud = el("div", "modern-message__content");
       inhoud.append(r1, r2);
@@ -683,9 +707,15 @@
     }
   }
 
+  // Met Opstellen in het venster aan (berichten/opsteller.js) in de pagina,
+  // anders in het venster van Smartschool.
+  function opstelVenster(url) {
+    if (globalThis.KrijtjeOpsteller && document.documentElement.dataset.krijtjeOpsteller === "aan") { globalThis.KrijtjeOpsteller.open(url); return; }
+    window.open(url, "", "width=800,height=775,left=125,top=40,toolbar=no,menubar=no,status=no,location=no,resizable=yes,scrollbars=yes");
+  }
+
   function opstellen(b, soort) {
-    const url = `/?module=Messages&file=composeMessage&boxType=${b.box}&composeType=${soort}&msgID=${b.id}`;
-    window.open(url, "", "width=800,height=775,left=125,top=40,toolbar=no,menubar=no,status=no,location=no,resizable=yes");
+    opstelVenster(`/?module=Messages&file=composeMessage&boxType=${b.box}&composeType=${soort}&msgID=${b.id}`);
   }
 
   // Wat er nu in het leesvenster staat, per bericht zijn kaart. Openklappen,
@@ -771,10 +801,9 @@
       rij.append(img);
     }
     const eigen = b.box !== "inbox";
-    rij.append(
-      el("div", "msgHeaderVal msgHeaderVal--sender", eigen ? "Ik" : namen(b.van).join(", ")),
-      el("div", "msgHeaderVal sd-bdatum", b.datum),
-    );
+    rij.append(el("div", "msgHeaderVal msgHeaderVal--sender", eigen ? "Ik" : namen(b.van).join(", ")));
+    if (b.box === "draft") rij.append(el("span", "sd-rol sd-rol--concept", "Concept"));
+    rij.append(el("div", "msgHeaderVal sd-bdatum", b.datum));
     kop.append(rij);
     if (eigen) kop.append(el("div", "msgHeaderVal sd-aanlijn", "Aan: " + namen(b.van).join(", ")));
     const kt = { kaart, kop, lijf: null, b, open: false };
@@ -977,6 +1006,16 @@
         (e) => vak.replaceChildren(el("div", "msgHeaderVal", "Kon de bijlagen niet ophalen: " + e.message)));
     }
 
+    // Een concept in het gesprek: verder schrijven, in het venster.
+    if (b.box === "draft") {
+      const acties = el("div", "sd-acties");
+      const k = el("button", "sd-actie", "Verder schrijven");
+      k.type = "button";
+      k.addEventListener("click", () => conceptBewerken(b));
+      acties.append(k);
+      inhoud.append(acties);
+      return;
+    }
     if (b.box !== "inbox") return;
     const acties = el("div", "sd-acties");
     // De klassen replymsg enz. dragen hun icoon alleen binnen `.menu-item` van
@@ -1147,6 +1186,12 @@
     tekenLijst();
     tekenGesprek();
     leesEl.parentElement.scrollTop = 0;
+    // Een concept open je om verder te schrijven, niet om te lezen.
+    const laatste = d && d.berichten[d.berichten.length - 1];
+    // In een gewone map lees je eerst het gesprek; daar staat bij het concept
+    // de knop Verder schrijven.
+    if (laatste && laatste.box === "draft" && staat.map && staat.map.type === "draft" &&
+      document.documentElement.dataset.krijtjeOpsteller === "aan") conceptBewerken(laatste);
   }
 
   // Na het verdiepen verandert de id van een draad (er kwamen berichten bij).
@@ -1501,7 +1546,7 @@
     window.open(`/?module=Messages&file=readMessage&boxType=${encodeURIComponent(b.box)}&msgID=${b.id}&print=1`, "", VENSTER);
   }
   function conceptBewerken(b) {
-    window.open(`/?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=${b.id}`, "", VENSTER);
+    opstelVenster(`/?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=${b.id}`);
   }
   function opnieuwLezen() {
     staat.perMap.clear();
@@ -1554,10 +1599,16 @@
 
   // Het bericht waarop de werkbalk werkt: het laatste dat je in het open
   // gesprek aanklikte of openklapte, anders het nieuwste van het gesprek.
+  // Het nieuwste bericht dat echt verstuurd of ontvangen is: beantwoorden en
+  // doorsturen gaan daarover, niet over een concept dat erachter staat.
+  function laatsteVerstuurd(berichten) {
+    return [...berichten].reverse().find((b) => b.box !== "draft") || berichten[berichten.length - 1];
+  }
+
   function huidigBericht() {
     const d = staat.draden.find((x) => x.id === staat.gekozen);
     if (!d) return null;
-    return d.berichten.find((b) => b.box + b.id === staat.huidig) || d.berichten[d.berichten.length - 1];
+    return d.berichten.find((b) => b.box + b.id === staat.huidig) || laatsteVerstuurd(d.berichten);
   }
   leesEl.addEventListener("click", (e) => {
     const kaart = e.target.closest(".sd-bericht");
@@ -1603,7 +1654,7 @@
     const items = [];
     if (open) items.push({ tekst: "Openen", doe: open }, "-");
     const een = berichten.length === 1 ? berichten[0] : null;
-    const laatste = berichten[berichten.length - 1];
+    const laatste = laatsteVerstuurd(berichten);
     const ontv = berichten.filter((b) => b.box === "inbox");
     if (een && een.box === "draft") items.push({ tekst: "Bewerk dit concept", doe: () => conceptBewerken(een) });
     if (laatste) {
@@ -1690,6 +1741,22 @@
   // Een map laden: eerst de nieuwste vijftig (meteen in beeld), dan de andere
   // sorteringen een voor een, op de achtergrond. Niet allemaal tegelijk: dat
   // is geen manier om met de server van de school om te gaan.
+  // Een concept hoort bij zijn gesprek via zijn ontvangers, zoals een bericht
+  // in Verzonden. De lijst van In ontwerp noemt alleen jezelf; de ontvangers
+  // staan in het concept zelf. Op de achtergrond, met dezelfde aanroep als bij
+  // openen, dus daarna in de cache.
+  async function conceptOntvangers(st) {
+    for (const b of st.berichten.values()) {
+      if (b.box !== "draft" || b.ontvangersGelezen) continue;
+      b.ontvangersGelezen = true;
+      try {
+        const inh = await bericht(b, true);
+        b.van = [...inh.aan, ...inh.cc].map((o) => o.naam).join(", ");
+      } catch (_) { /* dan blijft het een los concept */ }
+    }
+    vernieuw();
+  }
+
   function laadMap(map, opnieuw) {
     const st = mapStaat(map);
     if (opnieuw) { st.berichten.clear(); st.diep = false; }
@@ -1719,6 +1786,7 @@
           vernieuw();
         }
         st.diep = true;
+        if (map.type === "draft") await conceptOntvangers(st);
       } catch (e) {
         statusEl.textContent = "Fout: " + e.message;
       } finally {
@@ -1762,6 +1830,13 @@
   }
 
   vak.addEventListener("change", () => zetAan(vak.checked));
+  // Het paneel van Opstellen ging dicht: er kan een concept bij of af zijn, of
+  // een bericht in Verzonden.
+  document.addEventListener("krijtje:opsteller-dicht", () => {
+    if (!staat.aan) return;
+    staat.perMap.delete(mapSleutel(VERZONDEN));
+    toonMap(staat.map, true);
+  });
   $(".sd-ververs").addEventListener("click", () => { staat.netGelezen.clear(); toonMap(staat.map, true); });
   $(".sd-zoek").addEventListener("input", (e) => { staat.zoek = e.target.value; tekenLijst(); herteken(); });
   // Het bijlagenoverzicht volgt de lijst: wie filtert, ziet de bijlagen mee veranderen.
