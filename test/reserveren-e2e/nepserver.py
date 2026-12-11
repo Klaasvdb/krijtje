@@ -190,6 +190,7 @@ def svg(naam):
     huis = '<path d="M2 12 12 3l10 9h-3v9H5v-9z" fill="#1a96f1"/><path d="M10 14h4v7h-4z" fill="#fff"/>'
     ster = "M12 2l3 7 7 .6-5.400 4.800 1.700 7.100L12 17.700 5.700 21.500l1.700-7.100L2 9.600 9 9z"
     vormen = {
+        "calendar": '<path d="M2 4h20v18H2z" fill="#e6e6ee"/><path d="M2 4h20v4H2z" fill="#8279b8"/><path d="M7 12h4v6H7zM14 12h4v6h-4z" fill="#ff520e"/>',
         "house_blue": huis, "house_red": huis.replace("#1a96f1", "#d32020"),
         "disk_blue_flat": '<path d="M3 3h15l3 3v15H3z" fill="#1a96f1"/><path d="M7 3h10v6H7zM7 13h10v8H7z" fill="#fff"/>',
         "refresh": '<path d="M19 12a7 7 0 1 1-3-5.700" fill="none" stroke="#1a96f1" stroke-width="3"/><path d="M13 1l6 4-6 4z" fill="#1a96f1"/>',

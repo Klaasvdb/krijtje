@@ -196,7 +196,7 @@ volgende dag**, of kies een datum.
   Smartschool zelf. De groene ster in de werkbalk zet ze vooraan of niet.
 - Klik op een categorie om ze dicht te klappen. Krijtje onthoudt dat.
 
-Het blauwe huisje in de werkbalk toont het scherm van Smartschool zelf.
+De schakelaar **Reserveren** linksboven toont het scherm van Smartschool zelf.
 
 ### Aanwezigheidsmelding
 

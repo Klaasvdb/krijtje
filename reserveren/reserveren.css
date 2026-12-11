@@ -1,8 +1,17 @@
 /* Krijtje, Reserveren: de gedraaide tabel, in de opmaak van Smartschool zelf.
    Kleuren, randen en afrondingen komen uit het scherm "Nieuwe reservering". */
 html.kr-res-aan #reservation, html.kr-res-aan #loadingLayer { display: none !important; }
-html:not(.kr-res-aan) #kr-res, html.kr-res-aan #kr-res-terug { display: none !important; }
-#kr-res-terug { position: fixed; right: 16px; bottom: 16px; z-index: 20; padding: 5px 10px 6px; border: 1px solid #ccc; border-radius: 4px; background: #fff; color: #262626; font: 600 14px "Open Sans", "Helvetica Neue", sans-serif; cursor: pointer; }
+html:not(.kr-res-aan) #kr-res { display: none !important; }
+/* De schakelaar, linksboven: dezelfde als Gesprekken en Verkenner. */
+#kr-res-schakel { position: relative; z-index: 6; box-sizing: border-box; display: inline-block; padding: 4px 12px; font: 600 14px "Open Sans", "Helvetica Neue", sans-serif; }
+.kr-schakel__label { display: flex; align-items: center; gap: .667rem; height: 32px; margin: 0; color: #262626; cursor: pointer; user-select: none; }
+.kr-schakel__vak { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.kr-schakel__ico { width: 24px; height: 24px; background: no-repeat center / 24px; }
+.kr-schakel__baan { position: relative; flex: none; width: 34px; height: 20px; margin-left: 8px; border-radius: 10px; background: #ccc; transition: background-color .15s; }
+.kr-schakel__duim { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0005; transition: transform .15s; }
+.kr-schakel__vak:checked ~ .kr-schakel__baan { background: #278dd7; }
+.kr-schakel__vak:checked ~ .kr-schakel__baan .kr-schakel__duim { transform: translateX(14px); }
+.kr-schakel__vak:focus-visible ~ .kr-schakel__baan { outline: 2px solid #278dd7; outline-offset: 2px; }
 #kr-res { position: fixed; inset: 48px 0 0; z-index: 5; display: flex; padding: 20px 4px 4px 6px; background: #eee; color: #262626; font: 12px/1.35 "Open Sans", "Helvetica Neue", helvetica, sans-serif; }
 #kr-res * { box-sizing: border-box; }
 #kr-res [hidden] { display: none !important; }

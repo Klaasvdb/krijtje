@@ -306,11 +306,14 @@ def main():
         expect(dag.nth(0)).to_have_text("dinsdag 2 maart (vandaag)")
         print("ok  dichtklappen, naar een datum, en terug naar vandaag")
 
-        pg.get_by_role("button", name="Gewone weergave").click()
+        schakel = pg.get_by_role("switch", name="Reserveren")
+        expect(schakel).to_be_checked()
+        pg.locator("#kr-res-schakel label").click()
         expect(pg.locator("#reservation")).to_be_visible()
         pg.reload()
         expect(pg.locator("#reservation")).to_be_visible()
-        pg.get_by_role("button", name="Weergave van Krijtje").click()
+        expect(schakel).not_to_be_checked()
+        pg.locator("#kr-res-schakel label").click()
         expect(dag.nth(0)).to_be_visible()
         nep.AAN[0] = "false"
         pg.reload()

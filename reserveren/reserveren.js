@@ -115,7 +115,7 @@
   }
   const venster = el("div", { id: "kr-res" },
     el("div", { className: "kr-res-werk" },
-      werkknop("house_blue", "Gewone weergave", () => toon(false)), schijf,
+      schijf,
       el("hr"), werkknop("refresh", "Vernieuwen", () => begin(dagBovenaan())), favknop),
     el("div", { className: "kr-res-kader" + (gebruiker ? " kr-lessen" : "") },
       el("h1", {}, "Nieuwe reservering"),
@@ -124,13 +124,25 @@
         el("label", {}, "Ga naar ", kies), legende),
       rol, balk),
     tip, melding, dialoog);
-  thuis.append(venster, el("button", { id: "kr-res-terug", onclick: () => toon(true) }, "Weergave van Krijtje"));
+  // De schakelaar, linksboven op de pagina: in elke module van Krijtje op
+  // dezelfde plek. Hij staat in beide weergaven, ook in die van Smartschool.
+  const vak = el("input", { type: "checkbox", className: "kr-schakel__vak", onchange: () => toon(vak.checked) });
+  vak.setAttribute("role", "switch");
+  const ico = el("span", { className: "kr-schakel__ico" });
+  ico.style.backgroundImage = icoonUrl("calendar");
+  const schakel = el("div", { id: "kr-res-schakel", title: "Reserveren in één tabel (Krijtje)" },
+    el("label", { className: "kr-schakel__label" }, vak, ico,
+      el("span", { className: "kr-schakel__tekst" }, "Reserveren"),
+      el("span", { className: "kr-schakel__baan" }, el("span", { className: "kr-schakel__duim" }))));
+  thuis.prepend(schakel);
+  thuis.append(venster);
 
   function plaats() {
-    venster.style.top = `${Math.max(0, Math.round(thuis.getBoundingClientRect().top + scrollY))}px`;
+    venster.style.top = `${Math.max(0, Math.round(schakel.getBoundingClientRect().bottom + scrollY))}px`;
   }
   function toon(aan) {
     document.documentElement.classList.toggle("kr-res-aan", aan);
+    vak.checked = aan;
     try { sessionStorage.setItem("kr-res", aan ? "1" : "0"); } catch (_) { /* geen opslag */ }
     // In de gewone weergave kan er iets gereserveerd zijn: daarna altijd opnieuw ophalen.
     if (aan) { plaats(); begin(dagen.length ? dagBovenaan() : new Date()); }
