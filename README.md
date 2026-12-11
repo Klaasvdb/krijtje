@@ -19,8 +19,10 @@ als de Smartschool-pagina zelf. Er gaat niets naar een andere server.
 
 Een schakelaar **Gesprekken** linksboven in je berichten. Aan: je berichten
 staan als gesprekken, zoals in elke mailclient. Postvak in, het archief, je
-eigen mappen en Verzonden komen samen, per onderwerp, het nieuwste gesprek
-bovenaan.
+eigen mappen, Verzonden en In ontwerp komen samen, per onderwerp, het
+nieuwste gesprek bovenaan. Een antwoord dat je nog aan het schrijven bent,
+staat in zijn gesprek met het label **Concept** en een knop **Verder
+schrijven**.
 
 - Openklappen zet een bericht op gelezen; **Markeer als ongelezen** draait
   dat om. **Alles gelezen** doet het voor de hele lijst.
@@ -46,6 +48,8 @@ bovenaan.
   telt niet. Een vraag in het bericht zet het hoger. Het kruisje haalt een
   voorstel weg ("hoeft geen antwoord"); in de lijst staat bij zulke gesprekken
   een label "Aan jou" of "CC", en de filter "Te beantwoorden" toont ze allemaal.
+  Een antwoord dat je begon maar nog niet verstuurde, staat er ook, in het
+  groen en bovenaan, met de knop **Bericht afmaken**.
 - **Alle ontvangers**: Smartschool geeft eerst alleen de eerste ontvanger;
   "en N anderen" haalt de rest op, ook voor Kopie en Bcc.
 - **De werkbalk van Smartschool blijft**: nieuw bericht (het groene kruisje),
@@ -80,7 +84,8 @@ Smartschool opent elk bericht dat je schrijft in een pop-up, en een concept in
 een paneel naast de mappenkolom.
 
 - **Een concept opent meteen om verder te schrijven**: klik erop in **In
-  ontwerp** (of in Gesprekken) en je zit in het bericht.
+  ontwerp** en je zit in het bericht. In Gesprekken staat een antwoord in
+  ontwerp ook in zijn gesprek, met **Verder schrijven**.
 - **Nieuw bericht, Beantwoorden, Beantwoorden aan allen, Doorsturen**: de
   knoppen van de werkbalk, het rechtsklikmenu en Gesprekken openen het paneel
   in plaats van een pop-up. Staat er al een bericht open, dan vraagt

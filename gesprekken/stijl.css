@@ -263,6 +263,8 @@ html.sd-aan.sd-gekozen .toolbar-buttons div.disabled button { opacity: 1; filter
 .sd-rol { display: inline-block; flex: none; padding: 0 6px; margin-right: 4px; border-radius: 9px; font-size: 11px; line-height: 17px; font-weight: 600; white-space: nowrap; }
 .sd-rol--aan { background: #e3f2fd; color: #1565c0; }
 .sd-rol--cc { background: #f3e5f5; color: #6a1b9a; }
+.sd-rol--concept { background: #fdecea; color: #c0392b; }
+.sd-bkop .sd-rol--concept { align-self: center; margin-left: 8px; }
 
 /* Voorstellen om te beantwoorden */
 .sd-voorstellen { margin: 6px 8px 8px; border: 1px solid #ffd180; border-radius: 6px; background: #fff8e1; }
@@ -278,5 +280,11 @@ html.sd-aan.sd-gekozen .toolbar-buttons div.disabled button { opacity: 1; filter
 .sd-voorstel__knop:hover { background: #fff3cd; }
 .sd-voorstel__weg { flex: none; border: 0; background: none; color: #999; font-size: 16px; line-height: 1; padding: 0 4px; cursor: pointer; }
 .sd-voorstel__weg:hover { color: #c62828; }
+/* Een antwoord dat je begon: groen, met "Bericht afmaken". */
+.sd-rol--afmaken { background: #e8f5e9; color: #2e7d32; }
+.sd-voorstel--afmaken { background: #f1f8e9; }
+.sd-voorstel--afmaken.sd-voorstel--gekozen { background: #dcedc8; }
+.sd-voorstel--afmaken .sd-voorstel__knop { border-color: #66bb6a; color: #2e7d32; }
+.sd-voorstel--afmaken .sd-voorstel__knop:hover { background: #e8f5e9; }
 .sd-voorstellen__meer { display: block; width: 100%; border: 0; border-top: 1px solid #ffe0a3; background: none; padding: 4px; font-size: 12px; color: #8d5a00; cursor: pointer; }
 .sd-meerontv { border: 0; background: none; padding: 0; color: #1565c0; cursor: pointer; font: inherit; text-decoration: underline; }
