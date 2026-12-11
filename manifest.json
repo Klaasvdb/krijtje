@@ -133,6 +133,21 @@
         "reserveren/reserveren.css"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/printing-center*"
+      ],
+      "js": [
+        "instellingen/aan.js",
+        "afdrukdienst/logica.js",
+        "afdrukdienst/afdrukdienst.js"
+      ],
+      "css": [
+        "instellingen/venster.css",
+        "afdrukdienst/afdrukdienst.css"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "icons": {

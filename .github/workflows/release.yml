@@ -16,7 +16,7 @@ jobs:
           v=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
           [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "manifest.json zegt $v, de tag $GITHUB_REF_NAME"; exit 1; }
       - name: tests
-        run: node test/gesprekken.test.cjs && node test/aanwezigheid.test.mjs && node test/documenten.test.cjs&& node test/documenten.test.cjs node test/documenten.test.cjs && node test/reserveren.test.cjs && node test/samenvoegen.test.cjs && node test/herinnering.test.cjs
+        run: node test/gesprekken.test.cjs && node test/aanwezigheid.test.mjs && node test/documenten.test.cjs&& node test/documenten.test.cjs node test/documenten.test.cjs && node test/reserveren.test.cjs && node test/samenvoegen.test.cjs && node test/herinnering.test.cjs && node test/afdrukdienst.test.cjs
       - name: zip
         run: |
           git archive --format zip --prefix krijtje/ -o krijtje.zip HEAD

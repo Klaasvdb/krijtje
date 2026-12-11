@@ -18,6 +18,7 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 
 - [Gesprekken](#gesprekken): je berichten als gesprekken, zoals in een mailprogramma
 - [Stuur naar Afdrukdienst](#stuur-naar-afdrukdienst): een printerknop bij elk document
+- [Afdrukcentrum op één scherm](#afdrukcentrum-op-één-scherm): een nieuwe afdrukopdracht zonder drie stappen
 - [Verkenner voor vakdocumenten](#verkenner-voor-vakdocumenten): vakdocumenten beheren zoals in Windows
 - [Alles als één PDF](#alles-als-één-pdf): een hele map of uploadmap in één pdf
 - [Herinnering in de Uploadzone](#herinnering-in-de-uploadzone): wie nog niets indiende een bericht sturen
@@ -110,6 +111,30 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
   - de leverdatum en een opmerking.
 - **Bestellen** plaatst een echte opdracht op jouw naam. Annuleren kan nadien
   in het afdrukcentrum.
+
+### Afdrukcentrum op één scherm
+
+![Nieuwe afdrukopdracht op één scherm: het bestand uploadt nog, voor jezelf en een groep zijn al aangevinkt, de printinstelling gekozen](docs/afdrukdienst.png)
+
+- **Waar**: in het afdrukcentrum, de **+** (Nieuwe afdrukopdracht).
+  - Linksboven staat de schakelaar **Krijtje**. Uit: weer Smartschools eigen
+    venster in drie stappen.
+- **Alles op één scherm**, in plaats van bestand, instellingen en ontvangers
+  na elkaar:
+  - het **bestand** (een pdf). Het uploadt meteen; ondertussen vul je de rest in;
+  - bovenaan **Voor jezelf**, met een aantal. Dat werkt ook zonder groep
+    (bij Smartschool werkt "Kopie voor mezelf" pas als je ook een klas of
+    persoon kiest);
+  - je **Mijn groepen** om aan te vinken, elk met een aantal. Het aantal staat
+    al op het aantal leden; het is het totaal voor die groep;
+  - je **printinstelling**: de afdrukprofielen uit je afdrukcentrum, in een
+    keuzelijst, met een korte samenvatting. Krijtje onthoudt je vorige keuze;
+  - de **leverdatum** (standaard de volgende werkdag om 8 u) en een
+    **opmerking**.
+- **Bestellen** plaatst een echte opdracht op jouw naam. Uploadt het bestand
+  nog, dan wacht de knop tot het klaar is. Er komt geen venster meer achteraf;
+  je ziet meteen wat er besteld is.
+- Mijn groepen maak je in Smartschools eigen personenkiezer, onder Mijn groepen.
 
 ### Verkenner voor vakdocumenten
 
@@ -418,6 +443,7 @@ Elke functie staat in een eigen map, zodat ze apart aan en uit kan.
 - `gesprekken/`: de gespreksweergave in het postvak; `brug.js` draait in de
   pagina zelf voor de vensters van Smartschool.
 - `afdrukken/`: Stuur naar Afdrukdienst.
+- `afdrukdienst/`: Nieuwe afdrukopdracht op één scherm in het afdrukcentrum.
 - `documenten/`: de verkenner voor de documenten van een vak.
 - `samenvoegen/`: alle bestanden van een map of uploadmap als één pdf.
   `pdf-lib.min.js` is [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT),
@@ -429,7 +455,7 @@ Elke functie staat in een eigen map, zodat ze apart aan en uit kan.
 - `instellingen/`: het menu met de schakelaars.
   - `aan.js` vraagt per functie of ze aan staat;
   - `venster.css` is het venster in de stijl van Smartschool, voor Alles als
-    één PDF en de herinnering;
+    één PDF, de herinnering en het afdrukcentrum;
   - `uploadzone.js` is de schakelaar Krijtje linksboven in de Uploadzone.
 - `iconen/`: het logo.
 - `docs/`: de prenten in deze README, gemaakt met verzonnen gegevens.
@@ -447,6 +473,7 @@ een uittreksel van Smartschools eigen stijl.
   - `node test/reserveren.test.cjs`
   - `node test/samenvoegen.test.cjs`
   - `node test/herinnering.test.cjs`
+  - `node test/afdrukdienst.test.cjs`
 - **In Chrome tegen een nepserver** (Python, Playwright):
   - Verkenner: `python test/documenten-e2e/verkenner_test.py`
   - Reserveren: `python test/reserveren-e2e/reserveren_test.py`
@@ -454,6 +481,8 @@ een uittreksel van Smartschools eigen stijl.
     (ook pypdf, PyMuPDF, Pillow)
   - Herinnering: `python test/herinnering-e2e/herinnering_test.py` (dezelfde
     nepserver; er vertrekt niets)
+  - Afdrukcentrum op één scherm: `python test/afdrukdienst-e2e/afdrukdienst_test.py`
+    (er wordt niets besteld)
   - Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan
     http://127.0.0.1:8766/SkoreGradebook
 
