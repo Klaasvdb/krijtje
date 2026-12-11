@@ -210,7 +210,7 @@
     mijRij.append(el("span", "kd-ico"), el("span", "kv-rij__naam kd-rij__naam--mij", "Voor jezelf"), mijAantal, el("span", "kv-rij__info", "ex."), ...vink(mijVak));
     lijst.append(mijRij);
     // Mijn groepen, met de groene ster zoals in Smartschools personenkiezer.
-    const groepKop = el("div", "kd-groepkop");
+    const groepKop = el("h3", "smsc-title--3 kd-groepkop");
     groepKop.append(ster(), el("span", "", "Mijn groepen"));
     const groepLaden = el("div", "kv-rij kv-uitleg", "Mijn groepen laden...");
     lijst.append(groepKop, groepLaden);

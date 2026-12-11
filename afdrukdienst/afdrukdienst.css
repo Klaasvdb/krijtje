@@ -28,15 +28,14 @@
 .kd-bestand__info { color: var(--bp-text-secondary); font-size: 12px; }
 .kd-bestand__ander { flex-shrink: 0; }
 
-/* Voor wie: jezelf bovenaan, dan je Mijn groepen. */
-.kd-wie { max-height: 300px; }
+/* Voor wie: jezelf bovenaan, dan je Mijn groepen onder een eigen kop.
+   Geen rooster: geen rand rond de lijst en geen lijnen tussen de rijen. */
+.kd-wie.kv-lijst { max-height: 320px; border: 0; border-radius: 0; }
+.kd-wie .kv-rij + .kv-rij { border-top: 0; }
+.kd-wie .kv-rij { padding-left: 0; padding-right: 2px; }
 .kd-rij { min-height: 30px; }
 .kd-rij__naam--mij { font-weight: 600; }
-.kd-groepkop {
-  display: flex; align-items: center; gap: var(--bp-space-200);
-  padding: 6px 10px 4px; border-top: 1px solid var(--bp-border-default);
-  color: var(--bp-text-secondary); font-size: 12px; font-weight: 600;
-}
+.kd-groepkop.smsc-title--3 { gap: var(--bp-space-200); margin: var(--bp-space-300) 0 var(--bp-space-100); font-size: 14px; color: var(--bp-text-primary); }
 .kd-ico { width: 16px; height: 16px; flex-shrink: 0; background: center / 16px no-repeat; }
 
 /* Het vakje rechts: leeg een gewone rand; aangevinkt helemaal groen
