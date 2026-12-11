@@ -83,7 +83,13 @@ een paneel naast de mappenkolom.
   ontwerp** (of in Gesprekken) en je zit in het bericht.
 - **Nieuw bericht, Beantwoorden, Beantwoorden aan allen, Doorsturen**: de
   knoppen van de werkbalk, het rechtsklikmenu en Gesprekken openen het paneel
-  in plaats van een pop-up.
+  in plaats van een pop-up. Staat er al een bericht open, dan vraagt
+  Smartschool niet meer "verder met of nieuw bericht?" in een apart venster:
+  het bericht dat open stond, wordt bewaard in **In ontwerp** en het nieuwe
+  opent meteen.
+- **Bijlage vergeten?** Schrijf je over een bijlage ("bijlage", "bijgevoegd")
+  en voegde je er geen toe, dan vraagt **Versturen** eerst of dat klopt. Het
+  geciteerde bericht onder een antwoord telt niet mee.
 - **Alles van Smartschool zit erin**: het is het echte opstelvenster, dus met
   de ontvangers (ook co-accounts en uit de Planner), Kopie en Blinde kopie,
   bijlagen, sjablonen, bewaren in het LVS, **Versturen** en uitgesteld

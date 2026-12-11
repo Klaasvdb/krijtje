@@ -21,7 +21,7 @@
   const q = new URLSearchParams(location.search);
   if (q.get("module") !== "Messages" || (q.get("file") && q.get("file") !== "index")) return;
   if (!globalThis.OpstelLogica) return;
-  const { opstelInfo, editorHoogte, teVerwijderen } = globalThis.OpstelLogica;
+  const { opstelInfo, editorHoogte, teVerwijderen, bijlageVergeten } = globalThis.OpstelLogica;
 
   const KADER = "krijtje-opsteller-kader";
   const aan = () => document.documentElement.dataset.krijtjeOpsteller === "aan";
@@ -43,9 +43,9 @@
     } catch (_) { return null; }
   }
 
-  function laad(i, naam) {
+  function laad(i, naam, melding) {
     info = i;
-    stuur("krijtje:opsteller-open", { adres: i.adres, titel: i.titel, naam: naam || "" });
+    stuur("krijtje:opsteller-open", { adres: i.adres, titel: i.titel, naam: naam || "", melding: melding || "" });
     const k = kader();
     return k ? k.contentWindow : null;
   }
@@ -56,6 +56,8 @@
     const w = binnen();
     // Opslaan staat uit (na Verwijderen): niets meer te bewaren.
     if (!w || w.oDraft.savingEnabled === false) { verder(); return; }
+    // Nog niets geschreven: Smartschool bewaart dat niet, dus niet wachten.
+    try { if (!Number(w.oDraft.draftID) && w.oDraft.isEmptyMessage && w.oDraft.isEmptyMessage()) { verder(); return; } } catch (_) { /* leeg */ }
     let klaar = false;
     const een = () => { if (!klaar) { klaar = true; verder(); } };
     const mislukt = () => {
@@ -75,13 +77,43 @@
   window.open = function (url) {
     const i = aan() && opstelInfo(url, location.href);
     if (!i) return echtOpen.apply(this, arguments);
-    if (binnen()) {
+    const w = binnen();
+    if (w) {
       if (info && info.adres === i.adres) return kader().contentWindow; // staat al open
-      bewaarEnDan(() => laad(i, arguments[1]));
+      const naam = arguments[1];
+      bewaarEnDan(() => {
+        // Wat er open stond, staat nu bij In ontwerp: zeg dat.
+        let bewaard = false;
+        try { bewaard = Number(w.oDraft.draftID) > 0 && w.oDraft.savingEnabled !== false; } catch (_) { /* leeg */ }
+        laad(i, naam, bewaard ? "Je vorige bericht staat bij In ontwerp." : "");
+      });
       return kader().contentWindow;
     }
     return laad(i, arguments[1]);
   };
+
+  // Nieuw bericht (het groene kruisje) gaat bij Smartschool via
+  // smscComposeWindows.openCompose. Staat er al een opstelvenster open (en het
+  // paneel meldt zich ook zo aan), dan toont dat eerst een keuzevenster
+  // "verder met ... of nieuw bericht", en "verder met" opent een pop-up. Met
+  // het paneel is dat niet nodig: het bericht dat open staat, wordt als
+  // concept bewaard en blijft in In ontwerp, en het nieuwe opent meteen.
+  function haakNieuw(poging = 0) {
+    const s = window.smscComposeWindows;
+    if (!s || typeof s.openCompose !== "function") {
+      if (poging < 20) setTimeout(() => haakNieuw(poging + 1), 250);
+      return;
+    }
+    if (s.openCompose.krijtje) return;
+    const echt = s.openCompose;
+    const nieuw = function (url, kenmerken) {
+      if (aan() && opstelInfo(url, location.href)) return window.open(url, "", kenmerken);
+      return echt.apply(this, arguments);
+    };
+    nieuw.krijtje = true;
+    s.openCompose = nieuw;
+  }
+  haakNieuw();
 
   // Na versturen roept het opstelvenster window.opener.alertMsg() en dan
   // top.close(). In het kader is top deze pagina: dan sluit het paneel, niet
@@ -140,6 +172,7 @@
         n.krijtje = true;
         w.showDraftDiv = n;
       }
+      haakBijlage(w);
       let pogingen = 0;
       const pas = () => {
         const ed = w.tinymce && w.tinymce.get("message");
@@ -153,6 +186,51 @@
       w.addEventListener("resize", () => { pogingen = 0; pas(); });
     } catch (_) { /* een andere pagina in het kader: niets aan te passen */ }
   }
+  // ---------- de bijlagechecker ----------
+  //
+  // Versturen (ook Uitgesteld versturen) loopt in het opstelvenster via
+  // oCheckForm.checkAndSubmit. Noem je een bijlage en is er geen, dan eerst
+  // een vraag. Het geciteerde bericht onder een antwoord telt niet mee: dat
+  // begint bij "Op ... schreef" (p.msg_partial).
+  function eigenTekst(w) {
+    const ed = w.tinymce && w.tinymce.get("message");
+    const body = ed && ed.getBody();
+    if (!body) return "";
+    const kopie = body.cloneNode(true);
+    const citaat = kopie.querySelector(".msg_partial, blockquote");
+    if (citaat) {
+      let el = citaat;
+      while (el && el !== kopie) {
+        while (el.nextSibling) el.nextSibling.remove();
+        el = el.parentNode;
+      }
+      citaat.remove();
+    }
+    return kopie.textContent;
+  }
+  function aantalBijlagen(w) {
+    const d = w.document;
+    const n = parseInt((d.getElementById("attachinfoteller") || {}).textContent, 10);
+    if (n > 0) return n;
+    return [...d.querySelectorAll("#attachmentContainer .attachmentRow")]
+      .filter((r) => !/Geen bijlagen/i.test(r.textContent)).length;
+  }
+  function haakBijlage(w) {
+    const c = w.oCheckForm;
+    if (!c || typeof c.checkAndSubmit !== "function" || c.checkAndSubmit.krijtje) return;
+    const echt = c.checkAndSubmit;
+    const nieuw = function () {
+      try {
+        const onderwerp = (w.document.querySelector("input[name=subject]") || {}).value;
+        if (bijlageVergeten({ onderwerp, tekst: eigenTekst(w), aantalBijlagen: aantalBijlagen(w) })
+          && !w.confirm("Je schrijft over een bijlage, maar er is geen bijlage toegevoegd. Toch versturen?")) return false;
+      } catch (_) { /* niet te lezen: gewoon versturen */ }
+      return echt.apply(this, arguments);
+    };
+    nieuw.krijtje = true;
+    c.checkAndSubmit = nieuw;
+  }
+
   // load borrelt niet op, maar vangen kan wel.
   document.addEventListener("load", (e) => {
     if (e.target && e.target.id === KADER) richtIn(e.target.contentWindow);

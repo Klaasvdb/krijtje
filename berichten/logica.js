@@ -63,6 +63,15 @@ function teVerwijderen(draftID, info) {
   return null;
 }
 
-const OpstelLogica = { SOORTEN, opstelInfo, paneelVak, editorHoogte, teVerwijderen };
+// De bijlagechecker: noem je een bijlage (in het onderwerp of in wat je zelf
+// schreef, niet in het geciteerde bericht eronder) en is er geen, dan vraagt
+// Versturen eerst of dat klopt.
+const BIJLAGE = /bijlage|bijgevoegd|attachment/i;
+function bijlageVergeten({ onderwerp, tekst, aantalBijlagen }) {
+  if (aantalBijlagen > 0) return false;
+  return BIJLAGE.test(String(onderwerp || "")) || BIJLAGE.test(String(tekst || ""));
+}
+
+const OpstelLogica = { SOORTEN, opstelInfo, paneelVak, editorHoogte, teVerwijderen, bijlageVergeten };
 if (typeof module !== "undefined") module.exports = OpstelLogica;
 if (typeof globalThis !== "undefined") globalThis.OpstelLogica = OpstelLogica;

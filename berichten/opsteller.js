@@ -82,11 +82,11 @@
   // Elke keer een vers kader: een opstelvenster dat weggaat, krijgt zo geen
   // kans meer om "wil je de pagina verlaten?" te vragen, en zijn timers
   // stoppen mee.
-  function open(adres, titel, naam) {
+  function open(adres, titel, naam, melding) {
     if (!paneel) bouw();
     paneel.hidden = false;
     titelEl.textContent = titel;
-    statusEl.textContent = "";
+    statusEl.textContent = melding || "";
     statusEl.classList.remove("ko-status--fout");
     document.getElementById("krijtje-opsteller-kader")?.remove();
     const f = el("iframe", "ko-kader");
@@ -129,7 +129,7 @@
   document.addEventListener("krijtje:opsteller-open", (e) => {
     let d;
     try { d = JSON.parse(e.detail); } catch (_) { return; }
-    open(d.adres, d.titel, d.naam);
+    open(d.adres, d.titel, d.naam, d.melding);
   });
   document.addEventListener("krijtje:opsteller-meld", (e) => {
     let d;

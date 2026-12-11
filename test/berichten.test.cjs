@@ -48,3 +48,12 @@ assert.equal(teVerwijderen("0", antwoord), null);
 assert.equal(teVerwijderen(undefined, null), null);
 
 console.log("berichten: alles in orde");
+
+// De bijlagechecker.
+const { bijlageVergeten } = require("../berichten/logica.js");
+assert.equal(bijlageVergeten({ onderwerp: "Toets", tekst: "In bijlage vind je de toets.", aantalBijlagen: 0 }), true);
+assert.equal(bijlageVergeten({ onderwerp: "Toets", tekst: "In bijlage vind je de toets.", aantalBijlagen: 1 }), false);
+assert.equal(bijlageVergeten({ onderwerp: "Bijlagen voor morgen", tekst: "", aantalBijlagen: 0 }), true);
+assert.equal(bijlageVergeten({ onderwerp: "Toets", tekst: "Zie het bijgevoegde bestand.", aantalBijlagen: 0 }), true);
+assert.equal(bijlageVergeten({ onderwerp: "Vraag", tekst: "Tot morgen!", aantalBijlagen: 0 }), false);
+console.log("bijlagechecker: ok");
