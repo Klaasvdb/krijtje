@@ -122,7 +122,7 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
     (bij Smartschool werkt "Kopie voor mezelf" pas als je ook een klas of
     persoon kiest);
   - je **Mijn groepen**, met de groene ster zoals in Smartschools
-    personenkiezer. Het vakje staat rechts; aangeduid toont het de groene vink.
+    personenkiezer. Het vakje staat rechts; aangeduid kleurt het groen, met een vink.
     Het aantal staat al op het aantal leden; het is het totaal voor die groep;
   - je **printinstelling**: de afdrukprofielen uit je afdrukcentrum, in een
     keuzelijst, met een korte samenvatting. Krijtje onthoudt je vorige keuze;
