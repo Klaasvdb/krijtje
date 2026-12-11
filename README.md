@@ -156,8 +156,9 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
   - bovenaan **Voor jezelf**, met een aantal. Dat werkt ook zonder groep
     (bij Smartschool werkt "Kopie voor mezelf" pas als je ook een klas of
     persoon kiest);
-  - je **Mijn groepen** om aan te vinken, elk met een aantal. Het aantal staat
-    al op het aantal leden; het is het totaal voor die groep;
+  - je **Mijn groepen**, met de groene ster zoals in Smartschools
+    personenkiezer. Het vakje staat rechts; aangeduid toont het de groene vink.
+    Het aantal staat al op het aantal leden; het is het totaal voor die groep;
   - je **printinstelling**: de afdrukprofielen uit je afdrukcentrum, in een
     keuzelijst, met een korte samenvatting. Krijtje onthoudt je vorige keuze;
   - de **leverdatum** (standaard de volgende werkdag om 8 u) en een

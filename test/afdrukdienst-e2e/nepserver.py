@@ -57,6 +57,8 @@ def svg(naam):
     vormen = {
         "printer": '<path d="M6 2h12v6H6z" fill="#fff" stroke="#555"/><path d="M2 8h20v10H2z" fill="#777"/><path d="M6 14h12v8H6z" fill="#fff" stroke="#555"/>',
         "mime_pdf": '<path d="M5 1h12l4 4v18H5z" fill="#eef1f5" stroke="#aaa"/><path d="M2 10h14v8H2z" fill="#d32020"/>',
+        "star_green": '<path d="M12 2l3 7 7 .6-5.4 4.8 1.7 7.1L12 17.7l-6.3 3.8 1.7-7.1L2 9.6 9 9z" fill="#57d31a"/>',
+        "checkmark": '<path d="M2 13l3-3 4 4L19 4l3 3L9 20z" fill="#57d31a"/>',
         "arrow_green_upload": '<path d="M12 2l8 9h-5v7H9v-7H4z" fill="#4caf2a"/><path d="M4 20h16v2H4z" fill="#4caf2a"/>',
     }
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{vormen.get(naam, "")}</svg>'
