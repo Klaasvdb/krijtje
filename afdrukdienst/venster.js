@@ -117,6 +117,21 @@
 
   // ---------- het venster ----------
 
+  // Het vakje staat rechts; aangevinkt toont het Smartschools groene vink.
+  // Het echte aanvinkvak blijft (onzichtbaar) voor toetsenbord en voorlezer.
+  function vink(vak) {
+    vak.classList.add("kd-vink__vak");
+    const doos = el("span", "kd-vink");
+    doos.setAttribute("aria-hidden", "true");
+    doos.style.setProperty("--kd-vink", svg("checkmark/checkmark_16x16.svg"));
+    return [vak, doos];
+  }
+  function ster() {
+    const s = el("span", "kd-ico");
+    s.style.backgroundImage = svg("star_green/star_green_16x16.svg");
+    return s;
+  }
+
   // bron: niets (zelf een pdf kiezen), {naam, url} of {naam, blob}.
   function open(bron = {}) {
     if (document.querySelector(".kd-venster")) return;
@@ -192,9 +207,11 @@
     const mijAantal = el("input", "kd-aantal");
     mijAantal.type = "number"; mijAantal.min = "1"; mijAantal.max = "9999"; mijAantal.value = "1";
     mijAantal.setAttribute("aria-label", "Exemplaren voor jezelf");
-    mijRij.append(mijVak, el("span", "kv-rij__naam kd-rij__naam--mij", "Voor jezelf"), mijAantal, el("span", "kv-rij__info", "ex."));
+    mijRij.append(el("span", "kd-ico"), el("span", "kv-rij__naam kd-rij__naam--mij", "Voor jezelf"), mijAantal, el("span", "kv-rij__info", "ex."), ...vink(mijVak));
     lijst.append(mijRij);
-    const groepKop = el("div", "kd-groepkop", "Mijn groepen");
+    // Mijn groepen, met de groene ster zoals in Smartschools personenkiezer.
+    const groepKop = el("div", "kd-groepkop");
+    groepKop.append(ster(), el("span", "", "Mijn groepen"));
     const groepLaden = el("div", "kv-rij kv-uitleg", "Mijn groepen laden...");
     lijst.append(groepKop, groepLaden);
     lijf.append(lijst);
@@ -334,7 +351,7 @@
         aantal.type = "number"; aantal.min = "1"; aantal.max = "9999"; aantal.disabled = true;
         aantal.setAttribute("aria-label", "Exemplaren voor " + g.naam);
         const info = el("span", "kv-rij__info", "ex.");
-        rij.append(vak, el("span", "kv-rij__naam", g.naam), aantal, info);
+        rij.append(ster(), el("span", "kv-rij__naam", g.naam), aantal, info, ...vink(vak));
         vak.addEventListener("change", () => {
           aantal.disabled = !vak.checked;
           if (vak.checked && !aantal.value) aantal.value = "1";
