@@ -256,8 +256,16 @@ class Handler(nepdoc.Handler):
             U["usc"][usc] = []
             return self.stuur(200, opstelvenster(usc))
         if u.path == "/printing-center/api/v1/print-presets/":
-            return self.stuur(200, json.dumps([{"name": "Toetsen", "isDefault": True, "printSettings": [
+            return self.stuur(200, json.dumps([{"id": "5f0c7a1e-0000-4000-8000-000000000002", "name": "Toetsen", "isDefault": True, "printSettings": [
                 {"id": "paper-format", "value": "A4"}, {"id": "double-sided", "value": "yes"}]}]), "application/json")
+        if u.path == "/printing-center/api/v1/print-jobs/":
+            return self.stuur(200, "[]", "application/json")
+        # Mijn groepen, via de tijdelijke selectie van de personenkiezer (zie test/afdrukdienst-e2e).
+        if u.path == f"/userselect/api/v1/getlisting/{SS}/sel-1/mygroupparent/{SS}":
+            return self.stuur(200, json.dumps({"children": [{"id": f"{SS}_610", "type": "group", "name": "Wiskunde 4B", "icon": "star_green",
+                                                            "selectable": True, "addable": True, "children": [], "users": []}], "users": []}), "application/json")
+        if u.path == f"/userselect/api/v1/getlisting/{SS}/sel-1/group/{SS}_610":
+            return self.stuur(200, json.dumps({"children": [], "users": [{"id": f"{SS}_{i}_0"} for i in range(14)]}), "application/json")
         if u.path == "/upload/api/v1/get-upload-directory":
             return self.stuur(200, json.dumps({"uploadDir": "map1"}), "application/json")
         if u.path == "/upload/api/v1/files/map1":
@@ -320,6 +328,9 @@ class Handler(nepdoc.Handler):
             # Niet in het echt gezien (we versturen niets om het te zien): het
             # venster sluit zich, zoals het opstelvenster na versturen doet.
             return self.stuur(200, "<html><body><script>window.close();</script></body></html>")
+        if u.path == f"/privileges/api/v1/{SS}/groups/":
+            return self.stuur(201, json.dumps({"id": "sel-1", "platformId": int(SS), "reference": [], "isTemporary": True,
+                                               "usedAtLocation": json.loads(body)["usedAtLocation"]}), "application/json")
         if u.path == "/Upload/Upload/index":
             # Alleen de bytes van de pdf, tussen %PDF en het laatste %%EOF.
             U["geupload"] = body[body.find(b"%PDF"):body.rfind(b"%%EOF") + 5]

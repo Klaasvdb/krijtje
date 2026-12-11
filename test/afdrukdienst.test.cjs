@@ -47,6 +47,8 @@ assert.deepStrictEqual(A.vorigeAantallen(null), {});
 // ---------- wie ben ik ----------
 assert.strictEqual(A.mijnId('<script>x={"initialScope":{"user":{"id":"77_1_0"}}}</script>'), "77_1_0");
 assert.strictEqual(A.mijnId("<html></html>"), null);
+// Op andere pagina's, ge-escapet in een data-attribuut (zo in Documenten, 2026-12-11).
+assert.strictEqual(A.mijnId('data-x="{\\u0022authenticatedUser\\u0022\\u003A\\u007B\\u0022id\\u0022\\u003A\\u002277_1_0\\u0022,\\u0022naam\\u0022}"'), "77_1_0");
 assert.strictEqual(A.school("77_1_0"), "77");
 assert.strictEqual(A.school(null), null);
 

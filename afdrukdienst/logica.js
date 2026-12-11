@@ -53,8 +53,12 @@
   }
 
   // Wie ben ik? Elke pagina van Smartschool draagt het in een inline script.
+  // Het afdrukcentrum heeft "initialScope"; andere pagina's (Documenten,
+  // Berichten) dragen het als authenticatedUser in een ge-escapete json.
   function mijnId(html) {
-    const m = String(html || "").match(/"initialScope":\{"user":\{"id":"([^"]+)"/);
+    const h = String(html || "");
+    const m = h.match(/"initialScope":\{"user":\{"id":"([^"]+)"/) ||
+      h.match(/authenticatedUser\\u0022\\u003A\\u007B\\u0022id\\u0022\\u003A\\u0022([^\\]+)\\u0022/);
     return m ? m[1] : null;
   }
 

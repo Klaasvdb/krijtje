@@ -63,7 +63,7 @@ def main() -> None:
         pg.on("console", lambda m: fouten.append(m.text) if m.type == "error" and "404" not in m.text else None)
         start_pdf = pg.locator(".kv-knoppen").get_by_role("button", name="Download alles als één PDF bestand")
         start_druk = pg.locator(".kv-knoppen").get_by_role("button", name="Verstuur naar afdrukdienst")
-        venster = pg.locator(".kv-venster")
+        venster = pg.locator(".kv-venster:not(.kd-venster)")
         hoofdknop = venster.locator(".btn--primary")
         stand = venster.locator(".kp-stand")
         mis = venster.locator(".kp-mis li")
@@ -162,18 +162,24 @@ def main() -> None:
         expect(venster).to_have_count(0)
         print("ok  vinkjes, uitvinken, volgorde")
 
-        # 6. Naar de afdrukdienst: het bestaande venster, en pas besteld na de klik.
+        # 6. Naar de afdrukdienst: het venster van het afdrukcentrum op één
+        #    scherm, met de pdf al gekozen, en pas besteld na de klik.
         balk_druk.click()
         hoofdknop.click()
-        sa = pg.locator(".sa-venster")
-        expect(sa.locator(".sa-bestand__naam")).to_have_text("Taak functies 4B.pdf")
+        sa = pg.locator(".kd-venster")
+        expect(sa.locator(".kd-bestand__naam")).to_have_text("Taak functies 4B.pdf")
+        expect(sa.locator(".kd-bestand__info")).to_contain_text("geüpload")
         expect(venster).to_have_count(0)
-        expect(sa.get_by_role("button", name="Bestellen")).to_be_enabled()
-        assert not U["besteld"] and U["geupload"] is None
-        sa.get_by_role("button", name="Bestellen").click()
-        expect(sa).to_contain_text("Besteld.")
-        assert len(U["besteld"]) == 1 and len(teksten(U["geupload"])) == 14
-        sa.locator(".sa-sluit").click()
+        expect(sa.locator(".kd-rij", has_text="Wiskunde 4B").locator(".kd-aantal")).to_have_value("14")
+        assert not U["besteld"] and len(teksten(U["geupload"])) == 14
+        sa.locator(".kd-rij", has_text="Wiskunde 4B").locator("input[type=checkbox]").check()
+        sa.get_by_role("button", name="Bestellen (15 ex.)").click()
+        expect(sa).to_contain_text("15 exemplaren van Taak functies 4B.pdf (1 voor jou, 14 voor Wiskunde 4B).")
+        assert len(U["besteld"]) == 1
+        assert U["besteld"][0]["persons"]["recipients"] == [
+            {"type": "user", "identifier": "77_1_0", "numberOfCopies": 1},
+            {"type": "group", "identifier": "77_610", "numberOfCopies": 14}], U["besteld"][0]
+        sa.locator(".kv-voet .btn--primary").click()
         print("ok  afdrukdienst: pas besteld na de klik, met de samengevoegde pdf")
 
         # 7. Documenten, gewone weergave.

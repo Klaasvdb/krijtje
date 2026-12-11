@@ -1,5 +1,5 @@
-/* Stuur naar Afdrukdienst: het venster, de printerknop en de zweefknop in
-   Mijn documenten. Kleuren zoals in stijl.css: #262626 tekst, #868686 grijs,
+/* Stuur naar Afdrukdienst: de printerknop, de kiezer en de zweefknop in
+   Mijn documenten. Het bestelvenster zelf is afdrukdienst/venster.js. Kleuren zoals in stijl.css: #262626 tekst, #868686 grijs,
    #ccc lijnen, #278dd7 blauw. Alles met het voorvoegsel sa-, zodat niets van
    Smartschool erop botst. */
 
@@ -33,40 +33,9 @@
 .sa-sluit:hover { background: #f1f1f1; color: #262626; }
 .sa-lijf { padding: 8px 20px 20px; }
 
-.sa-bestand {
-  padding: 10px 12px 10px 48px; margin-bottom: 16px;
-  border: 1px solid #ccc; border-radius: 4px; background: #f7f7f7 no-repeat 12px center / 24px;
-}
-.sa-bestand__naam { font-weight: 600; overflow-wrap: anywhere; }
-.sa-bestand__info { font-size: 12px; color: #868686; }
-
-.sa-vorm { display: flex; flex-direction: column; gap: 10px; margin: 0; }
-.sa-veld { display: flex; flex-direction: column; gap: 4px; margin: 0; font-weight: 600; font-size: 13px; }
-.sa-veld input, .sa-veld select, .sa-veld textarea {
-  padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; background: #fff;
-  font: inherit; font-weight: 400; color: #262626; box-sizing: border-box; width: 100%;
-}
-.sa-veld textarea { resize: vertical; }
-.sa-veld input:focus, .sa-veld select:focus, .sa-veld textarea:focus { outline: none; border-color: #278dd7; }
-.sa-twee { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 .sa-uitleg { margin: 0; font-size: 12px; color: #868686; }
-.sa-voorkeur-uitleg { margin-top: -6px; }
 .sa-fout { color: #c0392b; font-size: 13px; }
 .sa-fout:empty { display: none; }
-
-.sa-knoppen { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
-.sa-knop {
-  padding: 6px 16px; border: 1px solid #ccc; border-radius: 4px; background: #fff;
-  font: inherit; color: #262626; cursor: pointer;
-}
-.sa-knop:hover { background: #f1f1f1; }
-.sa-knop--hoofd { background: #278dd7; border-color: #278dd7; color: #fff; font-weight: 600; }
-.sa-knop--hoofd:hover { background: #1f78b9; }
-.sa-knop:disabled { opacity: .55; cursor: default; }
-
-.sa-gelukt p { margin: 0 0 8px; }
-.sa-gelukt__titel { font-size: 16px; font-weight: 600; }
-.sa-link { color: #278dd7; }
 
 /* Mijn documenten */
 .sa-zweef {
@@ -97,18 +66,3 @@
 .sa-kies__naam { flex: 1; overflow-wrap: anywhere; }
 .sa-kies__info { font-size: 12px; color: #868686; white-space: nowrap; }
 
-/* Groepen als ontvanger */
-.sa-groep { position: relative; }
-.sa-groep small { font-weight: 400; color: #868686; }
-.sa-groep__treffers { position: absolute; left: 0; right: 0; z-index: 5; margin: 2px 0 0; padding: 4px 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.15); max-height: 220px; overflow: auto; }
-.sa-groep__treffers[hidden] { display: none; }
-.sa-groep__treffer { padding: 5px 10px; cursor: pointer; }
-.sa-groep__treffer:hover, .sa-groep__treffer:focus { background: #e8f2fb; outline: none; }
-.sa-groep__leeg { padding: 5px 10px; color: #868686; }
-.sa-groep__gekozen { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.sa-groep__gekozen:empty { display: none; }
-.sa-groep__rij { display: flex; align-items: center; gap: 8px; padding: 3px 6px 3px 10px; background: #f4f8fc; border: 1px solid #dbe6f0; border-radius: 4px; }
-.sa-groep__naam { flex: 1 1 auto; font-weight: 600; }
-.sa-groep__rij input { width: 70px; }
-.sa-groep__eenheid { color: #868686; }
-.sa-groep__weg { border: 0; background: none; font-size: 18px; line-height: 1; color: #666; cursor: pointer; padding: 0 4px; }

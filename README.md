@@ -97,20 +97,16 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 
 ### Stuur naar Afdrukdienst
 
-![Het venster Stuur naar Afdrukdienst, geopend vanaf een bijlage](docs/afdrukken.png)
-
 - **Waar**: een printerknop
-  - naast elk vakdocument;
+  - naast elk vakdocument (ook Afdrukken... in de verkenner);
   - naast elke bijlage in Gesprekken;
   - in **Mijn documenten**, met een kiezer.
-- **Wat je kiest**:
-  - een voorkeur uit je afdrukcentrum;
-  - het aantal exemplaren voor jezelf;
-  - eventueel een of meer groepen (een klas, een vakgroep; zoek op naam). Het
-    aantal per groep is het totaal voor die groep;
-  - de leverdatum en een opmerking.
-- **Bestellen** plaatst een echte opdracht op jouw naam. Annuleren kan nadien
-  in het afdrukcentrum.
+- **Wat er gebeurt**: het venster van [Afdrukcentrum op één
+  scherm](#afdrukcentrum-op-één-scherm) opent, met het bestand al gekozen. Krijtje
+  haalt het op en uploadt het meteen; jij kiest voor jezelf, je Mijn groepen en
+  je printinstelling.
+- Alleen pdf's: dat neemt de afdrukdienst. Een Word-bestand zegt het venster meteen.
+- Ook **Alles als één PDF** stuurt zijn pdf naar dit venster.
 
 ### Afdrukcentrum op één scherm
 
@@ -442,8 +438,9 @@ Elke functie staat in een eigen map, zodat ze apart aan en uit kan.
 
 - `gesprekken/`: de gespreksweergave in het postvak; `brug.js` draait in de
   pagina zelf voor de vensters van Smartschool.
-- `afdrukken/`: Stuur naar Afdrukdienst.
-- `afdrukdienst/`: Nieuwe afdrukopdracht op één scherm in het afdrukcentrum.
+- `afdrukken/`: Stuur naar Afdrukdienst: de printerknoppen.
+- `afdrukdienst/`: het venster Nieuwe afdrukopdracht op één scherm (`venster.js`,
+  voor heel Krijtje) en de + met de schakelaar in het afdrukcentrum.
 - `documenten/`: de verkenner voor de documenten van een vak.
 - `samenvoegen/`: alle bestanden van een map of uploadmap als één pdf.
   `pdf-lib.min.js` is [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT),

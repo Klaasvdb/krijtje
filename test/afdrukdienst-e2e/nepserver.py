@@ -91,7 +91,7 @@ globalThis.chrome = Object.assign(globalThis.chrome || {{}}, {{ storage: {{ loca
   get: (s, f) => f({{ ...s, ...JSON.parse(localStorage.nep || "{{}}") }}),
   set: (x) => {{ localStorage.nep = JSON.stringify({{ ...JSON.parse(localStorage.nep || "{{}}"), ...x }}); }} }} }} }});
 globalThis.KrijtjeAan = async () => {aan};</script>
-<script src="/ext/afdrukdienst/logica.js"></script><script src="/ext/afdrukdienst/afdrukdienst.js"></script></body></html>"""
+<script src="/ext/afdrukdienst/logica.js"></script><script src="/ext/afdrukdienst/venster.js"></script><script src="/ext/afdrukdienst/afdrukdienst.js"></script></body></html>"""
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -125,6 +125,14 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._z({"children": [{"id": g, "type": "group", "name": n, "description": "", "icon": "star_green", "selectable": True,
                                           "addable": True, "subselectionallowed": False, "schoolIdentifier": SS, "communityIdentifier": "0",
                                           "hasChildren": False, "children": [], "users": []} for g, n, _ in GROEPEN], "users": []})
+        # Een vakdocument, zoals de printerknop in Documenten het ophaalt.
+        m = re.fullmatch(r"/Documents/Download/Index/htm/0/courseID/4242/docID/(\d+)/ssID/77", pad)
+        if m:
+            naam, soort, inhoud = {"201": ("Cursus hoofdstuk 1.pdf", "application/pdf", b"%PDF-1.4\n%%EOF\n"),
+                                   "202": ("Oefeningen.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", b"PK")}[m[1]]
+            self.send_response(200); self.send_header("Content-Type", soort)
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{urllib.parse.quote(naam)}"); self.end_headers()
+            return self.wfile.write(inhoud)
         if pad.startswith("/smsc/svg/"):
             return self._z(svg(pad.split("/")[3]), "image/svg+xml")
         f = (REPO / pad[5:]).resolve() if pad.startswith("/ext/") else None

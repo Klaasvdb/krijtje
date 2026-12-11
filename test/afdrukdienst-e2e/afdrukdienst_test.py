@@ -146,6 +146,23 @@ def main():
         schakel.locator("label").click()
         print("ok  schakelaar uit: het gewone venster van Smartschool")
 
+        # 8. Hetzelfde venster vanaf de printerknop bij een document (afdrukken/afdruk.js
+        #    roept dit op): het bestand wordt opgehaald en meteen geüpload.
+        doc = "/Documents/Download/Index/htm/0/courseID/4242/docID/{}/ssID/77"
+        pg.evaluate("u => KrijtjeAfdrukVenster.open({naam: 'Cursus', url: u})", doc.format(201))
+        expect(venster.locator(".kd-bestand__naam")).to_have_text("Cursus hoofdstuk 1.pdf")
+        expect(info).to_contain_text("geüpload")
+        expect(rij("Voor jezelf").locator("input[type=checkbox]")).to_be_focused()  # vorige keer uitgevinkt
+        pg.keyboard.press("Escape")
+        expect(venster).to_have_count(0)
+        # Een Word-bestand: de afdrukdienst neemt alleen pdf's.
+        pg.evaluate("u => KrijtjeAfdrukVenster.open({naam: 'Oefeningen', url: u})", doc.format(202))
+        expect(fout).to_have_text("Oefeningen.docx is geen pdf. De afdrukdienst neemt alleen pdf-bestanden.")
+        expect(venster.locator(".kd-drop")).to_be_visible()
+        pg.keyboard.press("Escape")
+        assert len(nep.BESTELD) == 2
+        print("ok  hetzelfde venster vanaf een document: ophalen, uploaden; geen pdf geweigerd")
+
         if prent:
             # Voor de README: alles ingevuld terwijl het bestand nog uploadt.
             nep.TRAAG[0] = 30

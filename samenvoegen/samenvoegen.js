@@ -4,7 +4,7 @@
 //
 // Alles gebeurt in de browser. De bestanden komen van Smartschool, langs
 // dezelfde adressen als de pagina zelf, en gaan nergens anders heen. De
-// afdrukdienst is het venster van afdrukken/afdruk.js: daar pas, na Bestellen,
+// afdrukdienst is het venster van afdrukdienst/venster.js: daar pas, na Bestellen,
 // vertrekt er iets.
 //
 // Wat niet in de pdf kan (Word, een kapotte pdf, geen toegang), staat met naam

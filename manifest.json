@@ -12,11 +12,15 @@
       "js": [
         "instellingen/aan.js",
         "aanwezigheid/school.js",
+        "afdrukdienst/logica.js",
+        "afdrukdienst/venster.js",
         "afdrukken/afdruk.js",
         "gesprekken/logica.js",
         "gesprekken/inhoud.js"
       ],
       "css": [
+        "instellingen/venster.css",
+        "afdrukdienst/afdrukdienst.css",
         "afdrukken/afdruk.css",
         "gesprekken/stijl.css"
       ],
@@ -140,12 +144,7 @@
       ],
       "js": [
         "instellingen/aan.js",
-        "afdrukdienst/logica.js",
         "afdrukdienst/afdrukdienst.js"
-      ],
-      "css": [
-        "instellingen/venster.css",
-        "afdrukdienst/afdrukdienst.css"
       ],
       "run_at": "document_idle"
     }

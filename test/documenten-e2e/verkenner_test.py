@@ -213,7 +213,7 @@ def main() -> None:
         assert dl.value.suggested_filename == "Cursus.pdf", dl.value.suggested_filename
         rij("Cursus").click(button="right")
         menu.get_by_role("menuitem", name="Afdrukken...").click()
-        expect(pg.locator("text=Stuur naar Afdrukdienst").first).to_be_visible()
+        expect(pg.locator(".kd-venster .kd-bestand__naam")).to_have_text("Cursus.pdf")
         pg.keyboard.press("Escape")
         print("ok  snelmenu, downloaden, afdrukken")
 
