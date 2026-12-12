@@ -26,11 +26,12 @@ schrijven**.
 
 - Openklappen zet een bericht op gelezen; **Markeer als ongelezen** draait
   dat om. **Alles gelezen** doet het voor de hele lijst.
-- **Antwoorden in het venster**: een tekstvak onder het bericht, Ctrl+Enter
-  verstuurt. Voor opmaak of bijlagen is er het gewone venster.
+- **Beantwoorden, Beantwoord allen, Doorsturen** staan bovenaan elk bericht,
+  onder de kop. Ze openen het volledige opstelvenster in de pagina (zie
+  *Berichten schrijven in het venster*), met opmaak, bijlagen en ontvangers.
+  Staat dat uit, dan geeft Beantwoorden een eenvoudig tekstvak onder het
+  bericht (Ctrl+Enter verstuurt).
 - Het geciteerde vorige bericht onder een antwoord staat dicht, achter `•••`.
-
-![Antwoorden in het venster, onder het nieuwste bericht van het gesprek](docs/antwoorden.png)
 
 - **Bijlagen** bovenaan elk gesprek, en een overzicht van alle bijlagen.
 - **Sorteren en filteren**: nieuwste, oudste, ongelezen eerst, naam,

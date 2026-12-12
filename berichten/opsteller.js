@@ -18,7 +18,7 @@
   const q = new URLSearchParams(location.search);
   if (q.get("module") !== "Messages" || (q.get("file") && q.get("file") !== "index")) return;
   if (!(await KrijtjeAan("opstellen"))) return;
-  const { paneelVak } = globalThis.OpstelLogica;
+  const { paneelVak } = globalThis.OpstelPaneel;
 
   // Voor brug.js: staat aan.
   document.documentElement.dataset.krijtjeOpsteller = "aan";

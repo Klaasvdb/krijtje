@@ -710,9 +710,11 @@
   // Met Opstellen in het venster aan (berichten/opsteller.js) in de pagina,
   // anders in het venster van Smartschool.
   function opstelVenster(url) {
-    if (globalThis.KrijtjeOpsteller && document.documentElement.dataset.krijtjeOpsteller === "aan") { globalThis.KrijtjeOpsteller.open(url); return; }
+    if (inVenster()) { globalThis.KrijtjeOpsteller.open(url); return; }
     window.open(url, "", "width=800,height=775,left=125,top=40,toolbar=no,menubar=no,status=no,location=no,resizable=yes,scrollbars=yes");
   }
+
+  const inVenster = () => !!globalThis.KrijtjeOpsteller && document.documentElement.dataset.krijtjeOpsteller === "aan";
 
   function opstellen(b, soort) {
     opstelVenster(`/?module=Messages&file=composeMessage&boxType=${b.box}&composeType=${soort}&msgID=${b.id}`);
@@ -1006,6 +1008,8 @@
         (e) => vak.replaceChildren(el("div", "msgHeaderVal", "Kon de bijlagen niet ophalen: " + e.message)));
     }
 
+    // De knoppen staan bovenaan het bericht, onder de kop: zoals in een
+    // mailprogramma, en je hoeft niet eerst door een lang bericht te scrollen.
     // Een concept in het gesprek: verder schrijven, in het venster.
     if (b.box === "draft") {
       const acties = el("div", "sd-acties");
@@ -1013,7 +1017,7 @@
       k.type = "button";
       k.addEventListener("click", () => conceptBewerken(b));
       acties.append(k);
-      inhoud.append(acties);
+      inhoud.prepend(acties);
       return;
     }
     if (b.box !== "inbox") return;
@@ -1030,7 +1034,10 @@
       acties.append(k);
     };
     if (b.antwoordbaar) {
+      // Met Opstellen in het venster aan: het volledige opstelvenster, met
+      // opmaak, bijlagen en ontvangers. Anders een tekstvak onder het bericht.
       knop("Beantwoorden", "mail_reply_ic_action", () => {
+        if (inVenster()) { opstellen(b, 1); return; }
         staat.concept = { sleutel: b.box + b.id, tekst: staat.concept?.sleutel === b.box + b.id ? staat.concept.tekst : "" };
         tekenAntwoord(lijf, b, true);
       });
@@ -1038,7 +1045,7 @@
       knop("Doorsturen", "mail_forward_ic_action", () => opstellen(b, 3));
     }
     knop("Markeer als ongelezen", "mail_outline_ic_action", () => markeerOngelezen(b));
-    inhoud.append(acties);
+    inhoud.prepend(acties);
     // Stond je hier een antwoord te typen voor het gesprek opnieuw getekend
     // werd (er kwam iets binnen), dan staat het er weer.
     if (staat.concept && staat.concept.sleutel === b.box + b.id) tekenAntwoord(lijf, b, staat.concept.focus);

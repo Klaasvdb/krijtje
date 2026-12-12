@@ -1,7 +1,8 @@
 // node test/berichten.test.cjs
 // De adressen hebben de vorm van de echte (2026-12-10); de nummers zijn verzonnen.
 const assert = require("assert");
-const { opstelInfo, paneelVak, editorHoogte, teVerwijderen } = require("../berichten/logica.js");
+const { opstelInfo, editorHoogte, teVerwijderen } = require("../berichten/logica.js");
+const { paneelVak } = require("../berichten/paneel.js");
 
 const basis = "https://school.smartschool.be/?module=Messages&file=index&function=main";
 

@@ -41,7 +41,7 @@
       ],
       "js": [
         "instellingen/aan.js",
-        "berichten/logica.js",
+        "berichten/paneel.js",
         "berichten/opsteller.js"
       ],
       "css": [
