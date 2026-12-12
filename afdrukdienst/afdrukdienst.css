@@ -7,20 +7,25 @@
 .kd-lijf .smsc-title--3 { margin: var(--bp-space-200) 0 0; }
 .kd-lijf .smsc-title--3:first-child { margin-top: 0; }
 
-/* Het bestand: zoals Smartschools eigen dropzone, een stippellijn rond. */
+/* Het bestand: zoals Smartschools eigen dropzone (@smartschool/dropzone,
+   gelezen op 2026-12-12): een pil met een stippelrand, blauw tijdens het
+   uploaden (--bp-color-blue-100), groen als het klaar is (--bp-color-green-100). */
 .kd-drop {
-  display: flex; align-items: center; justify-content: center; gap: var(--bp-space-200);
-  padding: var(--bp-space-400); border: 1px dashed var(--bp-border-default); border-radius: var(--bp-radius-200);
-  color: var(--bp-text-secondary); cursor: pointer; text-align: center;
+  display: flex; align-items: center; gap: var(--bp-space-400); min-height: 40px; box-sizing: border-box;
+  padding: 0 var(--bp-space-300); border: 1px dashed var(--bp-border-default); border-radius: var(--bp-radius-full);
+  color: var(--bp-text-secondary); cursor: pointer;
 }
-.kd-drop:hover, .kd-drop--over { border-color: var(--bp-text-secondary); color: var(--bp-text-primary); }
 .kd-drop:focus-visible { outline: 2px solid var(--bp-focus-ring); outline-offset: 1px; }
 .kd-drop__ico { width: 16px; height: 16px; flex-shrink: 0; background: center / 16px no-repeat; }
-.kd-drop__link { color: var(--bp-text-link); }
+.kd-drop__link { color: var(--bp-text-link); margin: 0 var(--bp-space-100); }
+.kd-drop:hover .kd-drop__link { text-decoration: underline; }
 .kd-bestand {
-  display: flex; align-items: center; gap: var(--bp-space-300);
-  padding: var(--bp-space-200) var(--bp-space-300); border: 1px solid var(--bp-border-default); border-radius: var(--bp-radius-200);
+  display: flex; align-items: center; gap: var(--bp-space-300); min-height: 40px; box-sizing: border-box;
+  padding: var(--bp-space-100) var(--bp-space-400) var(--bp-space-100) var(--bp-space-300);
+  border: 1px dashed var(--bp-border-default); border-radius: var(--bp-radius-full);
 }
+.kd-bestand--bezig { background: var(--bp-color-blue-100); border-color: transparent; }
+.kd-bestand--klaar { background: var(--bp-color-green-100); border-color: transparent; }
 .kd-bestand[hidden], .kd-drop[hidden], .kd-bestand__balk[hidden] { display: none; }
 .kd-bestand__ico { width: 24px; height: 24px; flex-shrink: 0; background: center / 24px no-repeat; }
 .kd-bestand__midden { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
@@ -82,3 +87,25 @@
 .kd-schakel__vak:checked ~ .kd-schakel__baan { background: #278dd7; }
 .kd-schakel__vak:checked ~ .kd-schakel__baan .kd-schakel__duim { transform: translateX(14px); }
 .kd-schakel__vak:focus-visible ~ .kd-schakel__baan { outline: 2px solid #278dd7; outline-offset: 2px; }
+
+/* ---------- slepen: heel het scherm neemt een bestand aan ----------
+   Smartschools dropAreaBox: een wit vlak op 80%, een blauwe stippelrand van
+   5px, en bovenaan een blauw bubbeltje met pijl en tekst. */
+.kd-sleepvlak {
+  position: fixed; inset: 0; z-index: 100001;
+  background-color: color-mix(in srgb, var(--bp-surface-1) 80%, transparent);
+  font-family: "Open Sans", Arial, sans-serif; color: var(--bp-text-primary);
+  pointer-events: none;
+}
+.kd-sleepvlak__rand {
+  position: absolute; inset: var(--bp-space-400);
+  display: flex; flex-direction: column; align-items: center;
+  border: 5px dashed var(--bp-color-blue-500); border-radius: var(--bp-radius-300);
+}
+.kd-sleepvlak__bel {
+  display: flex; align-items: center; gap: var(--bp-space-400);
+  margin-top: var(--bp-space-800); padding: var(--bp-space-400) var(--bp-space-800);
+  background-color: var(--bp-color-blue-100); border-radius: var(--bp-radius-full);
+  box-shadow: var(--bp-shadow-raised-subtle);
+}
+.kd-sleepvlak__tekst { font-size: var(--bp-font-heading-xs-size); line-height: var(--bp-space-600); }

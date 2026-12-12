@@ -12,6 +12,15 @@
   --bp-border-default: #cccccc;
   --bp-surface-1: #ffffff;
   --bp-color-green-500: #3bd63d;
+  --bp-color-green-100: #eafcea;
+  /* Nog na te meten op een aangemelde pagina (de dropzone en het sleepvlak): */
+  --bp-color-blue-100: #e8f0fd;
+  --bp-color-blue-500: #3a70e6;
+  --bp-radius-300: calc(12rem / 12);
+  --bp-radius-full: 9999px;
+  --bp-space-800: calc(32rem / 12);
+  --bp-shadow-raised-subtle: 0px 1px 4px rgba(0, 42, 88, 0.08);
+  --bp-font-heading-xs-size: calc(16rem / 12);
   --bp-focus-ring: #113979;
   --bp-radius-100: calc(4rem / 12);
   --bp-radius-200: calc(8rem / 12);
