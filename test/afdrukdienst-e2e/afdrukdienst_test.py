@@ -5,7 +5,7 @@
 Alles is verzonnen; niets bereikt het echte Smartschool. Een "bestelde"
 opdracht komt in nepserver.BESTELD terecht.
 """
-import datetime as dt, http.server, pathlib, sys, threading
+import datetime as dt, http.server, pathlib, re, sys, threading
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -146,6 +146,38 @@ def main():
         schakel.locator("label").click()
         print("ok  schakelaar uit: het gewone venster van Smartschool")
 
+        # 7b. Heel het scherm neemt een pdf aan, met Smartschools sleepvlak.
+        def sleep(selector, naam, loslaten=True):
+            pg.evaluate("""([sel, naam, los]) => {
+                const dt = new DataTransfer();
+                dt.items.add(new File(["%PDF-1.4\\n%%EOF\\n"], naam, { type: "application/pdf" }));
+                const doel = document.querySelector(sel);
+                for (const t of ["dragenter", "dragover"]) doel.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt }));
+                if (los) doel.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+            }""", [selector, naam, loslaten])
+        vlak = pg.locator(".kd-sleepvlak")
+        sleep("table", "Herhaling.pdf", loslaten=False)
+        expect(vlak).to_be_visible()
+        expect(vlak).to_have_text("Bestand hier loslaten om te uploaden.")
+        pg.evaluate("document.querySelector('table').dispatchEvent(new DragEvent('dragleave', {bubbles: true, dataTransfer: new DataTransfer()}))")
+        # (een dragleave zonder bestanden telt niet; loslaten ruimt op)
+        sleep("table", "Herhaling.pdf")
+        expect(vlak).to_have_count(0)
+        expect(venster.locator(".kd-bestand__naam")).to_have_text("Herhaling.pdf")
+        expect(venster.locator(".kd-bestand")).to_have_class(re.compile("kd-bestand--klaar"))
+        # In het venster: loslaten op de achtergrond vervangt het bestand.
+        sleep(".kv-achter", "Herhaling versie 2.pdf")
+        expect(venster.locator(".kd-bestand__naam")).to_have_text("Herhaling versie 2.pdf")
+        expect(info).to_contain_text("geüpload")
+        pg.keyboard.press("Escape")
+        # Schakelaar uit: dan doet slepen niets.
+        schakel.locator("label").click()
+        sleep("table", "Herhaling.pdf", loslaten=False)
+        expect(vlak).to_have_count(0)
+        schakel.locator("label").click()
+        assert len(nep.BESTELD) == 2
+        print("ok  heel het scherm neemt een pdf aan, met het sleepvlak van Smartschool")
+
         # 8. Hetzelfde venster vanaf de printerknop bij een document (afdrukken/afdruk.js
         #    roept dit op): het bestand wordt opgehaald en meteen geüpload.
         doc = "/Documents/Download/Index/htm/0/courseID/4242/docID/{}/ssID/77"
@@ -177,6 +209,14 @@ def main():
             pg.evaluate("document.querySelector('.kd-bestand__balk').value = 0.6")
             pg.screenshot(path=prent, clip={"x": 0, "y": 0, "width": 1280, "height": 860})
             print("prent", prent)
+            # En het sleepvlak: een pdf boven het afdrukcentrum.
+            pg.keyboard.press("Escape")
+            nep.TRAAG[0] = 0
+            sleep("table", "Toets breuken.pdf", loslaten=False)
+            expect(vlak).to_be_visible()
+            tweede = prent.replace(".png", "-slepen.png")
+            pg.screenshot(path=tweede, clip={"x": 0, "y": 0, "width": 1280, "height": 560})
+            print("prent", tweede)
 
         assert not fouten, fouten
         br.close()

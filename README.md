@@ -117,7 +117,9 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
     venster in drie stappen.
 - **Alles op één scherm**, in plaats van bestand, instellingen en ontvangers
   na elkaar:
-  - het **bestand** (een pdf). Het uploadt meteen; ondertussen vul je de rest in;
+  - het **bestand** (een pdf). Het uploadt meteen; ondertussen vul je de rest in.
+    Het vak kleurt blauw tijdens het uploaden en groen als het binnen is,
+    zoals bij Smartschool;
   - bovenaan **Voor jezelf**, met een aantal. Dat werkt ook zonder groep
     (bij Smartschool werkt "Kopie voor mezelf" pas als je ook een klas of
     persoon kiest);
@@ -132,6 +134,12 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
   nog, dan wacht de knop tot het klaar is. Er komt geen venster meer achteraf;
   je ziet meteen wat er besteld is.
 - Mijn groepen maak je in Smartschools eigen personenkiezer, onder Mijn groepen.
+- **Slepen kan overal**: laat een pdf los waar je wil op het afdrukcentrum, en
+  het venster opent met dat bestand. Staat het venster al open, dan neemt heel
+  het scherm het bestand aan. Tijdens het slepen zie je Smartschools eigen
+  sleepvlak: een blauwe stippelrand met "Bestand hier loslaten om te uploaden."
+
+![Een pdf boven het afdrukcentrum slepen: Smartschools sleepvlak over heel het scherm](docs/afdrukdienst-slepen.png)
 
 ### Verkenner voor vakdocumenten
 

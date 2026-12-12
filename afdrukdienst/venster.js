@@ -115,6 +115,45 @@
   }
   const inAfdrukcentrum = () => location.pathname.startsWith("/printing-center");
 
+  // ---------- slepen: heel het scherm neemt een bestand aan ----------
+  //
+  // Zoals Smartschools eigen dropzone (@smartschool/dropzone, dropAreaBox):
+  // tijdens het slepen een doorschijnend wit vlak over alles, een dikke blauwe
+  // stippelrand en bovenaan een bubbeltje "... hier loslaten om te uploaden."
+  // `magNu()` zegt of dit vlak nu mag reageren; `opLos(file)` krijgt het bestand.
+  function sleepvlak(opLos, magNu = () => true) {
+    let teller = 0, vlak = null;
+    const bestanden = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes("Files");
+    const toon = () => {
+      if (vlak) return;
+      vlak = el("div", "kd-sleepvlak");
+      const rand = el("div", "kd-sleepvlak__rand");
+      const bel = el("div", "kd-sleepvlak__bel");
+      const ico = el("span", "kd-ico");
+      ico.style.backgroundImage = svg("arrow_green_upload/arrow_green_upload_16x16.svg");
+      bel.append(ico, el("span", "kd-sleepvlak__tekst", "Bestand hier loslaten om te uploaden."));
+      rand.append(bel);
+      vlak.append(rand);
+      document.body.append(vlak);
+    };
+    const weg = () => { teller = 0; if (vlak) vlak.remove(); vlak = null; };
+    const op = {
+      dragenter: (e) => { if (!bestanden(e) || !magNu()) return; e.preventDefault(); teller++; toon(); },
+      dragover: (e) => { if (!bestanden(e) || !magNu()) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; },
+      dragleave: (e) => { if (!bestanden(e) || !vlak) return; if (--teller <= 0) weg(); },
+      drop: (e) => {
+        if (!bestanden(e) || !magNu()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        weg();
+        const f = e.dataTransfer.files[0];
+        if (f) opLos(f);
+      },
+    };
+    for (const [t, f] of Object.entries(op)) document.addEventListener(t, f, true);
+    return () => { for (const [t, f] of Object.entries(op)) document.removeEventListener(t, f, true); weg(); };
+  }
+
   // ---------- het venster ----------
 
   // Het vakje staat rechts; aangevinkt toont het Smartschools groene vink.
@@ -161,6 +200,7 @@
       if (upl && !besteld) upl.stop();
       achter.remove();
       document.removeEventListener("keydown", opEscape, true);
+      losLaten();
       if (besteld && inAfdrukcentrum()) location.reload();  // de nieuwe opdracht in de lijst
     };
     const opEscape = (e) => { if (e.key === "Escape" && achter.isConnected) { e.stopPropagation(); sluit(); } };
@@ -180,7 +220,7 @@
     const dropIco = el("span", "kd-drop__ico");
     dropIco.style.backgroundImage = svg("arrow_green_upload/arrow_green_upload_16x16.svg");
     const dropTekst = el("span", "kd-drop__tekst");
-    dropTekst.append("Sleep een pdf naar hier of ", el("span", "kd-drop__link", "klik hier"), " om er een te kiezen");
+    dropTekst.append("Sleep een pdf naar hier om te uploaden of", el("span", "kd-drop__link", "klik hier"), "om een bestand te selecteren");
     drop.append(dropIco, dropTekst);
     const bestandRij = el("div", "kd-bestand");
     bestandRij.hidden = true;
@@ -285,7 +325,9 @@
       drop.hidden = true;
       bestandRij.hidden = false;
       bestandNaam.textContent = f.name;
-      bestandInfo.textContent = L.grootte(f.size) + " · uploaden...";
+      bestandInfo.textContent = L.grootte(f.size) + " · Bezig met uploaden...";
+      bestandRij.classList.remove("kd-bestand--klaar");
+      bestandRij.classList.add("kd-bestand--bezig");
       balk.hidden = false;
       balk.value = 0;
       const deze = upload(f, (p) => { balk.value = p; });
@@ -293,10 +335,12 @@
       deze.belofte.then(() => {
         if (upl !== deze) return;
         bestandInfo.textContent = L.grootte(f.size) + " · geüpload";
+        bestandRij.classList.replace("kd-bestand--bezig", "kd-bestand--klaar");
         balk.hidden = true;
       }, (e) => {
         if (upl !== deze || e.message === "gestopt") return;
         bestandInfo.textContent = L.grootte(f.size);
+        bestandRij.classList.remove("kd-bestand--bezig");
         balk.hidden = true;
         fout.textContent = "Uploaden mislukt: " + e.message + ". Kies het bestand opnieuw.";
         upl = null;
@@ -309,11 +353,8 @@
     drop.addEventListener("click", () => kiezer.click());
     drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); kiezer.click(); } });
     ander.addEventListener("click", () => kiezer.click());
-    for (const doel of [drop, bestandRij]) {
-      doel.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("kd-drop--over"); });
-      doel.addEventListener("dragleave", () => drop.classList.remove("kd-drop--over"));
-      doel.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("kd-drop--over"); kies(e.dataTransfer.files[0]); });
-    }
+    // Heel het scherm neemt een pdf aan, zolang het nog niet besteld is.
+    const losLaten = sleepvlak((f) => kies(f), () => !besteld && !bestel.disabled);
 
     // Voorkeuren.
     json(`${PC}/print-presets/`).then((v) => {
@@ -438,5 +479,5 @@
   }
 
 
-  globalThis.KrijtjeAfdrukVenster = { open };
+  globalThis.KrijtjeAfdrukVenster = { open, sleepvlak };
 })();
