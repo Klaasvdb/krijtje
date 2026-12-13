@@ -18,9 +18,13 @@ server van Krijtje, geen analyse, geen reclame en geen tracking.
 - Bestanden samenvoegen tot één pdf gebeurt **in je eigen browser**. Ingediend
   werk van leerlingen gaat naar geen enkele andere dienst, en pas naar de
   afdrukdienst van Smartschool als je op **Bestellen** klikt.
-- Wat Krijtje schrijft, gebeurt alleen nadat jij op een knop drukt.
+- Wat Krijtje schrijft, gebeurt alleen nadat jij op een knop drukt (of
+  sleept, in de verkenner). Eén uitzondering, zoals in Smartschool zelf: een
+  bericht openen zet het op gelezen.
 - Berichten, leerlingnamen en afwezigheden worden alleen in het geheugen van
-  de browser gehouden zolang je ze bekijkt, en nergens anders bewaard.
+  de browser gehouden zolang je ze bekijkt, en nergens anders bewaard. De
+  aanwezigheidsmelding houdt de leerlingen van het lopende lesuur bij tot je
+  antwoordt, ook in het geheugen: ze zijn weg als je de browser sluit.
 
 ## Wat Krijtje bewaart, in je eigen browser
 
@@ -29,7 +33,13 @@ server van Krijtje, geen analyse, geen reclame en geen tracking.
 - je instellingen (welke functies aan staan, sortering, filter, breedte van
   de lijst, dichtgeklapte categorieën bij Reserveren, volgorde en nieuw blad
   bij Alles als één PDF);
-- welke lesuren al een aanwezigheidsvraag kregen, voor vandaag.
+- welke lesuren al een aanwezigheidsvraag kregen, voor vandaag;
+- de nummers (geen inhoud) van berichten die je bij Gesprekken als "hoeft geen
+  antwoord" wegklikte.
+
+De schakelaars en het adres van je school staan in de opslag van de extensie,
+die alleen Krijtje kan lezen. De kleine standen (sortering, breedte, ...) en de
+berichtnummers staan in de opslag van Smartschool in je browser.
 
 Verwijder je Krijtje, dan verdwijnt dit allemaal.
 
@@ -41,6 +51,9 @@ Verwijder je Krijtje, dan verdwijnt dit allemaal.
 | meldingen | de aanwezigheidsmelding |
 | alarmen | elke minuut kijken of er een lesuur begint |
 | opslag | de instellingen hierboven |
+
+Meer over wat er kan misgaan en wie wat kan uitlezen: zie
+[Veiligheid](README.md#veiligheid) in de README.
 
 ## Contact
 

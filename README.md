@@ -12,7 +12,7 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 > Krijtje is een onafhankelijk project en is niet verbonden aan Smartschool
 > of Smartbit. "Smartschool" is hun merknaam.
 
-**[Installeren](#installeren)** · [Wat het doet](#wat-het-doet) · [Privacy](PRIVACY.md)
+**[Installeren](#installeren)** · [Wat het doet](#wat-het-doet) · [Veiligheid](#veiligheid) · [Privacy](PRIVACY.md)
 
 ## Wat het doet
 
@@ -478,6 +478,124 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 - **Je school beheert Chrome** en de knop *Uitgepakte extensie laden*
   ontbreekt? Dan laat je ICT-beheerder dit niet toe. Vraag het hen, of wacht
   op de versie in de Chrome Web Store.
+
+## Veiligheid
+
+Wat er kan misgaan, wat Krijtje ertegen doet, en wie wat kan uitlezen.
+Nagekeken in december 2026 (versie 0.11.3), map per map.
+
+### Wat Krijtje schrijft, en wat je vooraf bevestigt
+
+Krijtje schrijft alleen in je eigen Smartschool, met dezelfde aanroepen als
+de pagina zelf, en alleen na een klik van jou.
+
+- **Berichten** (Gesprekken: snel antwoorden; Berichten schrijven in het
+  venster). Snel antwoorden gaat alleen naar de afzender van het bericht:
+  Krijtje haalt het antwoordvenster van Smartschool op en verstuurt niets als
+  dat niet bij dit bericht hoort. *Versturen* (of Ctrl+Enter) staat daarna uit
+  tot het antwoord weg is, dus een dubbele klik stuurt niet twee keer. Het
+  venster in de pagina is het echte opstelvenster van Smartschool; Krijtje
+  voegt alleen de bijlagechecker toe en de knoppen Opslaan, Verwijderen (met
+  een vraag vooraf) en Sluiten (dat eerst als concept bewaart).
+- **Herinnering in de Uploadzone.** Je ziet vooraf wie een bericht krijgt en
+  de tekst, en kan beide aanpassen. Elk bericht heeft precies één ontvanger:
+  Krijtje telt dat na in het opstelvenster en verstuurt anders niets. Bij de
+  eerste fout stopt het, en het zegt wie al een bericht kreeg.
+- **Reserveren.** Bewaren pas na *Reserveer …*; wekelijks herhalen toont eerst
+  alle dagen. Na elke dag leest Krijtje opnieuw wat er echt staat. Annuleren
+  en een bericht aan wie het lokaal heeft, gaan via een venster met een eigen
+  knop (en de tekst om aan te passen).
+- **Afdrukcentrum en Stuur naar Afdrukdienst.** Een echte opdracht bij de
+  kopiedienst, pas na *Bestellen*; de knop staat uit tot er een antwoord is.
+  Valt de verbinding net dan weg, dan weet Krijtje niet zeker of het
+  afdrukcentrum de opdracht kreeg: het zegt dat, kijk dan in de lijst voor je
+  opnieuw bestelt.
+- **Verkenner (Documenten).** Verwijderen vraagt altijd eerst (met "een map
+  gaat weg met alles wat erin zit"). Slepen verplaatst zonder vraag, zoals in
+  Windows. Bij meer items tegelijk stopt Krijtje bij de eerste fout; wat al
+  verwijderd of verplaatst was, blijft dat, en de lijst toont daarna wat er
+  echt staat.
+- **Gesprekken.** Openen zet een bericht op gelezen, zoals in Smartschool.
+  *Alles gelezen* (bij meer dan één) en verwijderen (naar de prullenmand)
+  vragen eerst; verplaatsen naar een map en archiveren niet.
+- **Skore, Vakcommentaar.** Krijtje schrijft nooit punten, alleen
+  vakcommentaar, per leerling of met *Alles bewaren*, en voorbeelden in je
+  archief (na een vraag). Bewaren overschrijft het commentaar dat in Skore
+  staat: heeft iemand anders het intussen veranderd, dan wint wie het laatst
+  bewaart. Sluiten of wisselen met onbewaard commentaar vraagt eerst.
+- **Aanwezigheidsmelding.** *Ja, registreren* vult het uurregister in:
+  aanwezig, behalve wie het secretariaat al als afwezig zette. Vlak voor het
+  schrijven leest Krijtje alles opnieuw, en wie al een uurrij heeft (van jou of
+  een collega) blijft onaangeroerd; nog eens klikken schrijft dus niets dubbel.
+  Lukt het niet, dan komt er een tweede melding. Let op: een leerling die
+  afwezig is maar nog niet bij het secretariaat gemeld, zet *Ja* als aanwezig.
+  Werk je in twee scholen, dan kijkt de melding in de school die je het laatst
+  opende.
+- **Alles als één PDF** leest alleen. Het samenvoegen gebeurt in je browser,
+  met de meegeleverde bibliotheek pdf-lib; die voert niets uit wat in een pdf
+  staat.
+
+### Tekst uit Smartschool in de pagina
+
+Onderwerpen, namen, bestandsnamen en berichten komen van anderen (leerlingen,
+ouders, collega's). Krijtje zet ze als tekst in de pagina (`textContent`),
+nooit als html. De inhoud van een bericht toont het in een afgeschermd kader
+(`iframe` met `sandbox`, zonder scripts): een script in een bericht loopt
+niet. Afbeeldingen in een bericht laadt de browser, zoals in Smartschool zelf.
+Links uit Smartschool (documenten, bijlagen) gaan alleen naar adressen van
+Smartschool zelf.
+
+### De brug met de pagina
+
+Drie kleine stukken draaien in de pagina zelf (`gesprekken/brug.js`,
+`berichten/brug.js`, `berichten/kader.js`), omdat ze aan de JavaScript van
+Smartschool moeten. De rest van Krijtje praat ermee via gebeurtenissen op de
+pagina (`krijtje:…`). Elk script van de pagina kan die ook sturen.
+
+- Daar wint zo'n script niets mee: wat de brug kan (een venster van
+  Smartschool openen, een concept bewaren of verwijderen), kan het al zelf,
+  want het draait in dezelfde pagina.
+- Omgekeerd vertrouwt Krijtje niet blind wat terugkomt: het paneel opent
+  alleen het opstelvenster van je eigen school (geen `javascript:` of andere
+  site), meldingen komen er als tekst in, en de brug van Gesprekken neemt alleen
+  berichtnummers aan.
+- Krijtje gebruikt geen `postMessage` tussen vensters, en de pagina kan geen
+  bestanden van Krijtje laden (geen `web_accessible_resources`).
+
+### Wie kan wat uitlezen?
+
+- **Wat Krijtje ziet**: wat jij in Smartschool ook ziet op de pagina's waar het
+  werkt (berichten, leerlingen van je vakken, vakcommentaar en punten in Skore,
+  afwezigheden van je lesuur, documenten, ingediend werk, reservaties).
+- **Waar het blijft**: alleen in het geheugen van het tabblad, zolang je kijkt.
+  De aanwezigheidsmelding houdt de leerlingen van het lopende lesuur (namen en
+  reden van afwezigheid) bij in `chrome.storage.session`: in het geheugen van de
+  browser, weg als je hem sluit.
+- **Wat bewaard wordt**: in `chrome.storage.local` je schakelaars, het adres
+  van je school, welke lesuren vandaag al een vraag kregen, en bij Reserveren
+  je favoriete en dichtgeklapte categorieën. In de `localStorage` van
+  Smartschool kleine standen (schakelaars, sortering, breedte, je laatste
+  puntenboek, je voorkeur in het afdrukcentrum) en de nummers (geen inhoud)
+  van berichten die je bij de voorstellen om te beantwoorden wegklikte.
+- **Wie erbij kan**:
+  - `chrome.storage` kan alleen Krijtje zelf lezen, geen andere extensie en
+    geen website.
+  - De `localStorage` van Smartschool kan Smartschool zelf lezen, en elke
+    andere extensie die op Smartschool mag.
+  - Iedereen die aan je computer kan met je aanmelding, kan alles: dat geldt
+    voor Smartschool zelf net zo.
+- **Naar buiten**: niets. Krijtje praat alleen met `*.smartschool.be`. Het
+  achtergrondproces stuurt je aanmelding alleen naar een adres van de vorm
+  `https://<school>.smartschool.be`.
+- **Rechten** (`manifest.json`), zo klein als het kan:
+  - `https://*.smartschool.be/*`: de enige site;
+  - `storage`: de instellingen hierboven;
+  - `alarms` en `notifications`: elke minuut kijken of een lesuur begint, en
+    de melding tonen;
+  - geen `tabs`, geen `scripting`, geen toegang tot andere sites, geen
+    `web_accessible_resources`.
+- **CSRF**: Krijtje opent zelf niets naar buiten. Het gebruikt de aanroepen van
+  Smartschool met jouw sessie, en Smartschools eigen bescherming blijft gelden.
 
 ## Opbouw
 
