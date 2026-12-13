@@ -19,6 +19,7 @@
   if (q.get("module") !== "Messages" || (q.get("file") && q.get("file") !== "index")) return;
   if (!(await KrijtjeAan("opstellen"))) return;
   const { paneelVak } = globalThis.OpstelPaneel;
+  globalThis.KrijtjeNieuw?.("opstellen");
 
   // Voor brug.js: staat aan.
   document.documentElement.dataset.krijtjeOpsteller = "aan";

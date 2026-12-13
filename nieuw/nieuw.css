@@ -1,0 +1,181 @@
+/* Krijtje: "Nieuw in Krijtje", een korte bewegende uitleg per scherm.
+
+   In de stijl van Smartschool: de knoppen zijn `btn btn--primary` en
+   `btn btn--neutral`, de titels `smsc-title--1` en `smsc-title--3`, en wat we
+   zelf schikken gebruikt de tokens van Smartschool (--bp-...), met de waarde
+   van de pagina als terugval voor een pagina die ze niet laadt. Geen eigen
+   kleuren en geen gekleurde randen naast een vak. Alles met het voorvoegsel kn-.
+   De prentjes zijn kleine nabootsingen van Smartschool in grijs, wit en het
+   blauw en groen van Smartschool zelf. */
+
+.kn-achter {
+  position: fixed; inset: 0; z-index: 100001;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bp-text-primary, #262626) 45%, transparent);
+  font-family: "Open Sans", Arial, sans-serif; font-size: 14px; line-height: 1.45;
+  color: var(--bp-text-primary, #262626); text-align: left; white-space: normal;
+  animation: kn-achter-in .25s ease-out both;
+}
+.kn-achter.is-weg { animation: kn-achter-uit .2s ease-in both; }
+@keyframes kn-achter-in { from { opacity: 0; } }
+@keyframes kn-achter-uit { to { opacity: 0; } }
+
+.kn-venster {
+  box-sizing: border-box; width: min(580px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  padding: var(--bp-space-600, 24px) var(--bp-space-600, 24px) var(--bp-space-400, 16px);
+  background: var(--bp-surface-1, #fff); border-radius: var(--bp-radius-200, 8px);
+  box-shadow: var(--bp-shadow-overlay, 0 4px 10px rgba(0, 0, 0, .3)); outline: none;
+  animation: kn-venster-in .35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.kn-achter.is-weg .kn-venster { animation: kn-venster-uit .2s ease-in both; }
+@keyframes kn-venster-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+@keyframes kn-venster-uit { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+.kn-kop { display: flex; align-items: center; gap: var(--bp-space-300, 12px); margin-bottom: var(--bp-space-400, 16px); }
+.kn-logo { width: 36px; height: 36px; flex-shrink: 0; }
+.kn-kop__tekst { flex: 1; min-width: 0; }
+.kn-boventitel { font-size: 12px; font-weight: 600; color: var(--bp-text-secondary, #757575); text-transform: uppercase; letter-spacing: .04em; }
+.kn-kop .smsc-title--1 { margin: 0; line-height: 1.2; }
+.kn-kop .btn.btn--close.btn { align-self: flex-start; font-size: 22px; line-height: 24px; color: var(--bp-text-secondary, #757575); }
+
+/* ---------- het podium met het prentje ---------- */
+.kn-podium {
+  position: relative; height: 200px; overflow: hidden;
+  border-radius: var(--bp-radius-200, 8px);
+  background: color-mix(in srgb, var(--bp-text-primary, #262626) 5%, var(--bp-surface-1, #fff));
+  font-size: 10px; line-height: 1.3; user-select: none;
+}
+.kn-tekst { min-height: 84px; margin-top: var(--bp-space-400, 16px); }
+.kn-tekst .smsc-title--3 { margin: 0 0 4px; }
+.kn-tekst p { margin: 0; color: var(--bp-text-secondary, #757575); }
+.kn-wissel .kn-podium > *, .kn-wissel .kn-tekst { animation: kn-wissel .4s cubic-bezier(.2, .8, .3, 1) both; }
+.kn-wissel--terug .kn-podium > *, .kn-wissel--terug .kn-tekst { animation-name: kn-wissel-terug; }
+@keyframes kn-wissel { from { opacity: 0; transform: translateX(24px); } }
+@keyframes kn-wissel-terug { from { opacity: 0; transform: translateX(-24px); } }
+
+.kn-voet {
+  display: flex; align-items: center; gap: var(--bp-space-300, 12px);
+  margin-top: var(--bp-space-300, 12px); padding-top: var(--bp-space-400, 16px);
+  border-top: 1px solid var(--bp-border-default, #ccc);
+}
+.kn-stippen { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.kn-stip {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; cursor: pointer;
+  background: var(--bp-border-default, #ccc); transition: width .3s, background-color .3s;
+}
+.kn-stip.is-nu { width: 22px; background: var(--bp-color-blue-500, #007aca); }
+.kn-stip:focus-visible, .kn-voet .btn:focus-visible { outline: 2px solid var(--bp-focus-ring, #113979); outline-offset: 2px; }
+.kn-voet .btn.btn { min-width: 0; }
+
+/* ---------- de bouwstenen van de prentjes ----------
+   Alles staat absoluut op het podium. De film (nieuw.js) zet klassen aan
+   (is-aan), verplaatst stukken (left/top) en klikt met de muis. */
+.kn-podium * { box-sizing: border-box; }
+.kn-a { position: absolute; }
+.kn-raam {
+  position: absolute; overflow: hidden;
+  background: var(--bp-surface-1, #fff); border: 1px solid var(--bp-border-default, #ccc);
+  border-radius: var(--bp-radius-100, 4px); box-shadow: var(--bp-shadow-raised-subtle, 0 1px 2px rgba(0, 42, 88, .08));
+}
+.kn-balk { height: 16px; padding: 2px 6px; border-bottom: 1px solid var(--bp-border-default, #ccc); font-weight: 600; white-space: nowrap; overflow: hidden; }
+.kn-lijn { display: block; height: 6px; margin: 6px 8px; border-radius: 3px; background: color-mix(in srgb, var(--bp-text-primary, #262626) 14%, transparent); transition: height .3s, background-color .3s; }
+.kn-lijn.is-aan { height: 8px; background: var(--bp-text-primary, #262626); }
+.kn-t { white-space: nowrap; }
+.kn-grijs { color: var(--bp-text-secondary, #757575); }
+.kn-vet { font-weight: 700; }
+.kn-rij { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-bottom: 1px solid color-mix(in srgb, var(--bp-border-default, #ccc) 60%, transparent); white-space: nowrap; overflow: hidden; transition: background-color .3s, opacity .4s, color .3s; }
+.kn-rij .kn-lijn { flex: 1; margin: 0; }
+
+.kn-knop {
+  display: inline-flex; align-items: center; justify-content: center; height: 18px; padding: 0 7px;
+  border: 1px solid var(--bp-border-default, #ccc); border-radius: var(--bp-radius-100, 4px);
+  background: var(--bp-surface-1, #fff); font-weight: 600; white-space: nowrap; transition: transform .15s, box-shadow .3s;
+}
+.kn-knop--hoofd { border-color: transparent; background: var(--bp-color-blue-500, #007aca); color: #fff; }
+.kn-knop.is-klik { transform: scale(.92); }
+.kn-plus { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 0; background: var(--bp-color-green-500, #3bd63d); color: #fff; font-size: 16px; font-weight: 700; }
+
+.kn-pdf {
+  position: absolute; width: 26px; height: 32px; border: 1px solid var(--bp-border-default, #ccc); border-radius: 2px 8px 2px 2px;
+  background: var(--bp-surface-1, #fff); box-shadow: var(--bp-shadow-raised, 0 1px 4px rgba(0, 42, 88, .12));
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px;
+  font-size: 7px; font-weight: 700; color: var(--bp-text-error, #d70025);
+}
+.kn-pdf--foto { color: var(--bp-color-blue-500, #007aca); }
+.kn-pdf--groot { width: 70px; height: 88px; font-size: 14px; padding-bottom: 8px; }
+
+.kn-schakel { position: relative; display: inline-block; width: 26px; height: 15px; border-radius: 8px; background: #ccc; transition: background-color .25s; vertical-align: middle; }
+.kn-schakel::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .25s; }
+.kn-schakel.is-aan { background: #278dd7; }
+.kn-schakel.is-aan::after { transform: translateX(11px); }
+
+.kn-vak { position: relative; display: inline-block; flex-shrink: 0; width: 12px; height: 12px; border: 1px solid var(--bp-border-default, #ccc); border-radius: 3px; background: var(--bp-surface-1, #fff); transition: background-color .25s, border-color .25s; }
+.kn-vak::after { content: ""; position: absolute; left: 3px; top: 0; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.kn-vak.is-aan { border-color: var(--bp-color-green-500, #3bd63d); background: var(--bp-color-green-500, #3bd63d); }
+.kn-vak.is-aan::after { transform: rotate(45deg) scale(1); }
+
+/* wat verschijnt, binnenschuift, oplicht, vervaagt of verdwijnt */
+.kn-in { opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s cubic-bezier(.2, .8, .3, 1.2); }
+.kn-in.is-aan { opacity: 1; transform: none; }
+.kn-pop { opacity: 0; transform: scale(.85); transform-origin: top left; transition: opacity .25s, transform .3s cubic-bezier(.2, .9, .3, 1.3); }
+.kn-pop.is-aan { opacity: 1; transform: none; }
+.kn-schuif { transform: translateX(120%); transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
+.kn-schuif.is-aan { transform: none; }
+.kn-licht { transition: background-color .35s, box-shadow .35s; }
+.kn-licht.is-aan { background-color: var(--bp-color-blue-100, #e6f5ff); box-shadow: 0 0 0 2px var(--bp-color-blue-500, #007aca); }
+.kn-groen { transition: background-color .35s; }
+.kn-groen.is-aan { background-color: var(--bp-color-green-100, #eafcea); }
+.kn-geel { transition: background-color .3s; }
+.kn-geel.is-aan { background-color: var(--bp-color-yellow-100, #fff6d6); }
+.kn-vaag { transition: opacity .4s; }
+.kn-vaag.is-aan { opacity: .25; }
+.kn-weg { transition: opacity .35s, transform .35s; }
+.kn-weg.is-aan { opacity: 0; transform: scale(.9); }
+.kn-beweeg { transition: left .8s cubic-bezier(.5, 0, .2, 1), top .8s cubic-bezier(.5, 0, .2, 1), transform .4s; }
+.kn-wissel-a, .kn-wissel-b { transition: opacity .35s; }
+.kn-wissel-b, .is-aan > .kn-wissel-a { opacity: 0; }
+.is-aan > .kn-wissel-b { opacity: 1; }
+
+.kn-sleepvlak {
+  position: absolute; inset: 6px; border: 3px dashed var(--bp-color-blue-500, #007aca); border-radius: var(--bp-radius-200, 8px);
+  background: color-mix(in srgb, var(--bp-surface-1, #fff) 70%, transparent);
+  opacity: 0; transition: opacity .25s;
+}
+.kn-sleepvlak.is-aan { opacity: 1; }
+.kn-bubbel { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 3px 8px; border-radius: 4px; background: var(--bp-surface-1, #fff); box-shadow: var(--bp-shadow-raised, 0 1px 4px rgba(0, 42, 88, .2)); font-weight: 600; white-space: nowrap; }
+.kn-balkje { position: absolute; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--bp-text-primary, #262626) 10%, transparent); overflow: hidden; }
+.kn-balkje > i { display: block; height: 100%; width: 0; background: var(--bp-color-blue-500, #007aca); transition: width 1.2s linear, background-color .3s; }
+.kn-balkje.is-aan > i { width: 100%; }
+.kn-balkje.is-klaar > i { background: var(--bp-color-green-500, #3bd63d); }
+.kn-caret::after { content: ""; display: inline-block; width: 1px; height: 10px; margin-left: 1px; vertical-align: -1px; background: var(--bp-text-primary, #262626); animation: kn-knipper 1s steps(1) infinite; }
+@keyframes kn-knipper { 50% { opacity: 0; } }
+.kn-cel { position: absolute; border-radius: 3px; background: var(--bp-color-blue-100, #e6f5ff); transition: background-color .3s, opacity .4s; }
+.kn-cel--bezet { background: color-mix(in srgb, var(--bp-text-primary, #262626) 14%, transparent); }
+.kn-cel--mijn { background: var(--bp-color-green-500, #3bd63d); }
+.kn-cel.is-geel { background: var(--bp-color-yellow-300, #ffd84d); }
+.kn-cel.is-groen { background: var(--bp-color-green-500, #3bd63d); }
+.kn-ster { color: var(--bp-color-green-500, #3bd63d); font-size: 11px; }
+.kn-menu { position: absolute; padding: 3px 0; background: var(--bp-surface-1, #fff); border-radius: var(--bp-radius-100, 4px); box-shadow: var(--bp-shadow-overlay, 0 4px 10px rgba(0, 0, 0, .3)); }
+.kn-menu > div { padding: 2px 12px; white-space: nowrap; }
+.kn-menu > div:first-child { background: var(--bp-color-blue-100, #e6f5ff); }
+
+/* de muis */
+.kn-muis {
+  position: absolute; z-index: 10; width: 14px; height: 20px; margin: -2px 0 0 -2px;
+  background: var(--bp-text-primary, #262626);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 20'%3E%3Cpath d='M1 1v16l4-4 3 6 2-1-3-6h5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 20'%3E%3Cpath d='M1 1v16l4-4 3 6 2-1-3-6h5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+  transition: left .8s cubic-bezier(.5, 0, .2, 1), top .8s cubic-bezier(.5, 0, .2, 1);
+}
+.kn-klikring { position: absolute; z-index: 9; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 2px solid var(--bp-color-blue-500, #007aca); pointer-events: none; animation: kn-klik .5s ease-out forwards; }
+@keyframes kn-klik { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+
+/* Wie minder beweging wil, krijgt het eindbeeld zonder animatie. */
+@media (prefers-reduced-motion: reduce) {
+  .kn-achter, .kn-venster, .kn-wissel .kn-podium > *, .kn-wissel .kn-tekst { animation: none !important; }
+  .kn-podium *, .kn-podium *::after { transition: none !important; animation: none !important; }
+}
+.kn-half { transition: opacity .4s; }
+.kn-half.is-aan { opacity: .45; }
+.kn-achter [hidden] { display: none !important; }

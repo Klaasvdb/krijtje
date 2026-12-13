@@ -20,6 +20,7 @@
   const mappenEl = document.getElementById("folders");
   const mappenTd = document.getElementById("folders_parent_td");
   if (!mappenEl || !mappenTd || document.getElementById("sd-schakel")) return;
+  globalThis.KrijtjeNieuw?.("gesprekken");
 
   const { maakDraden, datumGroep, rolVan, bevatVraag } = globalThis.DradenLogica;
 

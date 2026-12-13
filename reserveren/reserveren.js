@@ -14,6 +14,7 @@
   const L = globalThis.KrijtjeReserveren;
   const thuis = document.getElementById("smscMain");
   if (!L || !thuis || document.getElementById("kr-res")) return;
+  globalThis.KrijtjeNieuw?.("reserveren");
 
   // ---------- hulp ----------
   const el = (tag, eig = {}, ...kind) => {

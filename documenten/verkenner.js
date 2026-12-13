@@ -27,6 +27,7 @@
   if (!hier) return;
   const hoofd = document.getElementById("smscMain");
   if (!hoofd || !document.getElementById("list") || document.getElementById("dv-schakel")) return;
+  globalThis.KrijtjeNieuw?.("documenten");
 
   const C = hier.course;
   const SS = hier.ss;

@@ -8,6 +8,7 @@
   if (!(await KrijtjeAan("afdrukdienst"))) return;
   const V = globalThis.KrijtjeAfdrukVenster;
   if (!V || document.getElementById("kd-schakel")) return;
+  globalThis.KrijtjeNieuw?.("afdrukdienst");
   const open = () => V.open();
 
   const el = (tag, cls, tekst) => {

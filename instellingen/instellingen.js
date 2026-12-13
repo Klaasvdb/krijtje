@@ -23,3 +23,10 @@ document.getElementById("nu").addEventListener("click", async () => {
   const r = await chrome.runtime.sendMessage({ soort: "aanwezigheid-nu" });
   uit.textContent = r && r.gevraagd ? `Melding gestuurd voor ${r.gevraagd}.` : `Geen melding: ${(r && r.stil) || "onbekend"}.`;
 });
+// De uitleg van "Nieuw in Krijtje" (nieuw/nieuw.js) bij het volgende laden opnieuw tonen.
+document.getElementById("opnieuw").addEventListener("click", (e) => {
+  e.preventDefault();
+  chrome.storage.local.remove("nieuwGezien");
+  e.target.textContent = "Komt terug bij het volgende laden";
+  document.getElementById("herlaad").hidden = false;
+});

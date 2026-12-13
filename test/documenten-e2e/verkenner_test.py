@@ -38,6 +38,9 @@ def kopie_extensie() -> str:
         if item.name in (".git", "test", "docs", "winkel", ".claude", "node_modules"):
             continue
         (shutil.copytree if item.is_dir() else shutil.copy2)(item, doel / item.name)
+    # Nieuw in Krijtje zou over de pagina komen en klikken tegenhouden; het
+    # heeft zijn eigen test (test/nieuw-e2e). Hier doet het niets.
+    (doel / "nieuw" / "nieuw.js").write_text("globalThis.KrijtjeNieuw = () => {};\n", encoding="utf-8")
     return str(doel)
 
 

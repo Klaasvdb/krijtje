@@ -26,6 +26,7 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 - [Skore](#skore): een puntenboek dat blijft staan, en vakcommentaar met alle punten
 - [Reserveren](#reserveren): lokalen en materiaal in één tabel
 - [Aanwezigheidsmelding](#aanwezigheidsmelding): "Iedereen aanwezig?" bij elk lesuur
+- [Nieuw in Krijtje](#nieuw-in-krijtje): een korte, bewegende uitleg bij elk scherm
 
 ### Gesprekken
 
@@ -420,6 +421,24 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 
 <img src="docs/instellingen.png" width="360" alt="Het menu van Krijtje met een schakelaar per functie">
 
+### Nieuw in Krijtje
+
+<img src="docs/nieuw.png" width="520" alt="Nieuw in Krijtje: het Afdrukcentrum, met een bewegend prentje waarin voor jezelf en twee groepen aangevinkt worden">
+
+- **De eerste keer dat je een scherm van Krijtje opent**, toont een venster in
+  een paar stappen wat er nieuw is.
+- **Elke stap heeft een bewegend prentje**: een muis die klikt, sleept en typt
+  in een kleine nabootsing van het scherm.
+- **Voor Gesprekken, Berichten schrijven, het Afdrukcentrum, de Verkenner,
+  Alles als één PDF, Reserveren en Vakcommentaar.** Twee op dezelfde pagina
+  (Gesprekken en Berichten schrijven) komen samen in één venster.
+- **Bladeren**: Volgende en Vorige, de stippen onderaan, of de pijltjestoetsen.
+  Esc of het kruisje sluit.
+- **Eén keer**: daarna komt het pas terug als er in dat scherm iets nieuws is.
+- **In het menu van Krijtje**: *Uitleg bij nieuwe functies* zet het uit, en
+  **Alles opnieuw tonen** laat alles nog eens zien.
+- Wie in Windows minder beweging gevraagd heeft, krijgt stilstaande prentjes.
+
 ## Installeren
 
 - Werkt in **Google Chrome** en **Microsoft Edge**, op Windows, Mac en Chromebook.
@@ -498,6 +517,8 @@ Elke functie staat in een eigen map, zodat ze apart aan en uit kan.
 - `skore/`: de schikking van het puntenboek en het venster Vakcommentaar.
 - `reserveren/`: lokalen en materiaal reserveren in één tabel.
 - `aanwezigheid/`: de aanwezigheidsmelding (achtergrondproces).
+- `nieuw/`: Nieuw in Krijtje. `uitleg.js` is de inhoud (per functie de stappen
+  en hun prentjes), `nieuw.js` het venster en de speler van de prentjes.
 - `instellingen/`: het menu met de schakelaars.
   - `aan.js` vraagt per functie of ze aan staat;
   - `venster.css` is het venster in de stijl van Smartschool, voor Alles als
@@ -530,6 +551,8 @@ een uittreksel van Smartschools eigen stijl.
     nepserver; er vertrekt niets)
   - Afdrukcentrum op één scherm: `python test/afdrukdienst-e2e/afdrukdienst_test.py`
     (er wordt niets besteld)
+  - Nieuw in Krijtje: `python test/nieuw-e2e/nieuw_test.py` (`--toon` opent
+    de proefpagina om mee te kijken)
   - Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan
     http://127.0.0.1:8766/SkoreGradebook
 

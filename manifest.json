@@ -11,6 +11,8 @@
       ],
       "js": [
         "instellingen/aan.js",
+        "nieuw/uitleg.js",
+        "nieuw/nieuw.js",
         "aanwezigheid/school.js",
         "afdrukdienst/logica.js",
         "afdrukdienst/venster.js",
@@ -20,6 +22,7 @@
       ],
       "css": [
         "instellingen/venster.css",
+        "nieuw/nieuw.css",
         "afdrukdienst/afdrukdienst.css",
         "afdrukken/afdruk.css",
         "gesprekken/stijl.css"
@@ -212,6 +215,16 @@
     "service_worker": "achtergrond.js",
     "type": "module"
   },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "iconen/icoon-48.png"
+      ],
+      "matches": [
+        "https://*.smartschool.be/*"
+      ]
+    }
+  ],
   "options_page": "instellingen/instellingen.html",
   "action": {
     "default_title": "Krijtje",

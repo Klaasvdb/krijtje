@@ -26,6 +26,7 @@
   const afdrukken = await KrijtjeAan("afdrukken");
   if (!uploadzone) await KrijtjeAan("documenten"); // de verkenner zet zijn schakelaar eerst
   if (document.getElementById("kp-balk") || document.querySelector('[data-krijtje="pdf"]')) return;
+  globalThis.KrijtjeNieuw?.("samenvoegen");
 
   const el = (tag, cls, tekst) => {
     const e = document.createElement(tag);

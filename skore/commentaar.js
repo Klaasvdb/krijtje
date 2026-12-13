@@ -35,6 +35,7 @@
 (async () => {
   if (window.top !== window || !document.querySelector("#smscMain")) return;
   if (!(await KrijtjeAan("skoreCommentaar"))) return;
+  globalThis.KrijtjeNieuw?.("skoreCommentaar");
 
   const RPC = "/modules/Skore/backend/gradebook/rpc.php";
   const COMMENTAAR_RPC = "/modules/Skore/backend/gradebook/commenteditorRpc.php";
