@@ -1,9 +1,24 @@
 // Elke schakelaar is een sleutel in chrome.storage.local; standaard staat alles aan.
 const vakken = [...document.querySelectorAll("[data-sleutel]")];
 const standaard = Object.fromEntries(vakken.map((v) => [v.dataset.sleutel, true]));
-chrome.storage.local.get({ ...standaard, school: null }, (s) => {
+chrome.storage.local.get({ ...standaard, school: null, scholen: [], schoolVast: null }, (s) => {
   for (const v of vakken) v.checked = s[v.dataset.sleutel] !== false;
-  if (s.school) document.getElementById("school").textContent = new URL(s.school).host;
+  const host = (o) => new URL(o).host;
+  if (s.school) document.getElementById("school").textContent = s.schoolVast ? host(s.schoolVast) + " (vastgezet)" : host(s.school);
+  // Meer dan één school: kies er een voor de aanwezigheidsmelding, of laat
+  // Krijtje de school nemen die je het laatst opende.
+  const scholen = Array.isArray(s.scholen) ? s.scholen : [];
+  if (scholen.length > 1) {
+    const vast = document.getElementById("vast");
+    vast.append(new Option(`De school die ik het laatst opende (nu ${host(s.school)})`, ""));
+    for (const o of scholen) vast.append(new Option(host(o), o));
+    vast.value = scholen.includes(s.schoolVast) ? s.schoolVast : "";
+    vast.addEventListener("change", () => {
+      chrome.storage.local.set({ schoolVast: vast.value || null });
+      document.getElementById("school").textContent = vast.value ? host(vast.value) + " (vastgezet)" : host(s.school);
+    });
+    document.getElementById("vastrij").hidden = false;
+  }
 });
 for (const v of vakken) {
   v.addEventListener("change", () => {

@@ -37,9 +37,14 @@ function schoolAdres(waarde) {
   return u.origin;
 }
 
+// De school voor de melding: die je in het menu vastzette, anders de school
+// die je het laatst opende. `meer`: je werkt in meer dan één school; dan staat
+// de school in de melding, zodat je ziet over welke het gaat.
 async function instellingen() {
-  const s = await chrome.storage.local.get({ school: null, aanwezigheid: true, gemeld: {} });
-  return { ...s, school: schoolAdres(s.school) };
+  const s = await chrome.storage.local.get({ school: null, schoolVast: null, scholen: [], aanwezigheid: true, gemeld: {} });
+  const school = schoolAdres(s.schoolVast) || schoolAdres(s.school);
+  const meer = (Array.isArray(s.scholen) ? s.scholen : []).filter(schoolAdres).length > 1;
+  return { ...s, school, meer };
 }
 
 // jQuery-serialisatie: {a: [{b: 1}]} wordt a[0][b]=1.
@@ -187,7 +192,7 @@ async function ronde({ handmatig = false } = {}) {
     type: "basic", iconUrl: ICOON, requireInteraction: true, priority: 2,
     title: `Iedereen aanwezig bij ${p.klas}?`,
     message: bericht,
-    contextMessage: `${p.uurnaam} · Krijtje`,
+    contextMessage: `${p.uurnaam} · ${st.meer ? new URL(st.school).hostname.split(".")[0] + " · " : ""}Krijtje`,
     buttons: p.officieelGelezen ? [{ title: "Ja, registreren" }, { title: "Nee, zelf invullen" }] : [{ title: "Afwezigheden openen" }],
   });
   return { gevraagd: p.klas, hourID: p.hourID, teSchrijven: p.teSchrijven.length, gewettigd: p.gewettigd.length };

@@ -89,3 +89,25 @@ assert.equal(posts.length, posts0);
 opslag.local.school = vorige;
 
 console.log("aanwezigheid: alle tests geslaagd");
+
+// Twee scholen: de vastgezette school krijgt de melding, en de melding zegt welke.
+{
+  les = true;
+  const gevraagd = [];
+  const oud = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { gevraagd.push(new URL(url).origin); return oud(url, o); };
+  Object.assign(opslag.local, { school: "https://tweede.smartschool.be", scholen: ["https://tweede.smartschool.be", "https://proef.smartschool.be"],
+    schoolVast: "https://proef.smartschool.be", gemeld: {} });
+  meldingen.length = 0;
+  await ronde({ handmatig: true });
+  assert.ok(gevraagd.length && gevraagd.every((o) => o === "https://proef.smartschool.be"), gevraagd);
+  assert.match(meldingen.at(-1).contextMessage, /proef/);
+  // Een vervalste vastgezette school telt niet: dan de laatst geopende.
+  Object.assign(opslag.local, { schoolVast: "https://kwaad.example", gemeld: {} });
+  gevraagd.length = 0;
+  await ronde({ handmatig: true });
+  assert.ok(gevraagd.every((o) => o === "https://tweede.smartschool.be"), gevraagd);
+  globalThis.fetch = oud;
+  console.log("ok  twee scholen: vastgezet, en in de melding");
+}
+
