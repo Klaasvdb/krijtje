@@ -50,6 +50,7 @@ UPLOADS: dict[str, list] = {}
 SELECTIES: list[str] = []
 TRAAG = [0.0]  # seconden dat een upload duurt; een test zet dit hoger
 AAN = ["true"]
+FOUT_NA_BESTELLEN = [False]  # bestelt wel, maar antwoordt met een fout (verbinding weg)
 
 
 def svg(naam):
@@ -112,7 +113,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if pad == "/printing-center/api/v1/print-presets/":
             return self._z(PROFIELEN)
         if pad == "/printing-center/api/v1/print-jobs/":
-            return self._z(OPDRACHTEN)
+            # Nieuwste eerst, met wat hier besteld werd.
+            return self._z([{"id": f"nieuw-{i + 1}", "persons": b["persons"]} for i, b in enumerate(BESTELD)][::-1] + OPDRACHTEN)
         if pad == "/upload/api/v1/get-upload-directory":
             d = f"upl_{len(UPLOADS) + 1:04d}"
             UPLOADS[d] = []
@@ -161,6 +163,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if pad == "/printing-center/api/v1/print-jobs/":
             body = json.loads(lijf)
             BESTELD.append(body)
+            if FOUT_NA_BESTELLEN[0]:
+                return self._z({"error": "Bad Gateway"}, status=502)
             # PHP stuurt een lege dict als [].
             return self._z({"printJobs": [{"id": f"nieuw-{len(BESTELD)}"}], "exceptions": []})
         self._z({"error": "niet gevonden"}, status=404)

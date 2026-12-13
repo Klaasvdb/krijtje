@@ -377,7 +377,9 @@
 
     // Mijn groepen, met het aantal leden als beginwaarde (wat het afdrukcentrum
     // zelf ook zet); weet de kiezer dat niet, dan wat je vorige keer bestelde.
-    const vorige = json(`${PC}/print-jobs/`).then(L.vorigeAantallen, () => ({}));
+    const bijOpenen = json(`${PC}/print-jobs/`).catch(() => null);
+    const vorige = bijOpenen.then((o) => L.vorigeAantallen(o));
+    let misschienBesteld = false;
     laadGroepen().then((lijstG) => {
       groepLaden.remove();
       if (!lijstG.length) {
@@ -417,6 +419,7 @@
       const k = keuze();
       const probleem = !bestand ? "Kies eerst een pdf." : !ik ? "Kon je gebruikers-id niet uit de pagina lezen." : L.controleer(k);
       if (probleem) { fout.textContent = probleem; return; }
+      if (misschienBesteld && !confirm("Misschien is deze opdracht al besteld: het afdrukcentrum toont een nieuwe opdracht sinds je dit venster opende. Toch nog eens bestellen?")) return;
       fout.textContent = "";
       const alles = lijf.querySelectorAll("input, select, button");
       alles.forEach((x) => { x.disabled = true; });
@@ -449,6 +452,15 @@
         ok.focus();
       } catch (err) {
         fout.textContent = "Bestellen mislukt: " + err.message + ". Er is niets besteld, tenzij het afdrukcentrum het anders zegt.";
+        // Viel de verbinding weg na het bestellen? Kijk of er intussen een
+        // opdracht bijkwam; dan niet zomaar een tweede.
+        if (!err.message.startsWith("upload") && err.message !== "gestopt") {
+          const nu = await json(`${PC}/print-jobs/`).catch(() => null);
+          if (L.nieuweOpdrachten(await bijOpenen, nu).length) {
+            misschienBesteld = true;
+            fout.textContent = "Bestellen gaf een fout (" + err.message + "), maar in het afdrukcentrum staat een nieuwe opdracht sinds je dit venster opende: misschien is ze toch besteld. Kijk de lijst na voor je opnieuw bestelt.";
+          }
+        }
         alles.forEach((x) => { x.disabled = false; });
         mijAantal.disabled = !mijVak.checked;
         groepen.forEach((g) => { g.aantal.disabled = !g.vak.checked; });

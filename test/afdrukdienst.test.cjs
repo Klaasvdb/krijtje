@@ -135,4 +135,10 @@ assert.ok(!A.isPdf("toets.docx", "application/vnd.openxmlformats-officedocument.
 assert.strictEqual(A.grootte(2048), "2 kB");
 assert.strictEqual(A.grootte(3 * 1048576), "3,0 MB");
 
+// Na een fout bij Bestellen: staat er een opdracht bij sinds het venster opende?
+assert.deepStrictEqual(A.nieuweOpdrachten([{ id: "a" }, { id: 7 }], [{ id: "b" }, { id: "a" }, { id: "7" }]).map((o) => o.id), ["b"]);
+assert.deepStrictEqual(A.nieuweOpdrachten([{ id: "a" }], [{ id: "a" }]), []);
+assert.deepStrictEqual(A.nieuweOpdrachten(null, [{ id: "a" }]), [], "lijst bij openen onbekend: niets tellen");
+assert.deepStrictEqual(A.nieuweOpdrachten([], null), []);
+
 console.log("afdrukdienst: alles in orde");

@@ -136,6 +136,7 @@ def main():
         assert len(nep.BESTELD) == 2
         print("ok  niemand gekozen: foutzin; annuleren bestelt niets")
 
+
         # 7. De schakelaar uit: Smartschools eigen venster, en dat blijft zo na herladen.
         schakel.locator("label").click()
         plus.click()
@@ -194,6 +195,29 @@ def main():
         pg.keyboard.press("Escape")
         assert len(nep.BESTELD) == 2
         print("ok  hetzelfde venster vanaf een document: ophalen, uploaden; geen pdf geweigerd")
+
+        # 9. De verbinding valt weg na Bestellen: de opdracht ging wel door.
+        # Krijtje ziet ze in de lijst en bestelt niet zomaar een tweede keer.
+        plus.click()
+        venster.locator("input[type=file]").set_input_files(bestand("Weg.pdf"))
+        expect(info).to_contain_text("geüpload")
+        rij("Voor jezelf").locator("input[type=checkbox]").check()
+        nep.FOUT_NA_BESTELLEN[0] = True
+        bestel.click()
+        expect(fout).to_contain_text("misschien is ze toch besteld")
+        nep.FOUT_NA_BESTELLEN[0] = False
+        assert len(nep.BESTELD) == 3
+        vragen = []
+        pg.once("dialog", lambda d: (vragen.append(d.message), d.dismiss()))
+        bestel.click()
+        pg.wait_for_timeout(500)
+        assert vragen and "Misschien is deze opdracht al besteld" in vragen[0], vragen
+        assert len(nep.BESTELD) == 3
+        pg.once("dialog", lambda d: d.accept())
+        bestel.click()
+        expect(venster).to_contain_text("Besteld")
+        assert len(nep.BESTELD) == 4
+        print("ok  fout na bestellen: geen tweede opdracht zonder te vragen")
 
         if prent:
             # Voor de README: alles ingevuld terwijl het bestand nog uploadt.

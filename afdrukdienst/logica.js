@@ -52,6 +52,16 @@
     return uit;
   }
 
+  // Opdrachten in `na` die er in `voor` nog niet waren (op id). Na een fout
+  // bij Bestellen: staat er intussen een nieuwe opdracht, dan is ze misschien
+  // toch doorgegaan (de verbinding viel weg na het bestellen) en bestellen we
+  // niet zomaar opnieuw. `voor` null: niet geweten, dan tellen we niets.
+  function nieuweOpdrachten(voor, na) {
+    if (!Array.isArray(voor) || !Array.isArray(na)) return [];
+    const oud = new Set(voor.map((o) => o && String(o.id)));
+    return na.filter((o) => o && o.id != null && !oud.has(String(o.id)));
+  }
+
   // Wie ben ik? Elke pagina van Smartschool draagt het in een inline script.
   // Het afdrukcentrum heeft "initialScope"; andere pagina's (Documenten,
   // Berichten) dragen het als authenticatedUser in een ge-escapete json.
@@ -164,7 +174,7 @@
 
   const KrijtjeAfdrukdienst = {
     mijnGroepen, aantalLeden, vorigeAantallen, mijnId, school, beginVoorkeur, samenvatting,
-    standaardLevering, isoLokaal, controleer, opdracht, besteldZin, uitzonderingen, isPdf, grootte,
+    standaardLevering, isoLokaal, controleer, opdracht, besteldZin, uitzonderingen, isPdf, grootte, nieuweOpdrachten,
   };
   if (typeof module !== "undefined") module.exports = KrijtjeAfdrukdienst;
   if (typeof globalThis !== "undefined") globalThis.KrijtjeAfdrukdienst = KrijtjeAfdrukdienst;
