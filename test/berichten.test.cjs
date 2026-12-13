@@ -2,7 +2,7 @@
 // De adressen hebben de vorm van de echte (2026-12-10); de nummers zijn verzonnen.
 const assert = require("assert");
 const { opstelInfo, editorHoogte, teVerwijderen } = require("../berichten/logica.js");
-const { paneelVak } = require("../berichten/paneel.js");
+const { paneelVak, kaderAdres } = require("../berichten/paneel.js");
 
 const basis = "https://school.smartschool.be/?module=Messages&file=index&function=main";
 
@@ -58,3 +58,18 @@ assert.equal(bijlageVergeten({ onderwerp: "Bijlagen voor morgen", tekst: "", aan
 assert.equal(bijlageVergeten({ onderwerp: "Toets", tekst: "Zie het bijgevoegde bestand.", aantalBijlagen: 0 }), true);
 assert.equal(bijlageVergeten({ onderwerp: "Vraag", tekst: "Tot morgen!", aantalBijlagen: 0 }), false);
 console.log("bijlagechecker: ok");
+
+// Veiligheid: in het kader komt alleen het opstelvenster van dezelfde school,
+// ook als een ander script van de pagina "krijtje:opsteller-open" stuurt.
+assert.equal(kaderAdres("?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=123", basis),
+  "/?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=123");
+assert.equal(kaderAdres("/?module=Messages&file=composeMessage&composeType=0", basis), "/?module=Messages&file=composeMessage&composeType=0");
+assert.equal(kaderAdres("javascript:alert(1)", basis), null);
+assert.equal(kaderAdres("data:text/html,<script>alert(1)</script>", basis), null);
+assert.equal(kaderAdres("https://kwaad.example/?module=Messages&file=composeMessage", basis), null);
+assert.equal(kaderAdres("https://andereschool.smartschool.be/?module=Messages&file=composeMessage", basis), null);
+assert.equal(kaderAdres("/?module=Messages&file=index", basis), null);
+assert.equal(kaderAdres("/?module=Documents&file=composeMessage", basis), null);
+assert.equal(kaderAdres("", basis), null);
+assert.equal(kaderAdres(undefined, basis), null);
+console.log("kaderadres: ok");

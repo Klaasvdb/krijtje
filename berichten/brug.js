@@ -161,9 +161,10 @@
       const o = w.showDraftDiv;
       if (typeof o === "function" && !o.krijtje) {
         const n = function (tekst) {
-          const d = w.document.createElement("div");
-          d.innerHTML = String(tekst || "");
-          let t = d.textContent.trim() || "Opgeslagen als concept.";
+          // Alleen de tekst. DOMParser voert niets uit (een <img onerror> in
+          // een losse div van een levend document wel).
+          const d = new w.DOMParser().parseFromString(String(tekst || ""), "text/html");
+          let t = (d.body.textContent || "").trim() || "Opgeslagen als concept.";
           // "Automatisch opgeslagen" klopt niet als je zelf op de knop drukte.
           if (handmatig) { t = t.replace(/^Automatisch o/i, "O"); handmatig = false; }
           meld("opgeslagen", t);

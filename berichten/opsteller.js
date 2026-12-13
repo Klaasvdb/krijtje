@@ -18,7 +18,7 @@
   const q = new URLSearchParams(location.search);
   if (q.get("module") !== "Messages" || (q.get("file") && q.get("file") !== "index")) return;
   if (!(await KrijtjeAan("opstellen"))) return;
-  const { paneelVak } = globalThis.OpstelPaneel;
+  const { paneelVak, kaderAdres } = globalThis.OpstelPaneel;
 
   // Voor brug.js: staat aan.
   document.documentElement.dataset.krijtjeOpsteller = "aan";
@@ -82,17 +82,19 @@
   // Elke keer een vers kader: een opstelvenster dat weggaat, krijgt zo geen
   // kans meer om "wil je de pagina verlaten?" te vragen, en zijn timers
   // stoppen mee.
-  function open(adres, titel, naam, melding) {
+  function open(ruw, titel, naam, melding) {
+    const adres = kaderAdres(ruw, location.href);
+    if (!adres) return;
     if (!paneel) bouw();
     paneel.hidden = false;
-    titelEl.textContent = titel;
-    statusEl.textContent = melding || "";
+    titelEl.textContent = String(titel || "Bericht");
+    statusEl.textContent = String(melding || "");
     statusEl.classList.remove("ko-status--fout");
     document.getElementById("krijtje-opsteller-kader")?.remove();
     const f = el("iframe", "ko-kader");
     f.id = "krijtje-opsteller-kader";
-    f.title = titel;
-    if (naam) f.name = naam;
+    f.title = String(titel || "Bericht");
+    if (naam) f.name = String(naam);
     f.src = adres;
     paneel.append(f);
     plaats();
