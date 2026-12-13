@@ -38,15 +38,6 @@ function opstelInfo(url, basis) {
   };
 }
 
-// Het paneel staat naast de mappenkolom en onder de balk van Smartschool, tot
-// de rand van het venster. Is de mappenkolom er niet (of neemt ze meer dan
-// de helft in, op een smal scherm), dan over de hele breedte.
-function paneelVak({ mappenRechts, kopOnder, breedte, hoogte }) {
-  const links = mappenRechts > 0 && mappenRechts < breedte / 2 ? Math.round(mappenRechts) : 0;
-  const boven = Math.max(0, Math.round(kopOnder || 0));
-  return { links, boven, breedte: Math.max(0, breedte - links), hoogte: Math.max(0, hoogte - boven) };
-}
-
 // De tekstvak van TinyMCE is gemaakt voor een venster van 775 pixels hoog.
 // In het paneel laten we hem tot onderaan lopen, maar nooit kleiner dan hij was.
 function editorHoogte({ vensterHoogte, editorBoven, marge = 16, minimum = 250 }) {
@@ -72,6 +63,6 @@ function bijlageVergeten({ onderwerp, tekst, aantalBijlagen }) {
   return BIJLAGE.test(String(onderwerp || "")) || BIJLAGE.test(String(tekst || ""));
 }
 
-const OpstelLogica = { SOORTEN, opstelInfo, paneelVak, editorHoogte, teVerwijderen, bijlageVergeten };
+const OpstelLogica = { SOORTEN, opstelInfo, editorHoogte, teVerwijderen, bijlageVergeten };
 if (typeof module !== "undefined") module.exports = OpstelLogica;
 if (typeof globalThis !== "undefined") globalThis.OpstelLogica = OpstelLogica;

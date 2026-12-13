@@ -56,8 +56,11 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 
 **Antwoorden**
 
-- **Antwoorden in het venster**: een tekstvak onder het bericht, Ctrl+Enter verstuurt.
-- Voor opmaak of bijlagen is er het gewone venster.
+- **Beantwoorden, Beantwoord allen, Doorsturen** staan bovenaan elk bericht, onder de kop.
+  - Ze openen het volledige opstelvenster in de pagina (zie *Berichten schrijven
+    in het venster*), met opmaak, bijlagen en ontvangers.
+  - Staat dat uit, dan geeft Beantwoorden een eenvoudig tekstvak onder het
+    bericht (Ctrl+Enter verstuurt).
 
 ![Antwoorden in het venster, onder het nieuwste bericht van het gesprek](docs/antwoorden.png)
 
