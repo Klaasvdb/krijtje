@@ -87,7 +87,7 @@ def main() -> None:
     srv = start()
     basis = f"http://127.0.0.1:{srv.server_port}/"
     if "--toon" in sys.argv:
-        print(basis + "?sleutels=gesprekken,opstellen,afdrukdienst,documenten,samenvoegen,reserveren,skoreCommentaar", flush=True)
+        print(basis + "?sleutels=gesprekken,opstellen,afdrukdienst,documenten,samenvoegen,uploadzone,reserveren,skoreCommentaar", flush=True)
         print("Ctrl+C om te stoppen.", flush=True)
         try:
             threading.Event().wait()
@@ -171,6 +171,19 @@ def main() -> None:
         pg.wait_for_timeout(2200)
         expect(pg.locator(".kn-achter")).to_have_count(0)
         print("ok  uit te zetten in het menu")
+
+        # 4b. "Niet meer tonen" in het venster zet de uitleg uit, ook voor andere schermen.
+        pg.evaluate("localStorage.clear()")
+        pg.goto(basis + "?sleutels=reserveren")
+        expect(venster).to_be_visible(timeout=4000)
+        pg.locator(".kn-nooit input").check()
+        pg.locator(".kn-sluit").click()
+        expect(pg.locator(".kn-achter")).to_have_count(0)
+        assert pg.evaluate("JSON.parse(localStorage.getItem('opslag')).nieuw") is False
+        pg.goto(basis + "?sleutels=skoreCommentaar")
+        pg.wait_for_timeout(2200)
+        expect(pg.locator(".kn-achter")).to_have_count(0)
+        print("ok  Niet meer tonen wordt onthouden")
 
         # 5. Elke stap van elke uitleg speelt zonder fouten.
         pg.evaluate("localStorage.clear()")

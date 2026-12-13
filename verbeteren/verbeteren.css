@@ -1,0 +1,16 @@
+/* Krijtje, Verbeteren. Het venster, de knoppen, de lijst en de velden komen
+   uit instellingen/venster.css (Smartschools eigen klassen en tokens); hier
+   alleen de schikking. Geen eigen kleuren. Voorvoegsel kb-. */
+
+.kb-venster { width: min(760px, calc(100vw - 32px)); }
+.kb-map { font-weight: 600; }
+.kb-kies, .kb-wie, .kb-wat, .kb-opties { display: flex; flex-direction: column; align-items: flex-start; gap: var(--bp-space-200); }
+.kb-wie, .kb-wat { align-items: stretch; }
+.kb-wie .smsc-title--3, .kb-opties .smsc-title--3 { margin: 0; }
+.kb-rij { cursor: default; }
+.kb-rij .kb-kiesw {
+  flex: 0 0 260px; min-width: 0; padding: 3px 6px;
+  border: 1px solid var(--bp-border-default); border-radius: var(--bp-radius-100);
+  background: var(--bp-surface-1); font: inherit; color: inherit;
+}
+.kb-wat .kv-veld textarea { min-height: 5em; }

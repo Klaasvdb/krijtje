@@ -1,25 +1,27 @@
 // Krijtje: de schakelaar linksboven in de Uploadzone.
 //
 // In de Uploadzone zet Krijtje zijn symbolen in Smartschools werkbalk (Alles
-// als één PDF, Herinnering). Deze schakelaar staat linksboven, zoals in elke
+// als één PDF, Herinnering, Verbeteren). Deze schakelaar staat linksboven, zoals in elke
 // module van Krijtje, zodat je ziet dat Krijtje meedoet, en zet die symbolen
-// aan of uit. Hij blijft in beide standen staan. Geladen door samenvoegen en
-// herinnering; wie eerst komt, maakt hem.
+// aan of uit. Hij blijft in beide standen staan. Geladen door samenvoegen,
+// herinnering en verbeteren; wie eerst komt, maakt hem.
 (async () => {
   "use strict";
   if (window.top !== window) return;
   const hoofd = document.getElementById("smscMain");
   if (!hoofd || !document.getElementById("uploadzone")) return;
   const pdf = await KrijtjeAan("samenvoegen");
-  const herinnering = (await KrijtjeAan("herinnering")) && !!document.querySelector('a[href*="editUploadMap"]');
-  if (!pdf && !herinnering) return;
+  const leerkracht = !!document.querySelector('a[href*="editUploadMap"]');
+  const herinnering = leerkracht && (await KrijtjeAan("herinnering"));
+  const verbeteren = leerkracht && (await KrijtjeAan("verbeteren"));
+  if (!pdf && !herinnering && !verbeteren) return;
   if (document.getElementById("kz-schakel")) return;
 
   const SLEUTEL = "kz-aan";
   const schakel = document.createElement("div");
   schakel.id = "kz-schakel";
   schakel.title = "Krijtje in de Uploadzone: de symbolen in de werkbalk naast de boom"
-    + (pdf ? " (alles als één pdf" + (herinnering ? ", herinnering sturen)" : ")") : " (herinnering sturen)");
+    + " (" + [pdf && "alles als één pdf", herinnering && "herinnering sturen", verbeteren && "verbeteringen uploaden"].filter(Boolean).join(", ") + ")";
   schakel.innerHTML = `
     <label class="kz-schakel__label">
       <input type="checkbox" class="kz-schakel__vak" role="switch">
@@ -42,4 +44,5 @@
   try { stand = localStorage.getItem(SLEUTEL) || "1"; } catch (_) { /* leeg */ }
   zet(stand !== "0");
   hoofd.prepend(schakel);
+  globalThis.KrijtjeNieuw?.("uploadzone");
 })();

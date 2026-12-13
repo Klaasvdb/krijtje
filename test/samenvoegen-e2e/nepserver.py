@@ -12,6 +12,12 @@ iets indiende. Groepen zijn afgeleid uit de JavaScript van de pagina.
 Voor Herinnering ook: Studiegenoten (de leden van het vak) en Smartschools
 opstelvenster (composeMessage, searchUsers). Een "verstuurd" bericht komt in
 U["berichten"] terecht; er gaat niets naar buiten.
+
+Voor Verbeteren: de knop Verbeteren op de pagina van een leerling en de
+dispatcher-commando's correctuploadfile (venster, gelezen op 2026-12-13),
+enduploadrefresh en savecorrectuploadfile (niet echt gezien: hun antwoord
+volgt de JavaScript van de Uploadzone). Een opgeslagen verbetering komt in
+U["verbeteringen"].
 """
 from __future__ import annotations
 
@@ -128,6 +134,7 @@ def begin() -> None:
             ("4C", [(41, "Vermeulen Jonas"), (42, "Lambrechts Zoë")]),
         ],
         usc={}, berichten=[], weiger=set(),
+        mappen={}, verbeteringen=[], weiger_verbetering=set(),
     )
 
 
@@ -222,7 +229,8 @@ def leerlingpagina(l) -> str:
     blokken = "".join(f"""<div class='fileimgholder'></div>
 <div class='correctioninfo ' id="correctioninfo_{i}"><div><div style="float:left">
 <span><a target='_blank' href='/?module=Uploadzone&file=wopi&fileID={i}&ssID={SS}&hash=a'>{html.escape(n)}</a>&nbsp;<a href="/?module=Uploadzone&file=download&function=downloaduploadfile&courseID={C}&mapID=500&fileID={i}&ssID={SS}&hash=b" title="Download"><img src="/x.png"></a></span><br>
-<span class="uploaddetail">{html.escape(naam)} op 2026-12-04 om 10:52</span></div></div></div>""" for i, n, _ in files)
+<span class="uploaddetail">{html.escape(naam)} op 2026-12-04 om 10:52</span></div>
+<div style="float:right"><button class="smscButton blue correct_upload_file_button" onClick="oUploadzone.correctUploadFileById('{i}','rd{i}x'); return false;">Verbeteren</button>&nbsp</div></div></div>""" for i, n, _ in files)
     n = len(files) if teller is None else teller
     return (f"<div class=\"fileinfo\">Bestanden van&nbsp;{html.escape(naam)}</div>"
             f"<div class=\"fileinfogrey\">Aantal ingediende bestanden:&nbsp;{n}</div>"
@@ -268,6 +276,9 @@ class Handler(nepdoc.Handler):
             return self.stuur(200, json.dumps({"children": [], "users": [{"id": f"{SS}_{i}_0"} for i in range(14)]}), "application/json")
         if u.path == "/upload/api/v1/get-upload-directory":
             return self.stuur(200, json.dumps({"uploadDir": "map1"}), "application/json")
+        m = re.fullmatch(r"/upload/api/v1/files/(cr\w+)", u.path)
+        if m:
+            return self.stuur(200, json.dumps([{"fileName": n} for n, _ in U["mappen"].get(m.group(1), [])]), "application/json")
         if u.path == "/upload/api/v1/files/map1":
             return self.stuur(200, json.dumps([{"name": "x"}] if U["geupload"] else []), "application/json")
         if u.path.startswith("/smsc/svg/") or u.path.startswith("/smsc/img/mime_"):
@@ -289,6 +300,9 @@ class Handler(nepdoc.Handler):
                     uit = []
                 return self.stuur(200, json.dumps(uit))
             xml = (f.get("command") or [""])[0]
+            v = self.verbeter(xml)
+            if v is not None:
+                return v
             m = re.search(r"<subsystem>page</subsystem><action>(\w+)</action>", xml)
             for l in alle_leerlingen():
                 if m and m.group(1) == klik(l[0]):
@@ -332,6 +346,13 @@ class Handler(nepdoc.Handler):
             return self.stuur(201, json.dumps({"id": "sel-1", "platformId": int(SS), "reference": [], "isTemporary": True,
                                                "usedAtLocation": json.loads(body)["usedAtLocation"]}), "application/json")
         if u.path == "/Upload/Upload/index":
+            soort = self.headers.get("Content-Type") or ""
+            delen = BytesParser(policy=standaardbeleid).parsebytes(b"Content-Type: " + soort.encode() + b"\r\n\r\n" + body)
+            v = {d.get_param("name", header="content-disposition"): d for d in delen.iter_parts()}
+            doel = v["uploadDir"].get_content().strip()
+            if doel.startswith("cr"):  # de map van een verbetering
+                U["mappen"].setdefault(doel, []).append((v["file"].get_filename(), v["file"].get_content()))
+                return self.stuur(200, "{}", "application/json")
             # Alleen de bytes van de pdf, tussen %PDF en het laatste %%EOF.
             U["geupload"] = body[body.find(b"%PDF"):body.rfind(b"%%EOF") + 5]
             return self.stuur(200, "{}", "application/json")
@@ -339,6 +360,50 @@ class Handler(nepdoc.Handler):
             U["besteld"].append(json.loads(body))
             return self.stuur(200, "{}", "application/json")
         return super()._post(body)
+
+
+def _verbeter_antwoord(commando: str, details: str, status: str = "ok") -> str:
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<server><response>'
+            f"<status>{status}</status><actions><action><subsystem>uploadzone</subsystem><command>{commando}</command>"
+            f"<data><details>{details}</details></data></action></actions></response></server>")
+
+
+def _verbeter(self, xml: str):
+    """De drie commando's van de knop Verbeteren, of None als het een ander is."""
+    m = re.search(r"<subsystem>uploadzone</subsystem><action>(\w+)</action>", xml)
+    if not m or m.group(1) not in ("correctuploadfile", "enduploadrefresh", "savecorrectuploadfile"):
+        return None
+    p = dict(re.findall(r'<param name="(\w+)"><!\[CDATA\[([\s\S]*?)\]\]></param>', xml))
+    bekend = {str(i) for _, _, files, _ in alle_leerlingen() for i, _, _ in files}
+    if (p.get("courseID"), p.get("ssID"), p.get("mapID")) != (str(C), SS, "500") or p.get("fileID") not in bekend:
+        return self.fout("verbeteren: onverwachte velden " + json.dumps(p))
+    i = p["fileID"]
+    if m.group(1) == "correctuploadfile":
+        if p.get("randomDir") != f"rd{i}x":
+            return self.fout("correctuploadfile: verkeerde randomDir")
+        dir_ = f"cr{i}n{len(U['verbeteringen'])}"
+        U["mappen"][dir_] = []
+        venster = (f'<input type="hidden" id="correctionrandomDir" name="correctionrandomDir" value="{dir_}">\n'
+                   '<input type="hidden" id="innertablelistaantal" name="innertablelistaantal" value="0">\n'
+                   '<div class="formContent">...</div>')
+        return self.stuur(200, _verbeter_antwoord("filecorrection", f"<data>{html.escape(venster)}</data><titel>Verbetering</titel>"), "text/xml")
+    dir_ = p.get("randomDir", "")
+    if dir_ not in U["mappen"]:
+        return self.fout("verbeteren: onbekende map")
+    if m.group(1) == "enduploadrefresh":
+        n = len(U["mappen"][dir_])
+        return self.stuur(200, _verbeter_antwoord("changecorrectionafterupload", f"<lijst>{html.escape('<tr><td>...</td></tr>')}</lijst><aantal>{n}</aantal>"), "text/xml")
+    if int(i) in U["weiger_verbetering"]:
+        return self.stuur(200, _verbeter_antwoord("error", "", "error"), "text/xml")
+    if p.get("aantal") != str(len(U["mappen"][dir_])) or p.get("current") not in ("keep", "keepandnew") or p.get("wopi") != "false":
+        return self.fout("savecorrectuploadfile: onverwachte velden " + json.dumps(p))
+    U["verbeteringen"].append({"fileID": int(i), "pdfs": [n for n, _ in U["mappen"][dir_]],
+                               "inhoud": [d for _, d in U["mappen"][dir_]],
+                               "commentaar": p.get("commentaar"), "current": p["current"]})
+    return self.stuur(200, _verbeter_antwoord("filecorrectiondone", ""), "text/xml")
+
+
+Handler.verbeter = _verbeter
 
 
 def start(poort: int = 0, ssl_context=None) -> ThreadingHTTPServer:

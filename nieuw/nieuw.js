@@ -5,8 +5,9 @@
 // (chrome.storage.local "nieuwGezien"), dan verschijnt na een ogenblik een
 // venster met de stappen uit uitleg.js. Vragen twee functies op dezelfde
 // pagina het (Gesprekken en Berichten schrijven), dan komen ze samen in één
-// venster. Het menu van Krijtje kan de uitleg uitzetten (sleutel "nieuw") of
-// alles opnieuw laten tonen. Wie minder beweging wil (prefers-reduced-motion),
+// venster. Sluiten onthoudt dat je die uitleg zag (tot een nieuwe editie).
+// "Niet meer tonen" in het venster, of de schakelaar in het menu van Krijtje,
+// zet alle uitleg uit (sleutel "nieuw"); het menu kan ook alles opnieuw tonen. Wie minder beweging wil (prefers-reduced-motion),
 // krijgt elk prentje als stilstaand eindbeeld.
 (() => {
   "use strict";
@@ -118,8 +119,9 @@
         </div>
         <div class="kn-podium" aria-hidden="true"></div>
         <div class="kn-tekst" aria-live="polite"><h3 class="smsc-title--3"></h3><p></p></div>
+        <div class="kn-stippen"></div>
         <div class="kn-voet">
-          <div class="kn-stippen"></div>
+          <label class="kn-nooit" title="Ook later geen uitleg meer bij nieuwe functies. Terug aan te zetten in het menu van Krijtje."><input type="checkbox"> Niet meer tonen</label>
           <button type="button" class="btn btn--neutral kn-terug">Vorige</button>
           <button type="button" class="btn btn--primary kn-verder">Volgende</button>
         </div>
@@ -160,6 +162,8 @@
 
     function sluit() {
       stop();
+      // "Niet meer tonen": de schakelaar "Uitleg bij nieuwe functies" in het menu gaat uit.
+      if ($(".kn-nooit input").checked) { try { chrome.storage.local.set({ nieuw: false }); } catch (_) { /* leeg */ } }
       document.removeEventListener("keydown", toets, true);
       achter.classList.add("is-weg");
       setTimeout(() => { achter.remove(); open = false; if (wachtrij.length) toon(); }, 220);

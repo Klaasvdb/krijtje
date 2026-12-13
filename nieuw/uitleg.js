@@ -432,10 +432,67 @@ const KrijtjeUitleg = (() => {
         },
       ],
     },
+    // ===================== Uploadzone =====================
+    // Eén uitleg voor alles wat Krijtje in de Uploadzone doet: Alles als één
+    // PDF, Herinnering en Verbeteringen uploaden (instellingen/uploadzone.js).
+    uploadzone: {
+      titel: "Uploadzone", editie: 1,
+      stappen: [
+        {
+          kop: "Krijtje in de werkbalk",
+          tekst: "Kies een uploadmap en achter Downloaden verschijnen de symbolen van Krijtje: één pdf, een herinnering en verbeteringen uploaden. De schakelaar Krijtje linksboven zet ze aan en uit.",
+          prent: {
+            html: op(3, 8, `${t("Krijtje", "kn-vet")} <i class="kn-schakel is-aan"></i>`)
+              + raam("left:3%;top:32px;width:26%;height:160px", balk("Uploadzone") + rij(map + t("Taak breuken"), "kn-licht").replace('class="kn-rij', 'id="u1-m" class="kn-rij') + rij(map + t("Verslag"))+ rij(map + t("Poster")))
+              + raam("left:31%;top:32px;width:66%;height:160px",
+                `<div style="display:flex;gap:4px;padding:6px 8px;border-bottom:1px solid var(--bp-border-default,#ccc)">${knop("Downloaden")}${knop("PDF", "kn-pop u1-i")}${knop("✉", "kn-pop u1-i")}${knop("✓ Verbeteren", "kn-pop u1-i")}</div>`
+                + `<div class="kn-in u1-i">${rij(t("Lotte Aerts") + t("taak.pdf", "kn-grijs"))}${rij(t("Milan Bosmans") + t("taak.pdf", "kn-grijs"))}${rij(t("Noor Claes") + t("foto.jpg", "kn-grijs"))}</div>`),
+            film: [[300, "muis", 14, 64], [1000, "klik"], [1050, "aan", "#u1-m"], [1300, "aan", ".u1-i"], [2000, "muis", 58, 46]],
+          },
+        },
+        {
+          kop: "Alles als één PDF",
+          tekst: "Alle ingediende pdf's en foto's van de uploadmap in één pdf, om te downloaden of meteen naar de afdrukdienst te sturen. Eerst zie je wat erin komt.",
+          prent: {
+            html: [[6, 20, "PDF", ""], [16, 110, "JPG", "kn-pdf--foto"], [9, 66, "PDF", ""], [22, 36, "PDF", ""], [4, 140, "PDF", ""]]
+              .map(([x, y, s, k], i) => `<div id="u2-${i}" class="kn-pdf ${k} kn-beweeg kn-weg" style="left:${x}%;top:${y}px">${s}</div>`).join("")
+              + `<div id="u2-groot" class="kn-pdf kn-pdf--groot kn-pop" style="left:60%;top:36px">PDF</div>`
+              + `<div id="u2-tekst" class="kn-a kn-in kn-vet" style="left:50%;top:140px;font-size:11px">Taak breuken · 24 leerlingen</div>`,
+            film: [0, 1, 2, 3, 4].flatMap((i) => [[500 + i * 150, "naar", `#u2-${i}`, [64, 66]], [1200 + i * 150, "aan", `#u2-${i}`]]).concat([[1400, "aan", "#u2-groot"], [2200, "aan", "#u2-tekst"]]),
+          },
+        },
+        {
+          kop: "Een herinnering aan wie nog niets indiende",
+          tekst: "Krijtje zoekt per klas wie nog geen bestand heeft. Je ziet elke naam en de tekst, en pas na Versturen krijgt elke leerling een eigen bericht.",
+          prent: {
+            html: raam("left:6%;top:8px;width:58%;height:184px", balk("Herinnering sturen · 4EW1")
+              + [["Bram Claes", 1], ["Chloé Maes", 1], ["Daan Wouters", 0], ["Eva Janssens", 1]].map(([n, a], i) => rij(`<i id="u3-v${i}" class="kn-vak${a ? " is-aan" : ""}"></i>` + t(n))).join("")
+              + `<div style="padding:6px 8px" class="kn-grijs">Dag $voornaam$, je taak staat nog niet in de Uploadzone.</div>`
+              + op(68, 160, knop("Versturen", "kn-knop--hoofd", "u3-k")))
+              + [0, 1, 3].map((i, j) => `<div id="u3-b${j}" class="kn-raam kn-beweeg kn-weg" style="left:44%;top:${50 + i * 22}px;width:24px;height:16px;text-align:center;line-height:14px">✉</div>`).join("")
+              + raam("left:74%;top:60px;width:22%;height:70px", `<div style="padding:8px;text-align:center">${ico("messages/messages_24x24.svg", 22)}<div class="kn-vet">Verzonden</div><div id="u3-n" class="kn-in kn-grijs">3 berichten</div></div>`),
+            film: [[300, "muis", 9, 86], [1000, "klik"], [1050, "aan", "#u3-v2"], [1600, "muis", 75, 176], [2300, "klik", "#u3-k"], [2400, "naar", "#u3-b0", [80, 80]], [2550, "naar", "#u3-b1", [80, 80]], [2700, "naar", "#u3-b2", [80, 80]], [3200, "aan", "#u3-b0"], [3350, "aan", "#u3-b1"], [3500, "aan", "#u3-b2"], [3500, "aan", "#u3-n"]],
+          },
+        },
+        {
+          kop: "Verbeteringen in één keer terug",
+          tekst: "Kies de map met je verbeterde pdf's. Krijtje zoekt bij elke pdf de leerling, aan de naam of aan het ingediende bestand. Wat het niet vindt, staat bovenaan. Pas na Opladen gaat er iets naar Smartschool.",
+          prent: {
+            html: raam("left:4%;top:8px;width:92%;height:184px", balk("Verbeteringen uploaden")
+              + `<div class="kn-in u4-a" style="padding:5px 8px;border-bottom:1px solid var(--bp-border-default,#ccc)"><b>Niet gevonden:</b> <span class="kn-grijs">scan 004.pdf</span> ${knop("Kies een leerling ▾")}</div>`
+              + [["taak lotte_verbeterd.pdf", "Lotte Aerts"], ["Milan/taak.pdf", "Milan Bosmans"], ["noor claes.pdf", "Noor Claes"]].map(([b, n], i) =>
+                `<div class="kn-rij kn-in u4-r${i}">${`<i class="kn-pdf" style="position:static;width:12px;height:15px;font-size:5px">PDF</i>`}${t(b)}<span class="kn-grijs">→</span>${t(n, "kn-vet")}<i class="kn-lijn" style="opacity:0"></i><span class="kn-pop u4-v" style="color:var(--bp-color-green-500,#3bd63d);font-weight:700">✓</span></div>`).join("")
+              + `<div style="display:flex;gap:4px;padding:8px">${knop("Map kiezen…", "", "u4-map")}<span style="flex:1"></span>${knop("Opladen", "kn-knop--hoofd", "u4-op")}</div>`
+              + `<div id="u4-balk" class="kn-balkje" style="left:8px;right:8px;top:170px"><i></i></div>`),
+            film: [[300, "muis", 12, 150], [1000, "klik", "#u4-map"], [1200, "aan", ".u4-r0"], [1400, "aan", ".u4-r1"], [1600, "aan", ".u4-r2"], [1800, "aan", ".u4-a"], [2400, "muis", 88, 150], [3100, "klik", "#u4-op"], [3200, "aan", "#u4-balk"], [4400, "+", "#u4-balk", "is-klaar"], [4400, "aan", ".u4-v"]],
+          },
+        },
+      ],
+    },
   };
 
   // De volgorde als er op één pagina meer dan één uitleg klaarstaat.
-  const volgorde = ["gesprekken", "opstellen", "afdrukdienst", "documenten", "samenvoegen", "herinnering", "reserveren", "skoreCommentaar"];
+  const volgorde = ["gesprekken", "opstellen", "afdrukdienst", "documenten", "samenvoegen", "uploadzone", "reserveren", "skoreCommentaar"];
   return { uitleg, volgorde };
 })();
 

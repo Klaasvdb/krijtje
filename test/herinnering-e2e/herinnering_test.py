@@ -68,9 +68,9 @@ def main() -> None:
         pg.locator("#uploadmap_500 > a").click()
         expect(start).to_be_visible()
         symbolen = pg.locator("#toolbarButtons [data-krijtje]")
-        expect(symbolen).to_have_count(3)
-        assert [symbolen.nth(i).get_attribute("title") for i in range(3)] == [
-            "Download alles als één PDF bestand", "Verstuur naar afdrukdienst", "Herinnering sturen"]
+        expect(symbolen).to_have_count(4)
+        assert [symbolen.nth(i).get_attribute("title") for i in range(4)] == [
+            "Download alles als één PDF bestand", "Verstuur naar afdrukdienst", "Herinnering sturen", "Verbeteringen uploaden"]
         expect(pg.locator("#kh-start, #kp-balk")).to_have_count(0)
         print("ok  symbool in de middenbalk, schakelaar linksboven")
 
@@ -128,12 +128,13 @@ def main() -> None:
         expect(venster).to_have_count(0)
         print("ok  verstuurd: een bericht per leerling, gestopt bij een fout")
 
-        # 5. Schakelaars in het menu: Alles als één PDF uit, dan blijven de envelop en
-        #    de schakelaar; Herinnering ook uit, dan niets meer van Krijtje.
+        # 5. Schakelaars in het menu: Alles als één PDF en Verbeteren uit, dan blijven
+        #    de envelop en de schakelaar; Herinnering ook uit, dan niets meer van Krijtje.
         ext_id = next(iter(re.findall(r"chrome-extension://([a-z]+)", " ".join(w.url for w in ctx.service_workers))))
         inst = ctx.new_page()
         inst.goto(f"chrome-extension://{ext_id}/instellingen/instellingen.html")
         inst.locator('[data-sleutel="samenvoegen"]').uncheck()
+        inst.locator('[data-sleutel="verbeteren"]').uncheck()
         pg.reload()
         pg.locator("#uploadmap_500 > a").click()
         expect(start).to_be_visible()

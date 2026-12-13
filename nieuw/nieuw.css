@@ -58,7 +58,9 @@
   margin-top: var(--bp-space-300, 12px); padding-top: var(--bp-space-400, 16px);
   border-top: 1px solid var(--bp-border-default, #ccc);
 }
-.kn-stippen { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.kn-stippen { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: var(--bp-space-300, 12px); }
+.kn-nooit { display: inline-flex; align-items: center; gap: var(--bp-space-200, 8px); flex: 1; margin: 0; font-weight: 400; color: var(--bp-text-secondary, #757575); cursor: pointer; }
+.kn-nooit input { margin: 0; }
 .kn-stip {
   width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; cursor: pointer;
   background: var(--bp-border-default, #ccc); transition: width .3s, background-color .3s;
