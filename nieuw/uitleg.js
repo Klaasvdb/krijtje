@@ -470,7 +470,7 @@ const KrijtjeUitleg = (() => {
               + `<div style="padding:6px 8px" class="kn-grijs">Dag $voornaam$, je taak staat nog niet in de Uploadzone.</div>`
               + op(68, 160, knop("Versturen", "kn-knop--hoofd", "u3-k")))
               + [0, 1, 3].map((i, j) => `<div id="u3-b${j}" class="kn-raam kn-beweeg kn-weg" style="left:44%;top:${50 + i * 22}px;width:24px;height:16px;text-align:center;line-height:14px">✉</div>`).join("")
-              + raam("left:74%;top:60px;width:22%;height:70px", `<div style="padding:8px;text-align:center">${ico("messages/messages_24x24.svg", 22)}<div class="kn-vet">Verzonden</div><div id="u3-n" class="kn-in kn-grijs">3 berichten</div></div>`),
+              + raam("left:74%;top:60px;width:22%;height:70px", `<div style="padding:8px;text-align:center"><div style="font-size:20px;line-height:22px">✉</div><div class="kn-vet">Verzonden</div><div id="u3-n" class="kn-in kn-grijs">3 berichten</div></div>`),
             film: [[300, "muis", 9, 86], [1000, "klik"], [1050, "aan", "#u3-v2"], [1600, "muis", 75, 176], [2300, "klik", "#u3-k"], [2400, "naar", "#u3-b0", [80, 80]], [2550, "naar", "#u3-b1", [80, 80]], [2700, "naar", "#u3-b2", [80, 80]], [3200, "aan", "#u3-b0"], [3350, "aan", "#u3-b1"], [3500, "aan", "#u3-b2"], [3500, "aan", "#u3-n"]],
           },
         },
