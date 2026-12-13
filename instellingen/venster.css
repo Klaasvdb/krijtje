@@ -82,4 +82,4 @@
 .kz-schakel__vak:checked ~ .kz-schakel__baan .kz-schakel__duim { transform: translateX(14px); }
 .kz-schakel__vak:focus-visible ~ .kz-schakel__baan { outline: 2px solid #278dd7; outline-offset: 2px; }
 /* Uit: Krijtjes symbolen weg uit de werkbalk (en een eventuele knoppenrij). */
-html.kz-uit #toolbarButtons [data-krijtje], html.kz-uit #kp-balk, html.kz-uit #kh-start { display: none !important; }
+html.kz-uit #toolbarButtons [data-krijtje], html.kz-uit #kp-balk, html.kz-uit #kh-start, html.kz-uit #kb-start { display: none !important; }

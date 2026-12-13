@@ -179,6 +179,31 @@ De schakelaar **Krijtje** linksboven zet de symbolen aan en uit.
   na dat er precies één ontvanger is. Loopt er iets mis, dan stopt Krijtje en
   zie je bij wie; wie al een bericht kreeg, krijgt geen tweede.
 
+### Verbeteringen uploaden in de Uploadzone
+
+![Verbeteringen uploaden: elke verbeterde pdf bij een leerling, met commentaar, voor er iets wordt opgeladen](docs/verbeteren.png)
+
+Heb je de ingediende pdf's verbeterd (met je feedback erin), dan zet Krijtje
+ze in één keer terug bij de juiste leerlingen. In de **Uploadzone**: het
+symbool **Verbeteringen uploaden** in de werkbalk naast de boom (Smartschools
+eigen icoon voor Verbeteren), achter de andere symbolen van Krijtje. Kies
+eerst een uploadmap.
+
+- Klik op **Map kiezen...** en kies de map met je verbeterde pdf's. Andere
+  bestanden slaat Krijtje over.
+- Krijtje zoekt bij elke pdf de leerling: aan de **naam van de leerling** in
+  de bestandsnaam of in de naam van een map (bijvoorbeeld een map per
+  leerling), of aan de **naam van het bestand** dat de leerling indiende
+  ("taak lotte.pdf" vindt "taak lotte_verbeterd.pdf" terug).
+- Wat Krijtje niet vindt, staat bovenaan: daar kies je zelf de leerling.
+  Diende iemand meer bestanden in, dan staat er "kijk na" en kies je zo nodig
+  het juiste bestand. Een pdf vink je uit als hij niet mee moet.
+- Het commentaar (niet verplicht) krijgt elke leerling, en je kiest zoals in
+  Smartschool of de leerling nog één nieuw bestand mag uploaden.
+- Er gaat **pas iets naar Smartschool als je op Opladen klikt**. Krijtje doet
+  per leerling wat de knop Verbeteren doet; loopt er iets mis, dan stopt het
+  en zie je bij wie. Wat al opgeladen is, gaat geen tweede keer.
+
 ### Skore
 
 Twee dingen in het puntenboek: het blijft staan bij elke zoom, en een knop
@@ -312,7 +337,7 @@ Klik op **Uitgepakte extensie laden** en kies de map `krijtje` (de map waarin
 Open Smartschool en ga naar je berichten. Linksboven staat de schakelaar
 **Gesprekken**. Klik op het puzzelstukje rechtsboven in Chrome en zet Krijtje
 vast met de punaise. Een klik op het icoon opent het menu: elke functie
-(Gesprekken, Afdrukdienst, Documentenverkenner, Alles als één PDF, de herinnering in de Uploadzone, Skore-Vakcommentaar, de
+(Gesprekken, Afdrukdienst, Documentenverkenner, Alles als één PDF, de herinnering en de verbeteringen in de Uploadzone, Skore-Vakcommentaar, de
 zoomreparatie van Skore, Reserveren en de aanwezigheidsmelding) heeft daar een eigen
 schakelaar. Standaard staat alles aan; een wijziging geldt vanaf het volgende
 laden van de pagina, en de knop "Smartschool-tabblad herladen" doet dat meteen.
@@ -348,14 +373,15 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `afdrukken/` | Stuur naar Afdrukdienst |
 | `documenten/` | de verkenner voor de documenten van een vak |
 | `herinnering/` | in de Uploadzone wie nog niets indiende een bericht sturen |
+| `verbeteren/` | in de Uploadzone een map met verbeterde pdf's bij de juiste leerlingen zetten |
 | `samenvoegen/` | alle bestanden van een map of uploadmap als één pdf; `pdf-lib.min.js` is [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT), ongewijzigd op de verwijzing naar de source map na |
 | `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
 | `reserveren/` | lokalen en materiaal reserveren in één tabel |
 | `aanwezigheid/` | de aanwezigheidsmelding (achtergrondproces) |
-| `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat; `venster.css` is het venster in de stijl van Smartschool, voor Alles als één PDF en de herinnering; `uploadzone.js` is de schakelaar Krijtje linksboven in de Uploadzone |
+| `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat; `venster.css` is het venster in de stijl van Smartschool, voor Alles als één PDF, de herinnering en de verbeteringen; `uploadzone.js` is de schakelaar Krijtje linksboven in de Uploadzone |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
-| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright); Alles als één PDF: `node test/samenvoegen.test.cjs` en `python test/samenvoegen-e2e/samenvoegen_test.py` (Playwright, pypdf, PyMuPDF, Pillow); Herinnering: `node test/herinnering.test.cjs` en `python test/herinnering-e2e/herinnering_test.py` (Playwright, tegen dezelfde nepserver; er vertrekt niets). De nepservers laden `test/smartschool-stijl.css`, een uittreksel van Smartschools eigen stijl. |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright); Alles als één PDF: `node test/samenvoegen.test.cjs` en `python test/samenvoegen-e2e/samenvoegen_test.py` (Playwright, pypdf, PyMuPDF, Pillow); Herinnering: `node test/herinnering.test.cjs` en `python test/herinnering-e2e/herinnering_test.py` (Playwright, tegen dezelfde nepserver; er vertrekt niets); Verbeteren: `node test/verbeteren.test.cjs` en `python test/verbeteren-e2e/verbeteren_test.py` (idem). De nepservers laden `test/smartschool-stijl.css`, een uittreksel van Smartschools eigen stijl. |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 
