@@ -13,14 +13,14 @@
   --bp-surface-1: #ffffff;
   --bp-color-green-500: #3bd63d;
   --bp-color-green-100: #eafcea;
-  /* Nog na te meten op een aangemelde pagina (de dropzone en het sleepvlak): */
-  --bp-color-blue-100: #e8f0fd;
-  --bp-color-blue-500: #3a70e6;
-  --bp-radius-300: calc(12rem / 12);
-  --bp-radius-full: 9999px;
+  /* De dropzone en het sleepvlak (nagemeten op het afdrukcentrum, 2026-12-12): */
+  --bp-color-blue-100: #e6f5ff;
+  --bp-color-blue-500: #007aca;
+  --bp-radius-300: 1rem;
+  --bp-radius-full: 833.25rem;
   --bp-space-800: calc(32rem / 12);
-  --bp-shadow-raised-subtle: 0px 1px 4px rgba(0, 42, 88, 0.08);
-  --bp-font-heading-xs-size: calc(16rem / 12);
+  --bp-shadow-raised-subtle: 0px 0px 1px rgba(0, 42, 88, 0.08), 0px 1px 2px rgba(0, 42, 88, 0.08);
+  --bp-font-heading-xs-size: calc(14rem / 12);
   --bp-focus-ring: #113979;
   --bp-radius-100: calc(4rem / 12);
   --bp-radius-200: calc(8rem / 12);
