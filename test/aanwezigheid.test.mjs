@@ -36,7 +36,7 @@ globalThis.fetch = async (url, o = {}) => {
   return { ok: true, status: 200, text: async () => JSON.stringify(a) };
 };
 
-const { plan, ronde, antwoord } = await import("../aanwezigheid/achtergrond.js");
+const { plan, ronde, antwoord, schoolAdres } = await import("../aanwezigheid/achtergrond.js");
 
 // 1. Het plan: Lien gewettigd afwezig, Tom te schrijven, Sara stond er al.
 const p = await plan("https://proef.smartschool.be");
@@ -72,5 +72,20 @@ assert.equal(posts.length, 1);
 les = false; opslag.local.gemeld = {};
 assert.match((await ronde({ handmatig: true })).stil, /geen les/);
 assert.equal(meldingen.length, 1);
+
+// Veiligheid: alleen een echte Smartschool krijgt je aanmelding.
+assert.equal(schoolAdres("https://proef.smartschool.be"), "https://proef.smartschool.be");
+assert.equal(schoolAdres("https://proef.smartschool.be/Presence"), "https://proef.smartschool.be");
+assert.equal(schoolAdres("http://proef.smartschool.be"), null);
+assert.equal(schoolAdres("https://smartschool.be.kwaad.example"), null);
+assert.equal(schoolAdres("https://kwaad.example/proef.smartschool.be"), null);
+assert.equal(schoolAdres("https://a.b.smartschool.be"), null);
+assert.equal(schoolAdres("https://proef.smartschool.be:8443"), null);
+assert.equal(schoolAdres(null), null);
+const vorige = opslag.local.school; opslag.local.school = "https://kwaad.example"; opslag.local.gemeld = {};
+const posts0 = posts.length;
+assert.match((await ronde({ handmatig: true })).stil, /geen school/);
+assert.equal(posts.length, posts0);
+opslag.local.school = vorige;
 
 console.log("aanwezigheid: alle tests geslaagd");

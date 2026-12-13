@@ -27,9 +27,19 @@ const vandaag = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+// Alleen een echte Smartschool: het adres komt uit de opslag, en het
+// achtergrondproces stuurt er je aanmelding (cookies) naartoe.
+function schoolAdres(waarde) {
+  let u;
+  try { u = new URL(String(waarde || "")); } catch (_) { return null; }
+  if (u.protocol !== "https:" || u.port || u.username || u.password) return null;
+  if (!/^[a-z0-9-]+\.smartschool\.be$/i.test(u.hostname)) return null;
+  return u.origin;
+}
+
 async function instellingen() {
   const s = await chrome.storage.local.get({ school: null, aanwezigheid: true, gemeld: {} });
-  return s;
+  return { ...s, school: schoolAdres(s.school) };
 }
 
 // jQuery-serialisatie: {a: [{b: 1}]} wordt a[0][b]=1.
@@ -225,4 +235,4 @@ export function start() {
     if (m && m.soort === "aanwezigheid-nu") { ronde({ handmatig: true }).then(stuur, (e) => stuur({ stil: e.message })); return true; }
   });
 }
-export { plan, ronde, antwoord, schrijf }; // voor de tests
+export { plan, ronde, antwoord, schrijf, schoolAdres }; // voor de tests
