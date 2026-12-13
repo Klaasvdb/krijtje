@@ -407,7 +407,7 @@
         const courseID = infoKol.split("_")[0];
         const pcts = rapportKolommen.map((c) => parseFloat(tekstVan(cellen.get(r + "|" + c) || "").replace(",", "."))).filter((x) => !isNaN(x));
         const pct = pcts.length ? pcts[pcts.length - 1] : null;
-        const rij = { pupilID, classID, courseID, origineel: cel.tekst, tr, naam: namen.get(r) || "",
+        const rij = { pupilID, classID, courseID, origineel: cel.tekst, tr, naam: namen.get(r) || "", sleutel: r + "|" + infoKol,
           ctx: { soort: soortVan(staat.rapport), sem: semesterVan(staat.rapport), niveau: niveauVan(pct), pct } };
         const veld = el("textarea", "kr-sk__veld");
         veld.value = cel.tekst;
@@ -462,12 +462,31 @@
     zetStatus(`${staat.rijen.length} leerlingen · ${kolommen.length} toetsen en taken`);
   }
 
-  async function bewaar(rij) {
+  // Het commentaar zoals het nu in Skore staat, per rij (pupil_..|vak_info).
+  // Vlak voor het bewaren: heeft iemand (een collega, of jij in Skore zelf)
+  // het intussen veranderd, dan overschrijven we het niet zonder te vragen.
+  async function huidigCommentaar() {
+    const b = staat.boek;
+    const res = await rpc("getReportsResults", [b.pad, [b.course], String(staat.rapport.id), userID]);
+    return new Map(cellenVan(res && res.results).map((c) => [String(c.r) + "|" + String(c.c), commentaarUit(c.v).tekst]));
+  }
+
+  async function bewaar(rij, nu) {
     const tekst = rij.veld.value;
     rij.knop.disabled = true;
     rij.melding.textContent = "Bewaren...";
     rij.melding.className = "kr-sk__melding";
     try {
+      if (!nu) {
+        rij.melding.textContent = "Nakijken of het intussen veranderde...";
+        nu = await huidigCommentaar();
+      }
+      const daar = nu.get(rij.sleutel);
+      if (daar !== undefined && daar !== rij.origineel && daar !== tekst
+        && !confirm(`Het commentaar van ${rij.naam || "deze leerling"} is intussen veranderd in Skore (door een collega, of door jou in een ander venster). Daar staat nu:\n\n${daar || "(leeg)"}\n\nToch vervangen door jouw tekst?`)) {
+        throw new Error("intussen veranderd in Skore; jouw tekst staat nog in het vak");
+      }
+      rij.melding.textContent = "Bewaren...";
       const res = await rpc("saveComment", [String(staat.rapport.id), rij.classID, rij.pupilID, rij.courseID, tekst, staat.boek.pad], COMMENTAAR_RPC);
       if (!res || Number(res.savedState) !== 1) throw new Error("Skore bevestigde het niet");
       rij.origineel = tekst;
@@ -486,7 +505,10 @@
   async function allesBewaren() {
     const te = [...staat.vuil];
     let n = 0;
-    for (const rij of te) { zetStatus(`Bewaren: ${++n} van ${te.length}...`); await bewaar(rij); }
+    zetStatus("Nakijken of er intussen iets veranderde...");
+    let nu;
+    try { nu = await huidigCommentaar(); } catch (e) { zetStatus("Niets bewaard: kon niet nakijken wat er nu in Skore staat (" + e.message + ").", true); return; }
+    for (const rij of te) { zetStatus(`Bewaren: ${++n} van ${te.length}...`); await bewaar(rij, nu); }
     zetStatus(staat.vuil.size ? `${staat.vuil.size} niet bewaard, zie de rijen in het rood.` : `${te.length} bewaard.`, !!staat.vuil.size);
   }
 
