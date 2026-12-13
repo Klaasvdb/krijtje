@@ -435,6 +435,8 @@ eerst een uploadmap.
   - gelukt geeft geen tweede melding; mislukt wel.
 - **Nee, zelf invullen** opent het afwezigheidsscherm.
 - **Geen melding** als het uur al ingevuld is of als je geen les hebt.
+- **Meer dan één school?** Dan staat de school in de melding, en kies je in het
+  menu van Krijtje voor welke school ze komt.
 
 **Goed om te weten**
 
@@ -556,8 +558,9 @@ de pagina zelf, en alleen na een klik van jou.
   knop (en de tekst om aan te passen).
 - **Afdrukcentrum en Stuur naar Afdrukdienst.** Een echte opdracht bij de
   kopiedienst, pas na *Bestellen*; de knop staat uit tot er een antwoord is.
-  Valt de verbinding net dan weg, dan weet Krijtje niet zeker of het
-  afdrukcentrum de opdracht kreeg: het zegt dat, kijk dan in de lijst voor je
+  Valt de verbinding net dan weg, dan kijkt Krijtje in de lijst van het
+  afdrukcentrum: staat er een nieuwe opdracht sinds je het venster opende, dan
+  zegt het dat ze misschien toch besteld is, en vraagt het eerst voor je
   opnieuw bestelt.
 - **Verkenner (Documenten).** Verwijderen vraagt altijd eerst (met "een map
   gaat weg met alles wat erin zit"). Slepen verplaatst zonder vraag, zoals in
@@ -569,17 +572,19 @@ de pagina zelf, en alleen na een klik van jou.
   vragen eerst; verplaatsen naar een map en archiveren niet.
 - **Skore, Vakcommentaar.** Krijtje schrijft nooit punten, alleen
   vakcommentaar, per leerling of met *Alles bewaren*, en voorbeelden in je
-  archief (na een vraag). Bewaren overschrijft het commentaar dat in Skore
-  staat: heeft iemand anders het intussen veranderd, dan wint wie het laatst
-  bewaart. Sluiten of wisselen met onbewaard commentaar vraagt eerst.
+  archief (na een vraag). Vlak voor het bewaren leest Krijtje opnieuw wat er
+  in Skore staat: heeft een collega (of jij in een ander venster) het
+  intussen veranderd, dan zie je die tekst en vraagt Krijtje eerst of het
+  mag vervangen. Sluiten of wisselen met onbewaard commentaar vraagt eerst.
 - **Aanwezigheidsmelding.** *Ja, registreren* vult het uurregister in:
   aanwezig, behalve wie het secretariaat al als afwezig zette. Vlak voor het
   schrijven leest Krijtje alles opnieuw, en wie al een uurrij heeft (van jou of
   een collega) blijft onaangeroerd; nog eens klikken schrijft dus niets dubbel.
   Lukt het niet, dan komt er een tweede melding. Let op: een leerling die
   afwezig is maar nog niet bij het secretariaat gemeld, zet *Ja* als aanwezig.
-  Werk je in twee scholen, dan kijkt de melding in de school die je het laatst
-  opende.
+  Werk je in meer dan één school, dan staat de school in de melding, en kies
+  je in het menu van Krijtje voor welke school de melding komt (anders de
+  school die je het laatst opende).
 - **Alles als één PDF** leest alleen. Het samenvoegen gebeurt in je browser,
   met de meegeleverde bibliotheek pdf-lib; die voert niets uit wat in een pdf
   staat.
@@ -705,6 +710,7 @@ een uittreksel van Smartschools eigen stijl.
     (er wordt niets besteld)
   - Nieuw in Krijtje: `python test/nieuw-e2e/nieuw_test.py` (`--toon` opent
     de proefpagina om mee te kijken)
+  - Skore, niet overschrijven wat intussen veranderde: `python test/skore-e2e/skore_test.py`
   - Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan
     http://127.0.0.1:8766/SkoreGradebook
 
