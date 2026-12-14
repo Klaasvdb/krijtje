@@ -136,3 +136,25 @@ html.kr-zoom #smscMain > .smscLeftBlockContainer { margin-left: 10px; }
 .kr-sk__vbsub { font-size: 11px; font-weight: 600; color: #607d8b; text-transform: uppercase; letter-spacing: .03em; }
 .kr-sk__vbslot { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
 .kr-sk__vbslottekst { flex: 1 1 auto; }
+
+/* Voorbeelden beheren: een overzicht in plaats van de klas. */
+.kr-sk__beheerknop { padding: 4px 12px; border: 1px solid var(--bp-border-default, #ccc); border-radius: var(--bp-radius-200, 3px); background: var(--bp-surface-default, #fff); color: var(--bp-text-primary, #262626); font: inherit; cursor: pointer; }
+.kr-sk__beheer { flex: 1 1 auto; overflow: auto; padding: 12px 16px; }
+.kr-sk__beheer[hidden], .kr-sk__lijf[hidden] { display: none; }
+.kr-sk__bhkop h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.kr-sk__bhuitleg { margin: 0 0 10px; color: var(--bp-text-secondary, #757575); }
+.kr-sk__bhbalk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-bottom: 10px; border-bottom: 1px solid var(--bp-border-default, #ddd); }
+.kr-sk__bhbalk .kr-sk__vbzoek { width: 220px; flex: none; }
+.kr-sk__bhfilter { flex: 1 1 auto; align-items: center; }
+.kr-sk__bhsub { font-size: 11px; color: var(--bp-text-secondary, #757575); margin-right: 2px; }
+.kr-sk__bhteller { margin: 8px 0; color: var(--bp-text-secondary, #757575); font-size: 12px; }
+.kr-sk__bhlijst { max-width: 1000px; }
+.kr-sk__bhitem { padding: 10px 0; border-bottom: 1px solid var(--bp-border-default, #eee); }
+.kr-sk__bhonder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }
+.kr-sk__bhtags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.kr-sk__bhgroep { display: flex; align-items: center; gap: 3px; }
+.kr-sk__bhander { width: 140px; }
+.kr-sk__tagknop { border: 1px solid transparent; cursor: pointer; opacity: .45; font: inherit; font-size: 11px; line-height: 18px; }
+.kr-sk__tagknop--aan { opacity: 1; border-color: currentColor; font-weight: 600; }
+.kr-sk__tagknop:disabled { cursor: default; }
+.kr-sk__bhitem .kr-sk__melding { font-size: 11px; }

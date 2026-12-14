@@ -373,6 +373,15 @@ eerst een uploadmap.
   zet een nieuw voorbeeld in je archief met de tags van die leerling.
 - De tags staan in het veld Hints van Skore, dus de filter in Skore zelf werkt
   er ook mee.
+- **Voorbeelden beheren** (bovenaan het venster) toont al je voorbeelden onder
+  elkaar, met de tekst in een vak en de tags als knoppen per soort, semester,
+  niveau en `slot`:
+  - pas de tekst aan in het vak, klik op een tag om hem aan of uit te zetten;
+    alles wordt vanzelf bewaard in je archief in Skore;
+  - filter op een of meer tags, of zoek in de tekst;
+  - voeg bovenaan een nieuw voorbeeld toe, meteen met de tags waarop je filtert;
+  - andere woorden in Hints blijven staan, in het veld *Andere tags*;
+  - voorbeelden van de school toon je alleen.
 - **Slotzinnen**: een voorbeeld met de tag `slot` ("Veel succes met de
   examens!") staat apart.
   - **achteraan** zet het bij deze leerling, **bij iedereen** bij de hele lijst;
@@ -578,7 +587,8 @@ de pagina zelf, en alleen na een klik van jou.
   *Alles gelezen* (bij meer dan één) en verwijderen (naar de prullenmand)
   vragen eerst; verplaatsen naar een map en archiveren niet.
 - **Skore, Vakcommentaar.** Krijtje schrijft nooit punten, alleen
-  vakcommentaar, en voorbeelden in je archief (na een vraag). Commentaar wordt
+  vakcommentaar, en voorbeelden in je eigen archief (die zien leerlingen
+  niet; aanpassingen in *Voorbeelden beheren* worden vanzelf bewaard). Commentaar wordt
   vanzelf bewaard terwijl je typt, maar vlak voor elke bewaring leest Krijtje
   opnieuw wat er in Skore staat: heeft een collega (of jij in een ander
   venster) het intussen veranderd, dan zie je die tekst en vraagt Krijtje

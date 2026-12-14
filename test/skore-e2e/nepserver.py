@@ -93,10 +93,15 @@ def resultaat(methode, p):
         ARCHIEF.append((len(ARCHIEF) + 1, p[1], ""))
         return {"miniID": len(ARCHIEF)}
     if methode == "saveChanges":
+        GEWIJZIGD.append((int(p[0]), p[1], p[2]))
+        for j, (m, c, t) in enumerate(ARCHIEF):
+            if m == int(p[0]):
+                ARCHIEF[j] = (m, p[1], p[2])
         return {"state": 1}
     return None
 
 BEWAARD = {}
+GEWIJZIGD = []  # (miniID, tekst, tags) per saveChanges
 
 def boom():
     rijen = "".join(f'<div class="kr-nep-knoop">{naam}</div>' for naam, _ in KLASSEN.values())

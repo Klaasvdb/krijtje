@@ -124,7 +124,42 @@ def main() -> None:
         assert nepserver.BEWAARD[derde] == ""
         print("ok  leeg vak: pas gewist na een klik op Wissen")
 
-        # 7. Sluiten vlak na het typen: eerst bewaren, niets vragen.
+        # 7. Voorbeelden beheren: filteren op tag, tag aan/uit, tekst aanpassen, nieuw.
+        pg.locator(".kr-sk__beheerknop").click()
+        beheer = pg.locator(".kr-sk__beheer")
+        expect(beheer).to_be_visible()
+        expect(pg.locator(".kr-sk__lijf")).to_be_hidden()
+        kaarten = beheer.locator(".kr-sk__bhitem:not(.kr-sk__bhnieuw)")
+        expect(kaarten).to_have_count(len(nepserver.ARCHIEF))
+        beheer.locator(".kr-sk__bhfilter .kr-sk__tagknop", has_text="dw").click()
+        expect(kaarten).to_have_count(2)  # voorbeelden 1 en 3 hebben dw
+        beheer.locator(".kr-sk__bhfilter .kr-sk__tagknop", has_text="dw").click()
+        kaart = beheer.locator('.kr-sk__bhitem[data-id="2"]')
+        kaart.locator(".kr-sk__tagknop", has_text="sem1").click()
+        expect(kaart.locator(".kr-sk__melding")).to_have_text("Bewaard", timeout=5000)
+        assert nepserver.GEWIJZIGD[-1] == (2, nepserver.ARCHIEF[1][1], "goed sem1"), nepserver.GEWIJZIGD
+        expect(kaart.locator(".kr-sk__tagknop--aan", has_text="sem1")).to_have_count(1)
+        n = len(nepserver.GEWIJZIGD)
+        tekst = kaart.locator("textarea")
+        tekst.click()
+        tekst.press("End")
+        tekst.press_sequentially(" Top!", delay=20)
+        expect(kaart.locator(".kr-sk__melding")).to_have_text("Bewaard", timeout=5000)
+        assert nepserver.GEWIJZIGD[-1][1].endswith("Top!") and nepserver.GEWIJZIGD[-1][2] == "goed sem1"
+        assert len(nepserver.GEWIJZIGD) == n + 1, nepserver.GEWIJZIGD[n:]
+        nieuw = beheer.locator(".kr-sk__bhnieuw")
+        nieuw.locator("textarea").fill("$voornaam$ werkt mee in de les.")
+        nieuw.get_by_role("button", name="t", exact=True).click()
+        nieuw.get_by_role("button", name="voldoende", exact=True).click()
+        nieuw.locator(".kr-sk__vbbewaar").click()
+        expect(kaarten).to_have_count(len(nepserver.ARCHIEF), timeout=5000)
+        assert nepserver.ARCHIEF[-1][1] == "$voornaam$ werkt mee in de les."
+        assert nepserver.GEWIJZIGD[-1][2] == "t voldoende", nepserver.GEWIJZIGD[-1]
+        pg.locator(".kr-sk__beheerknop").click()
+        expect(pg.locator(".kr-sk__lijf")).to_be_visible()
+        print("ok  voorbeelden beheren: filteren, tags, tekst en nieuw, vanzelf bewaard")
+
+        # 8. Sluiten vlak na het typen: eerst bewaren, niets vragen.
         n = len(vragen)
         velden.nth(4).fill("Vlak voor het sluiten.")
         pg.locator(".kr-sk__sluit").click()
