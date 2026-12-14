@@ -394,7 +394,7 @@ const KrijtjeUitleg = (() => {
 
     // ===================== Skore: Vakcommentaar =====================
     skoreCommentaar: {
-      titel: "Vakcommentaar", editie: 1,
+      titel: "Vakcommentaar", editie: 2,
       stappen: [
         {
           kop: "Vakcommentaar met alle punten",
@@ -421,13 +421,14 @@ const KrijtjeUitleg = (() => {
           },
         },
         {
-          kop: "Bewaren per leerling of alles samen",
-          tekst: "Wat je nog niet bewaarde, blijft geel. Bewaar per leerling, met Ctrl+Enter, of alles samen met Alles bewaren.",
+          kop: "Typen en het is bewaard",
+          tekst: "Wat je typt of aanpast, ook commentaar dat al bewaard was, bewaart Krijtje vanzelf zodra je even stopt of het vak verlaat. Veranderde een collega het intussen, dan vraagt Krijtje eerst. Een leeg vak wist pas na een klik op Wissen.",
           prent: {
             html: raam("left:8%;top:8px;width:84%;height:184px", balk("Vakcommentaar · 4EW1")
-              + [["Lotte Aerts", 55], ["Milan Bosmans", 42], ["Noor Claes", 60]].map(([n, b]) => `<div class="kn-geel is-aan k3-r" style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--bp-border-default,#ccc)"><b style="width:90px">${n}</b><i class="kn-lijn" style="width:${b}%;flex:none"></i><span class="kn-pop k3-v" style="color:var(--bp-color-green-500,#3bd63d);font-weight:700">✓</span></div>`).join("")
-              + `<div style="display:flex;justify-content:flex-end;padding:8px">${knop("Alles bewaren", "kn-knop--hoofd", "k3-k")}</div>`),
-            film: [[300, "muis", 82, 150], [1200, "klik", "#k3-k"], [1300, "uit", ".k3-r"], [1400, "aan", ".k3-v"]],
+              + `<div style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--bp-border-default,#ccc)"><b style="width:90px">Lotte Aerts</b><span style="flex:1">Lotte werkt nauwkeurig.</span><span class="kn-grijs">Bewaard</span></div>`
+              + `<div id="k3-r" class="kn-geel" style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--bp-border-default,#ccc)"><b style="width:90px">Milan Bosmans</b><div class="kn-raam" style="position:relative;flex:1;min-height:20px;padding:2px 6px">Milan zet door. <span id="k3-typ" class="kn-caret"></span></div><span id="k3-ok" class="kn-pop kn-grijs">Bewaard</span></div>`
+              + `<div style="display:flex;align-items:center;gap:8px;padding:8px"><b style="width:90px">Noor Claes</b><span class="kn-grijs">...</span></div>`),
+            film: [[300, "muis", 60, 78], [1000, "klik"], [1100, "aan", "#k3-r"], [1200, "typ", "#k3-typ", "Blijf zo oefenen!"], [3300, "uit", "#k3-r"], [3350, "aan", "#k3-ok"]],
           },
         },
       ],

@@ -346,9 +346,16 @@ eerst een uploadmap.
   - elke toets en taak van de periodes van dat rapport, met maximum en datum
     (rood onder de helft);
   - een tekstvak voor het commentaar, met een teller tot het maximum van het rapport.
-- **Bewaren** per leerling, of **Alles bewaren**; Ctrl+Enter bewaart de rij
-  waarin je typt.
-- Wat je niet bewaard hebt, blijft geel, en sluiten vraagt dan eerst.
+- **Vanzelf bewaard**: wat je typt, bewaart Krijtje zodra je anderhalve
+  seconde stopt of het vak verlaat (Ctrl+Enter meteen). Per rij zie je
+  *Bewaren...* en *Bewaard*; zolang het niet bewaard is, blijft de rij geel.
+- Commentaar dat al bewaard was, pas je gewoon aan in het vak; klik ergens in
+  de cel en de cursor staat achteraan.
+- Maak je een vak leeg, dan blijft het bewaarde commentaar staan tot je op
+  **Wissen** klikt.
+- Lukte bewaren niet, dan verschijnt **Bewaren** bij die rij, en bovenaan
+  **Alles bewaren**. Sluiten of van rapport wisselen bewaart eerst wat nog
+  wachtte.
 - Een gesloten rapport toon je alleen.
 
 **Voorbeeldcommentaren, op maat van de leerling**
@@ -369,7 +376,7 @@ eerst een uploadmap.
 - **Slotzinnen**: een voorbeeld met de tag `slot` ("Veel succes met de
   examens!") staat apart.
   - **achteraan** zet het bij deze leerling, **bij iedereen** bij de hele lijst;
-  - dat vult alleen de tekstvakken; bewaren doe je daarna zelf.
+  - bij iedereen vraagt eerst en bewaart dan alles samen.
 
 **Goed om te weten**
 
@@ -571,11 +578,13 @@ de pagina zelf, en alleen na een klik van jou.
   *Alles gelezen* (bij meer dan één) en verwijderen (naar de prullenmand)
   vragen eerst; verplaatsen naar een map en archiveren niet.
 - **Skore, Vakcommentaar.** Krijtje schrijft nooit punten, alleen
-  vakcommentaar, per leerling of met *Alles bewaren*, en voorbeelden in je
-  archief (na een vraag). Vlak voor het bewaren leest Krijtje opnieuw wat er
-  in Skore staat: heeft een collega (of jij in een ander venster) het
-  intussen veranderd, dan zie je die tekst en vraagt Krijtje eerst of het
-  mag vervangen. Sluiten of wisselen met onbewaard commentaar vraagt eerst.
+  vakcommentaar, en voorbeelden in je archief (na een vraag). Commentaar wordt
+  vanzelf bewaard terwijl je typt, maar vlak voor elke bewaring leest Krijtje
+  opnieuw wat er in Skore staat: heeft een collega (of jij in een ander
+  venster) het intussen veranderd, dan zie je die tekst en vraagt Krijtje
+  eerst of het mag vervangen. Zeg je nee, dan blijft dat staan en vraagt
+  Krijtje het pas opnieuw als je op *Bewaren* klikt. Een leeg vak wist niets
+  zonder een klik op *Wissen*; een slotzin bij iedereen vraagt eerst.
 - **Aanwezigheidsmelding.** *Ja, registreren* vult het uurregister in:
   aanwezig, behalve wie het secretariaat al als afwezig zette. Vlak voor het
   schrijven leest Krijtje alles opnieuw, en wie al een uurrij heeft (van jou of
@@ -710,7 +719,7 @@ een uittreksel van Smartschools eigen stijl.
     (er wordt niets besteld)
   - Nieuw in Krijtje: `python test/nieuw-e2e/nieuw_test.py` (`--toon` opent
     de proefpagina om mee te kijken)
-  - Skore, niet overschrijven wat intussen veranderde: `python test/skore-e2e/skore_test.py`
+  - Skore, vanzelf bewaren en niet overschrijven wat intussen veranderde: `python test/skore-e2e/skore_test.py`
   - Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan
     http://127.0.0.1:8766/SkoreGradebook
 
