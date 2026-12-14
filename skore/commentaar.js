@@ -4,6 +4,7 @@
 // inzoomen buiten het scherm loopt, en zonder de punten waarover je schrijft.
 // Dit venster zet de hele klas onder elkaar: per leerling de toetsen en taken
 // van de periodes van het rapport, het rapportcijfer, en het commentaar.
+// Wat je typt, wordt vanzelf bewaard (zie "bewaren" hieronder).
 //
 // Alles loopt over de RPC van Skore zelf (/modules/Skore/backend/gradebook/),
 // met dezelfde aanroepen als de pagina:
@@ -20,6 +21,8 @@
 //   getArchive(0, userID) en getArchive(0, 0)    eigen en school
 //   saveTextToArchive(userID, tekst)             nieuw voorbeeld, geeft miniID
 //   saveChanges(miniID, tekst, tags)             tekst of tags aanpassen
+//   deleteArchive([String(miniID)])              verwijderen (zoals onDeleteMini
+//                                                in de bundel; geeft {state: 1})
 // De tags staan in het veld "Hints" van Skore, dus de filter daar werkt mee.
 // Krijtje rangschikt op drie soorten tags: het soort rapport (dw, kr, t, ex),
 // het semester (sem1, sem2) en het niveau van de leerling op het rapport
@@ -187,7 +190,8 @@
           <label>Puntenboek <select class="kr-sk__boek"></select></label>
           <label>Rapport <select class="kr-sk__rapport"></select></label>
           <span class="kr-sk__status" aria-live="polite"></span>
-          <button type="button" class="kr-sk__alles" disabled>Alles bewaren</button>
+          <button type="button" class="kr-sk__alles" hidden title="Bewaar alle rijen die niet vanzelf bewaard konden worden">Alles bewaren</button>
+          <button type="button" class="kr-sk__beheerknop">Voorbeelden beheren</button>
           <button type="button" class="kr-sk__sluit" title="Sluiten (Esc)">×</button>
         </div>
         <div class="kr-sk__uitleg"></div>
@@ -195,13 +199,15 @@
           <div class="kr-sk__tabel"></div>
           <aside class="kr-sk__vb" hidden aria-label="Voorbeeldcommentaren"></aside>
         </div>
+        <div class="kr-sk__beheer" hidden></div>
       </div>`;
     document.body.append(venster);
     venster.querySelector(".kr-sk__sluit").addEventListener("click", sluit);
     venster.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); sluit(); } });
     venster.querySelector(".kr-sk__boek").addEventListener("change", (e) => kiesBoek(staat.boeken[Number(e.target.value)]));
     venster.querySelector(".kr-sk__rapport").addEventListener("change", (e) => kiesRapport(e.target.value));
-    venster.querySelector(".kr-sk__alles").addEventListener("click", allesBewaren);
+    venster.querySelector(".kr-sk__alles").addEventListener("click", () => allesBewaren());
+    venster.querySelector(".kr-sk__beheerknop").addEventListener("click", () => toonBeheer(venster.querySelector(".kr-sk__beheer").hidden));
 
     zetStatus("Puntenboeken ophalen...");
     laadArchief();
@@ -221,11 +227,14 @@
     if (staat.boeken.length) kiesBoek(staat.boeken[i]); else zetStatus("Geen puntenboeken gevonden.", true);
   }
 
-  function sluit() {
+  async function sluit() {
+    // Wat nog op de pauze wacht, eerst bewaren.
+    if (staat.vuil.size) await allesBewaren(true);
+    if (!venster) return;
     if (staat.vuil.size && !confirm(`${staat.vuil.size} commentaar ${staat.vuil.size === 1 ? "is" : "zijn"} nog niet bewaard. Toch sluiten?`)) return;
+    stopRijen();
     venster.remove();
     venster = null;
-    staat.vuil.clear();
     // Het puntenboek ernaast rekent op het boek dat Skore open denkt te hebben.
     if (boekGeopend) location.reload();
   }
@@ -238,11 +247,12 @@
   }
 
   async function kiesBoek(b) {
+    if (staat.vuil.size) await allesBewaren(true);
     if (staat.vuil.size && !confirm("Er is commentaar dat nog niet bewaard is. Toch van puntenboek wisselen?")) {
       venster.querySelector(".kr-sk__boek").value = String(staat.boeken.indexOf(staat.boek));
       return;
     }
-    staat.vuil.clear();
+    stopRijen();
     staat.boek = b;
     try { localStorage.setItem("kr-sk-boek", sleutelBoek(b)); } catch (_) { /* leeg */ }
     zetStatus("Puntenboek openen...");
@@ -272,11 +282,12 @@
   }
 
   async function kiesRapport(id) {
+    if (staat.vuil.size) await allesBewaren(true);
     if (staat.vuil.size && !confirm("Er is commentaar dat nog niet bewaard is. Toch van rapport wisselen?")) {
       venster.querySelector(".kr-sk__rapport").value = String(staat.rapport.id);
       return;
     }
-    staat.vuil.clear();
+    stopRijen();
     const b = staat.boek;
     const rapport = alsLijst(staat.init.reports).find((r) => String(r.id) === String(id));
     staat.rapport = rapport;
@@ -351,7 +362,7 @@
     uitleg.textContent = (rapportOpen ? "Rapport open" : "Rapport gesloten: alleen lezen")
       + (staat.rapport.timestamp ? ` · sluit ${new Date(staat.rapport.timestamp).toLocaleString("nl-BE", { dateStyle: "medium", timeStyle: "short" })}` : "")
       + (max ? ` · hoogstens ${max} tekens` : "")
-      + " · Ctrl+Enter bewaart · klik op een kolomkop voor de volledige titel";
+      + (rapportOpen ? " · wat je typt, wordt vanzelf bewaard" : "") + " · klik op een kolomkop voor de volledige titel";
 
     const tabel = el("table", "kr-sk__t");
     const thead = el("thead");
@@ -407,7 +418,10 @@
         const courseID = infoKol.split("_")[0];
         const pcts = rapportKolommen.map((c) => parseFloat(tekstVan(cellen.get(r + "|" + c) || "").replace(",", "."))).filter((x) => !isNaN(x));
         const pct = pcts.length ? pcts[pcts.length - 1] : null;
+        // Rapport en boek horen bij de rij: een bewaring die nog loopt als je
+        // van rapport wisselt, gaat zo toch naar het juiste rapport.
         const rij = { pupilID, classID, courseID, origineel: cel.tekst, tr, naam: namen.get(r) || "", sleutel: r + "|" + infoKol,
+          boek: staat.boek, rapportID: String(staat.rapport.id), levend: true, timer: null, bezig: null, wachtend: null, geweigerd: null,
           ctx: { soort: soortVan(staat.rapport), sem: semesterVan(staat.rapport), niveau: niveauVan(pct), pct } };
         const veld = el("textarea", "kr-sk__veld");
         veld.value = cel.tekst;
@@ -418,9 +432,10 @@
         veld.setAttribute("aria-label", "Commentaar voor " + (namen.get(r) || "leerling"));
         const onder = el("div", "kr-sk__onder");
         const teller = el("span", "kr-sk__teller");
+        // De knop staat er alleen als vanzelf bewaren niet lukte of niet mocht.
         const knop = el("button", "kr-sk__bewaar", "Bewaren");
         knop.type = "button";
-        knop.disabled = true;
+        knop.hidden = true;
         const melding = el("span", "kr-sk__melding");
         onder.append(teller, melding, knop);
         rij.veld = veld; rij.knop = knop; rij.melding = melding;
@@ -429,21 +444,25 @@
           teller.classList.toggle("kr-sk__teller--vol", lengte && veld.value.length > lengte * 0.9);
         };
         const groei = () => { veld.style.height = "auto"; veld.style.height = Math.min(veld.scrollHeight + 2, 400) + "px"; };
-        veld.addEventListener("focus", () => toonVoorbeelden(rij));
+        veld.addEventListener("focus", () => { groei(); toonVoorbeelden(rij); });
         veld.addEventListener("input", () => {
           tel(); groei();
-          const vuil = veld.value !== rij.origineel;
-          knop.disabled = !vuil;
-          tr.classList.toggle("kr-sk__rij--vuil", vuil);
-          if (vuil) staat.vuil.add(rij); else staat.vuil.delete(rij);
-          melding.textContent = "";
-          venster.querySelector(".kr-sk__alles").disabled = !staat.vuil.size;
+          zetRij(rij, "");
+          plan(rij);
         });
-        veld.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!knop.disabled) bewaar(rij); } });
-        knop.addEventListener("click", () => bewaar(rij));
+        // Het vak verlaten: meteen bewaren, niet op de pauze wachten.
+        veld.addEventListener("blur", () => { if (rij.timer || veld.value !== rij.origineel) plan(rij, true); });
+        veld.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); clearTimeout(rij.timer); rij.timer = null; bewaar(rij); } });
+        knop.addEventListener("click", () => { clearTimeout(rij.timer); rij.timer = null; bewaar(rij); });
         const vak = el("div", "kr-sk__commvak");
         vak.append(veld, onder);
         td.append(vak);
+        // Ergens in de cel klikken zet de cursor achteraan in het commentaar.
+        td.addEventListener("click", (e) => {
+          if (veld.readOnly || e.target === veld || e.target.closest("button")) return;
+          veld.focus();
+          veld.setSelectionRange(veld.value.length, veld.value.length);
+        });
         tel();
         requestAnimationFrame(groei);
         staat.rijen.push(rij);
@@ -458,58 +477,121 @@
     staat.actief = null;
     const vb = venster.querySelector(".kr-sk__vb");
     if (vb) vb.hidden = true;
-    venster.querySelector(".kr-sk__alles").disabled = true;
+    venster.querySelector(".kr-sk__alles").hidden = true;
     zetStatus(`${staat.rijen.length} leerlingen · ${kolommen.length} toetsen en taken`);
   }
+
+  // ---------- bewaren ----------
+  //
+  // Wat je typt, wordt vanzelf bewaard: na een pauze van PAUZE ms, of zodra je
+  // het vak verlaat. Per rij loopt er nooit meer dan één bewaring tegelijk;
+  // wat intussen nog gevraagd wordt, wacht en komt daarna (één keer).
+  // Vanzelf bewaren doet nooit iets wat je niet bedoelde:
+  //  - een leeg vak wist het bewaarde commentaar pas als je op Wissen klikt;
+  //  - veranderde een collega het intussen, dan vragen we het eerst. Zeg je
+  //    nee, dan vragen we het niet bij elke pauze opnieuw: pas bij een klik op
+  //    Bewaren, of als het in Skore nog eens verandert.
+  const PAUZE = 1500;
 
   // Het commentaar zoals het nu in Skore staat, per rij (pupil_..|vak_info).
   // Vlak voor het bewaren: heeft iemand (een collega, of jij in Skore zelf)
   // het intussen veranderd, dan overschrijven we het niet zonder te vragen.
-  async function huidigCommentaar() {
-    const b = staat.boek;
-    const res = await rpc("getReportsResults", [b.pad, [b.course], String(staat.rapport.id), userID]);
+  async function huidigCommentaar(b, rapportID) {
+    const res = await rpc("getReportsResults", [b.pad, [b.course], String(rapportID), userID]);
     return new Map(cellenVan(res && res.results).map((c) => [String(c.r) + "|" + String(c.c), commentaarUit(c.v).tekst]));
   }
 
-  async function bewaar(rij, nu) {
-    const tekst = rij.veld.value;
-    rij.knop.disabled = true;
-    rij.melding.textContent = "Bewaren...";
-    rij.melding.className = "kr-sk__melding";
-    try {
-      if (!nu) {
-        rij.melding.textContent = "Nakijken of het intussen veranderde...";
-        nu = await huidigCommentaar();
-      }
-      const daar = nu.get(rij.sleutel);
-      if (daar !== undefined && daar !== rij.origineel && daar !== tekst
-        && !confirm(`Het commentaar van ${rij.naam || "deze leerling"} is intussen veranderd in Skore (door een collega, of door jou in een ander venster). Daar staat nu:\n\n${daar || "(leeg)"}\n\nToch vervangen door jouw tekst?`)) {
-        throw new Error("intussen veranderd in Skore; jouw tekst staat nog in het vak");
-      }
-      rij.melding.textContent = "Bewaren...";
-      const res = await rpc("saveComment", [String(staat.rapport.id), rij.classID, rij.pupilID, rij.courseID, tekst, staat.boek.pad], COMMENTAAR_RPC);
-      if (!res || Number(res.savedState) !== 1) throw new Error("Skore bevestigde het niet");
-      rij.origineel = tekst;
-      staat.vuil.delete(rij);
-      rij.tr.classList.remove("kr-sk__rij--vuil");
-      rij.melding.textContent = "Bewaard";
-      rij.melding.classList.add("kr-sk__melding--ok");
-    } catch (e) {
-      rij.knop.disabled = false;
-      rij.melding.textContent = "Niet bewaard: " + e.message;
-      rij.melding.classList.add("kr-sk__melding--fout");
-    }
-    if (venster) venster.querySelector(".kr-sk__alles").disabled = !staat.vuil.size;
+  // De melding en de knop van een rij, en of hij nog niet bewaard is (geel).
+  function zetRij(rij, tekst, soort, knopTekst) {
+    rij.melding.textContent = tekst || "";
+    rij.melding.className = "kr-sk__melding" + (soort ? " kr-sk__melding--" + soort : "");
+    rij.knop.hidden = !knopTekst;
+    if (knopTekst) rij.knop.textContent = knopTekst;
+    const vuil = rij.veld.value !== rij.origineel;
+    rij.tr.classList.toggle("kr-sk__rij--vuil", vuil);
+    if (vuil && rij.levend) staat.vuil.add(rij); else staat.vuil.delete(rij);
+    if (venster) venster.querySelector(".kr-sk__alles").hidden = !staat.rijen.some((x) => x.levend && !x.knop.hidden);
   }
 
-  async function allesBewaren() {
+  function plan(rij, meteen) {
+    clearTimeout(rij.timer);
+    rij.timer = null;
+    if (meteen) bewaar(rij, { vanzelf: true });
+    else rij.timer = setTimeout(() => { rij.timer = null; bewaar(rij, { vanzelf: true }); }, PAUZE);
+  }
+
+  // Ander rapport, ander boek of venster dicht: de rijen doen niets meer.
+  function stopRijen() {
+    for (const r of staat.rijen) { r.levend = false; clearTimeout(r.timer); r.timer = null; }
+    staat.vuil.clear();
+  }
+
+  // Een bewaring in de rij zetten. Loopt er al een, dan wacht deze erop; staat
+  // er al een te wachten, dan doet die het (een klik maakt er een "hand" van).
+  function bewaar(rij, opties = {}) {
+    const w = rij.wachtend;
+    if (w) {
+      if (!opties.vanzelf) w.hand = true;
+      if (opties.nu) w.nu = opties.nu;
+      return w.p;
+    }
+    const nieuw = { hand: !opties.vanzelf, nu: opties.nu };
+    nieuw.p = (rij.bezig || Promise.resolve()).then(() => {
+      rij.wachtend = null;
+      const p = probeer(rij, nieuw);
+      rij.bezig = p;
+      return p.finally(() => { if (rij.bezig === p) rij.bezig = null; });
+    });
+    rij.wachtend = nieuw;
+    return nieuw.p;
+  }
+
+  async function probeer(rij, w) {
+    if (!rij.levend) return;
+    const tekst = rij.veld.value;
+    if (tekst === rij.origineel) {
+      if (rij.melding.classList.contains("kr-sk__melding--fout")) zetRij(rij, "");
+      return;
+    }
+    if (!tekst.trim()) {
+      if (!rij.origineel.trim()) return zetRij(rij, "");
+      if (!w.hand) return zetRij(rij, "Leeg: het bewaarde commentaar blijft staan tot je op Wissen klikt.", "fout", "Wissen");
+    }
+    zetRij(rij, "Bewaren...");
+    try {
+      const nu = w.nu || await huidigCommentaar(rij.boek, rij.rapportID);
+      const daar = nu.get(rij.sleutel);
+      if (daar !== undefined && daar !== rij.origineel && daar !== tekst) {
+        if (!w.hand && daar === rij.geweigerd) throw new Error("intussen veranderd in Skore; jouw tekst staat nog in het vak. Klik Bewaren om toch te vervangen.");
+        if (!confirm(`Het commentaar van ${rij.naam || "deze leerling"} is intussen veranderd in Skore (door een collega, of door jou in een ander venster). Daar staat nu:\n\n${daar || "(leeg)"}\n\nToch vervangen door jouw tekst?`)) {
+          rij.geweigerd = daar;
+          throw new Error("intussen veranderd in Skore; jouw tekst staat nog in het vak. Klik Bewaren om toch te vervangen.");
+        }
+      }
+      const res = await rpc("saveComment", [rij.rapportID, rij.classID, rij.pupilID, rij.courseID, tekst, rij.boek.pad], COMMENTAAR_RPC);
+      if (!res || Number(res.savedState) !== 1) throw new Error("Skore bevestigde het niet");
+      rij.origineel = tekst;
+      rij.geweigerd = null;
+      // Typte je intussen verder, dan staat de volgende bewaring al klaar.
+      zetRij(rij, rij.veld.value === tekst ? (tekst.trim() ? "Bewaard" : "Gewist") : "", "ok");
+    } catch (e) {
+      zetRij(rij, "Niet bewaard: " + e.message, "fout", "Bewaren");
+    }
+  }
+
+  // Alle rijen die nog niet bewaard zijn, met één keer nakijken wat er nu in
+  // Skore staat. `vanzelf`: zoals na een pauze (bij sluiten of wisselen), dus
+  // geen lege vakken wissen en een geweigerde vraag niet opnieuw stellen.
+  async function allesBewaren(vanzelf = false) {
     const te = [...staat.vuil];
-    let n = 0;
+    if (!te.length) return;
+    for (const r of te) { clearTimeout(r.timer); r.timer = null; }
     zetStatus("Nakijken of er intussen iets veranderde...");
     let nu;
-    try { nu = await huidigCommentaar(); } catch (e) { zetStatus("Niets bewaard: kon niet nakijken wat er nu in Skore staat (" + e.message + ").", true); return; }
-    for (const rij of te) { zetStatus(`Bewaren: ${++n} van ${te.length}...`); await bewaar(rij, nu); }
-    zetStatus(staat.vuil.size ? `${staat.vuil.size} niet bewaard, zie de rijen in het rood.` : `${te.length} bewaard.`, !!staat.vuil.size);
+    try { nu = await huidigCommentaar(staat.boek, staat.rapport.id); } catch (e) { zetStatus("Niets bewaard: kon niet nakijken wat er nu in Skore staat (" + e.message + ").", true); return; }
+    let n = 0;
+    for (const rij of te) { zetStatus(`Bewaren: ${++n} van ${te.length}...`); await bewaar(rij, { nu, vanzelf }); }
+    zetStatus(staat.vuil.size ? `${staat.vuil.size} niet bewaard, zie de rijen in het geel.` : `${te.length} bewaard.`, !!staat.vuil.size);
   }
 
   window.addEventListener("beforeunload", (e) => { if (venster && staat.vuil.size) { e.preventDefault(); e.returnValue = ""; } });
@@ -530,6 +612,7 @@
       staat.archiefFout = e.message;
     }
     if (staat.actief) toonVoorbeelden(staat.actief);
+    if (venster && !venster.querySelector(".kr-sk__beheer").hidden) tekenBeheer();
   }
 
   // Voornaam en familienaam, voor $naam$ en $familienaam$. Skore kent ze apart
@@ -616,7 +699,7 @@
           een.addEventListener("mousedown", (e) => e.preventDefault());
           een.addEventListener("click", () => voegSlotToe([rij], x));
           const alle = el("button", "kr-sk__vbtagknop", "bij iedereen");
-          alle.type = "button"; alle.title = "Achteraan bij elke leerling in deze lijst toevoegen (nog niet bewaard)";
+          alle.type = "button"; alle.title = "Achteraan bij elke leerling in deze lijst toevoegen en bewaren";
           alle.addEventListener("click", () => voegSlotToe(staat.rijen, x));
           rijEl.append(een, alle);
           blok.append(rijEl);
@@ -670,9 +753,12 @@
     vb.append(nieuw);
   }
 
-  // Een slotzin achteraan, tenzij hij er al staat. De rijen worden vuil en
-  // staan klaar om te bewaren; er gaat nog niets naar Skore.
+  // Een slotzin achteraan, tenzij hij er al staat. Bij één leerling wordt hij
+  // bewaard zoals typen; bij de hele lijst vragen we het eerst en bewaren we
+  // alles samen, met één keer nakijken wat er nu in Skore staat.
   async function voegSlotToe(rijen, x) {
+    const meer = rijen.length > 1;
+    if (meer && !confirm(`Deze slotzin achteraan bij elke leerling in de lijst zetten en bewaren in Skore?\n\n${x.tekst}`)) return;
     let n = 0, te = 0;
     for (const rij of rijen) {
       const v = rij.veld;
@@ -683,9 +769,15 @@
       if (v.maxLength > 0 && nieuw.length > v.maxLength) { te++; continue; }
       v.value = nieuw;
       v.dispatchEvent(new Event("input"));
+      // Bij de hele lijst niet elk op zijn pauze laten wachten: hieronder samen.
+      if (meer) { clearTimeout(rij.timer); rij.timer = null; }
       n++;
     }
-    if (rijen.length > 1) zetStatus(`Slotzin toegevoegd bij ${n} ${n === 1 ? "leerling" : "leerlingen"}` + (te ? `, ${te} keer niet omdat het commentaar dan te lang wordt` : "") + ". Nog niet bewaard.", !!te);
+    if (!meer) return;
+    await allesBewaren(true);
+    const nog = staat.vuil.size;
+    zetStatus(`Slotzin toegevoegd bij ${n} ${n === 1 ? "leerling" : "leerlingen"}` + (te ? `, ${te} keer niet omdat het commentaar dan te lang wordt` : "")
+      + (nog ? `. ${nog} niet bewaard, zie de rijen in het geel.` : n ? " en bewaard." : "."), !!(te || nog));
   }
 
   function voorbeeldKaart(x, sc, rij) {
@@ -742,6 +834,244 @@
       onder.append(bewerk);
     }
     k.append(onder);
+    return k;
+  }
+
+  // ---------- voorbeelden beheren ----------
+  //
+  // Een overzicht van al je eigen voorbeelden: de tekst pas je in het vak aan,
+  // de tags zet je aan en uit met een klik (soort, semester, niveau, slot), en
+  // bovenaan filter je op tags en tekst. Wat je verandert, wordt net als het
+  // commentaar vanzelf bewaard (saveChanges), per voorbeeld nooit twee keer
+  // tegelijk. Voorbeelden van de school toon je alleen.
+  const TAGGROEPEN = [["Soort", SOORTEN], ["Semester", SEMESTERS], ["Niveau", NIVEAUS], ["", ["slot"]]];
+  const beheer = { filter: new Set(), zoek: "", bron: "eigen" };
+
+  function toonBeheer(aan) {
+    const lijf = venster.querySelector(".kr-sk__lijf");
+    const vak = venster.querySelector(".kr-sk__beheer");
+    lijf.hidden = aan;
+    vak.hidden = !aan;
+    venster.querySelector(".kr-sk__beheerknop").textContent = aan ? "Terug naar de klas" : "Voorbeelden beheren";
+    if (aan) tekenBeheer();
+  }
+
+  function tekenBeheer() {
+    const vak = venster.querySelector(".kr-sk__beheer");
+    vak.replaceChildren();
+    const kop = el("div", "kr-sk__bhkop");
+    kop.append(el("h3", "", "Voorbeeldcommentaren"));
+    const uitleg = el("p", "kr-sk__bhuitleg", "Pas de tekst aan in het vak en klik op een tag om hem aan of uit te zetten; alles wordt vanzelf bewaard in je archief in Skore. $voornaam$ en $familienaam$ worden bij het invoegen ingevuld.");
+    kop.append(uitleg);
+    vak.append(kop);
+
+    const balk = el("div", "kr-sk__bhbalk");
+    for (const [b, label] of [["eigen", "Eigen"], ["school", "School"]]) {
+      const t = el("button", "kr-sk__vbtab" + (b === beheer.bron ? " kr-sk__vbtab--aan" : ""), label);
+      t.type = "button";
+      t.addEventListener("click", () => { beheer.bron = b; tekenBeheer(); });
+      balk.append(t);
+    }
+    const zoek = el("input", "kr-sk__vbzoek");
+    zoek.type = "search"; zoek.placeholder = "Zoek in de tekst"; zoek.value = beheer.zoek;
+    zoek.setAttribute("aria-label", "Zoek in de voorbeelden");
+    balk.append(zoek);
+    const filters = el("div", "kr-sk__chips kr-sk__bhfilter");
+    filters.append(el("span", "kr-sk__bhsub", "Toon met tag:"));
+    for (const [, lijst] of TAGGROEPEN) {
+      for (const tag of lijst) {
+        const c = el("button", "kr-sk__chip kr-sk__chip--" + tag + " kr-sk__tagknop" + (beheer.filter.has(tag) ? " kr-sk__tagknop--aan" : ""), tag);
+        c.type = "button";
+        c.setAttribute("aria-pressed", String(beheer.filter.has(tag)));
+        c.addEventListener("click", () => { beheer.filter.has(tag) ? beheer.filter.delete(tag) : beheer.filter.add(tag); tekenBeheer(); });
+        filters.append(c);
+      }
+    }
+    balk.append(filters);
+    vak.append(balk);
+
+    const lijst = el("div", "kr-sk__bhlijst");
+    vak.append(lijst);
+    const teken = () => {
+      lijst.replaceChildren();
+      if (!staat.archief) { lijst.append(el("p", "kr-sk__vbleeg", "Voorbeelden laden...")); return; }
+      if (staat.archiefFout) { lijst.append(el("p", "kr-sk__vbleeg", "Kon de voorbeelden niet ophalen: " + staat.archiefFout)); return; }
+      const termen = beheer.zoek.toLowerCase().split(/\s+/).filter(Boolean);
+      const items = staat.archief.filter((x) => x.bron === beheer.bron)
+        .filter((x) => { const t = tagsVan(x.tags); return [...beheer.filter].every((f) => t.includes(f)); })
+        .filter((x) => termen.every((t) => x.tekst.toLowerCase().includes(t)));
+      if (beheer.bron === "eigen") lijst.append(nieuwVoorbeeld());
+      if (!items.length) lijst.append(el("p", "kr-sk__vbleeg", beheer.filter.size || termen.length ? "Geen voorbeelden met deze tags of tekst." : beheer.bron === "school" ? "De school heeft geen voorbeelden in Skore." : "Nog geen eigen voorbeelden."));
+      for (const x of items) lijst.append(beheerKaart(x));
+      const teller = el("p", "kr-sk__bhteller", `${items.length} ${items.length === 1 ? "voorbeeld" : "voorbeelden"}`);
+      if (beheer.weg) {
+        teller.append(" · Verwijderd. ");
+        const terug = el("button", "kr-sk__vbtagknop kr-sk__bhterug", "Ongedaan maken");
+        terug.type = "button";
+        terug.addEventListener("click", zetTerug);
+        teller.append(terug);
+      }
+      lijst.prepend(teller);
+    };
+    zoek.addEventListener("input", () => { beheer.zoek = zoek.value; teken(); });
+    teken();
+  }
+
+  // De tagknoppen van een voorbeeld. Tags die Krijtje niet kent (eigen
+  // woorden in Hints) blijven staan en zie je in het veld "Andere tags".
+  function tagKiezer(huidig, alleenLezen, bijWissel) {
+    const doos = el("div", "kr-sk__bhtags");
+    const bekend = new Set(TAGGROEPEN.flatMap(([, l]) => l));
+    for (const [naam, lijst] of TAGGROEPEN) {
+      const groep = el("div", "kr-sk__bhgroep");
+      if (naam) groep.append(el("span", "kr-sk__bhsub", naam));
+      for (const tag of lijst) {
+        const aan = tagsVan(huidig).includes(tag);
+        const c = el("button", "kr-sk__chip kr-sk__chip--" + tag + " kr-sk__tagknop" + (aan ? " kr-sk__tagknop--aan" : ""), tag);
+        c.type = "button";
+        c.setAttribute("aria-pressed", String(aan));
+        c.title = tag === "slot" ? "Slotzin: komt achteraan, bij een leerling of bij iedereen" : (aan ? "Tag weghalen" : "Tag toevoegen");
+        if (alleenLezen) c.disabled = true;
+        c.addEventListener("click", () => {
+          const t = tagsVan(huidig);
+          bijWissel((t.includes(tag) ? t.filter((y) => y !== tag) : [...t, tag]).join(" "));
+        });
+        groep.append(c);
+      }
+      doos.append(groep);
+    }
+    const ander = el("input", "kr-sk__vbtags kr-sk__bhander");
+    ander.placeholder = "Andere tags";
+    ander.setAttribute("aria-label", "Andere tags");
+    ander.value = tagsVan(huidig).filter((t) => !bekend.has(t)).join(" ");
+    ander.readOnly = alleenLezen;
+    ander.addEventListener("change", () => {
+      const vast = tagsVan(huidig).filter((t) => bekend.has(t));
+      bijWissel([...vast, ...tagsVan(ander.value)].join(" "));
+    });
+    doos.append(ander);
+    return doos;
+  }
+
+  function beheerKaart(x) {
+    const k = el("div", "kr-sk__bhitem");
+    k.dataset.id = String(x.id);
+    const veld = el("textarea", "kr-sk__veld kr-sk__bhtekst");
+    veld.value = x.tekst;
+    veld.rows = 2;
+    veld.readOnly = x.bron !== "eigen";
+    veld.setAttribute("aria-label", "Tekst van het voorbeeld");
+    const groei = () => { veld.style.height = "auto"; veld.style.height = Math.min(veld.scrollHeight + 2, 300) + "px"; };
+    const melding = el("span", "kr-sk__melding");
+    const onder = el("div", "kr-sk__bhonder");
+    const zet = (t, soort) => { melding.textContent = t; melding.className = "kr-sk__melding" + (soort ? " kr-sk__melding--" + soort : ""); };
+    const item = { x, veld, zet, timer: null, bezig: null, wachtend: false };
+    const tekenTags = () => { const nieuw = tagKiezer(item.tags ?? x.tags, x.bron !== "eigen", (tags) => { item.tags = tags; bewaarVoorbeeld(item); tekenTags(); }); (item.tagsEl ? item.tagsEl.replaceWith(nieuw) : onder.prepend(nieuw)); item.tagsEl = nieuw; };
+    tekenTags();
+    onder.append(melding);
+    if (x.bron === "eigen") {
+      const weg = el("button", "kr-sk__vbtagknop kr-sk__bhweg", "Verwijderen");
+      weg.type = "button";
+      weg.title = "Dit voorbeeld uit je archief in Skore verwijderen";
+      weg.addEventListener("click", () => verwijderVoorbeeld(item, weg));
+      onder.append(weg);
+      veld.addEventListener("input", () => {
+        groei(); zet("");
+        clearTimeout(item.timer);
+        item.timer = setTimeout(() => { item.timer = null; bewaarVoorbeeld(item); }, PAUZE);
+      });
+      veld.addEventListener("blur", () => { if (item.timer) { clearTimeout(item.timer); item.timer = null; bewaarVoorbeeld(item); } });
+    }
+    k.append(veld, onder);
+    requestAnimationFrame(groei);
+    return k;
+  }
+
+  // Een voorbeeld bewaren: tekst en tags samen, zoals saveChanges ze wil.
+  // Loopt er al een bewaring, dan komt er daarna nog één, met wat er dan staat.
+  async function bewaarVoorbeeld(item) {
+    if (item.bezig) { item.wachtend = true; return item.bezig; }
+    const x = item.x;
+    const tekst = item.veld.value.trim();
+    const tags = item.tags ?? x.tags;
+    if (tekst === x.tekst && tags === x.tags) return;
+    if (!tekst) { item.zet("Een voorbeeld zonder tekst bewaart Skore niet.", "fout"); return; }
+    item.zet("Bewaren...");
+    item.bezig = (async () => {
+      try {
+        await rpc("saveChanges", [x.id, tekst, tags], COMMENTAAR_RPC);
+        x.tekst = tekst;
+        x.tags = tags;
+        item.zet("Bewaard", "ok");
+      } catch (e) { item.zet("Niet bewaard: " + e.message, "fout"); }
+    })();
+    await item.bezig;
+    item.bezig = null;
+    if (item.wachtend) { item.wachtend = false; return bewaarVoorbeeld(item); }
+  }
+
+  // Verwijderen vraagt eerst. Daarna kan het nog terug: "Ongedaan maken" zet
+  // het opnieuw in je archief (met een nieuw nummer, dezelfde tekst en tags).
+  async function verwijderVoorbeeld(item, knop) {
+    const x = item.x;
+    clearTimeout(item.timer); item.timer = null;
+    if (!confirm("Dit voorbeeld verwijderen uit je archief in Skore?\n\n" + x.tekst)) return;
+    knop.disabled = true;
+    item.zet("Verwijderen...");
+    try {
+      if (item.bezig) await item.bezig;
+      const res = await rpc("deleteArchive", [[String(x.id)]], COMMENTAAR_RPC);
+      if (!res || Number(res.state) !== 1) throw new Error("Skore bevestigde het niet");
+      staat.archief = staat.archief.filter((y) => y !== x);
+      beheer.weg = { tekst: x.tekst, tags: x.tags };
+      tekenBeheer();
+    } catch (e) { knop.disabled = false; item.zet("Niet verwijderd: " + e.message, "fout"); }
+  }
+
+  async function zetTerug() {
+    const w = beheer.weg;
+    if (!w) return;
+    beheer.weg = null;
+    try {
+      const res = await rpc("saveTextToArchive", [userID, w.tekst], COMMENTAAR_RPC);
+      const id = Number(res && res.miniID);
+      if (!id) throw new Error("Skore gaf geen nummer terug");
+      if (w.tags) await rpc("saveChanges", [id, w.tekst, w.tags], COMMENTAAR_RPC);
+      staat.archief.unshift({ id, tekst: w.tekst, tags: w.tags, bron: "eigen" });
+      tekenBeheer();
+    } catch (e) { beheer.weg = w; tekenBeheer(); zetStatus("Niet teruggezet: " + e.message, true); }
+  }
+
+  // Bovenaan de lijst: een nieuw voorbeeld, met de tags die je nu filtert.
+  function nieuwVoorbeeld() {
+    const k = el("div", "kr-sk__bhitem kr-sk__bhnieuw");
+    const veld = el("textarea", "kr-sk__veld kr-sk__bhtekst");
+    veld.rows = 2;
+    veld.placeholder = "Nieuw voorbeeld, bv. $voornaam$ werkt zeer nauwkeurig.";
+    veld.setAttribute("aria-label", "Nieuw voorbeeld");
+    const x = { tekst: "", tags: [...beheer.filter].join(" "), bron: "eigen" };
+    const onder = el("div", "kr-sk__bhonder");
+    let tagsEl = null;
+    const tekenTags = () => { const n = tagKiezer(x.tags, false, (tags) => { x.tags = tags; tekenTags(); }); tagsEl ? tagsEl.replaceWith(n) : onder.prepend(n); tagsEl = n; };
+    tekenTags();
+    const knop = el("button", "kr-sk__vbbewaar", "Toevoegen");
+    knop.type = "button";
+    const melding = el("span", "kr-sk__melding");
+    knop.addEventListener("click", async () => {
+      const tekst = veld.value.trim();
+      if (!tekst) { melding.textContent = "Typ eerst een tekst."; return; }
+      knop.disabled = true; melding.textContent = "Bewaren...";
+      try {
+        const res = await rpc("saveTextToArchive", [userID, tekst], COMMENTAAR_RPC);
+        const id = Number(res && res.miniID);
+        if (!id) throw new Error("Skore gaf geen nummer terug");
+        if (x.tags.trim()) await rpc("saveChanges", [id, tekst, x.tags.trim()], COMMENTAAR_RPC);
+        staat.archief.unshift({ id, tekst, tags: x.tags.trim(), bron: "eigen" });
+        tekenBeheer();
+      } catch (e) { knop.disabled = false; melding.textContent = "Niet bewaard: " + e.message; }
+    });
+    onder.append(knop, melding);
+    k.append(veld, onder);
     return k;
   }
 

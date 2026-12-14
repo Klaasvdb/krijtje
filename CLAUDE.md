@@ -33,7 +33,7 @@ python test/herinnering-e2e/herinnering_test.py [--prent docs/herinnering.png]  
 python test/afdrukdienst-e2e/afdrukdienst_test.py [--prent docs/afdrukdienst.png]   # orders nothing; "placed" jobs land in nepserver.BESTELD
 python test/verbeteren-e2e/verbeteren_test.py [--prent docs/verbeteren.png]     # uploads nothing; corrections land in nepserver.U["verbeteringen"]
 python test/nieuw-e2e/nieuw_test.py [--prent docs/nieuw.png]   # own test page, no fake Smartschool; --toon only serves it
-python test/skore-e2e/skore_test.py   # Vakcommentaar: asks before overwriting a comment changed meanwhile
+python test/skore-e2e/skore_test.py   # Vakcommentaar: saves by itself while typing; asks before overwriting a comment changed meanwhile
 python test/skore-e2e/nepserver.py   # then open http://127.0.0.1:8766/SkoreGradebook
 ```
 

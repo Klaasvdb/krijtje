@@ -2,7 +2,7 @@
 
 Bootst de pagina /SkoreGradebook na (klassenboom, werkbalk, puntenboek) en
 de twee diensten die Vakcommentaar gebruikt: rpc.php en commenteditorRpc.php.
-Alles is verzonnen; schrijven (saveComment, saveTextToArchive, saveChanges)
+Alles is verzonnen; schrijven (saveComment, saveTextToArchive, saveChanges, deleteArchive)
 wordt alleen onthouden in het geheugen.
 
     python test/skore-e2e/nepserver.py [poort]
@@ -90,13 +90,23 @@ def resultaat(methode, p):
         BEWAARD[int(p[2])] = p[4]
         return {"savedState": 1}
     if methode == "saveTextToArchive":
-        ARCHIEF.append((len(ARCHIEF) + 1, p[1], ""))
-        return {"miniID": len(ARCHIEF)}
+        m = max([a[0] for a in ARCHIEF] + [0]) + 1
+        ARCHIEF.append((m, p[1], ""))
+        return {"miniID": m}
+    if methode == "deleteArchive":  # [["31342"]]: miniID's als tekst, zoals Skore (gezien 2026-12-14)
+        weg = {int(m) for m in p[0]}
+        ARCHIEF[:] = [a for a in ARCHIEF if a[0] not in weg]
+        return {"state": 1}
     if methode == "saveChanges":
+        GEWIJZIGD.append((int(p[0]), p[1], p[2]))
+        for j, (m, c, t) in enumerate(ARCHIEF):
+            if m == int(p[0]):
+                ARCHIEF[j] = (m, p[1], p[2])
         return {"state": 1}
     return None
 
 BEWAARD = {}
+GEWIJZIGD = []  # (miniID, tekst, tags) per saveChanges
 
 def boom():
     rijen = "".join(f'<div class="kr-nep-knoop">{naam}</div>' for naam, _ in KLASSEN.values())
