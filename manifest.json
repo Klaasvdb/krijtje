@@ -80,6 +80,9 @@
       "js": [
         "berichten/kader.js"
       ],
+      "css": [
+        "berichten/kader.css"
+      ],
       "all_frames": true,
       "world": "MAIN",
       "run_at": "document_start"

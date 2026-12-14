@@ -43,9 +43,10 @@
     } catch (_) { return null; }
   }
 
-  function laad(i, naam, melding) {
+  // ingebed: in het gesprek (Gesprekken), niet als paneel over de pagina.
+  function laad(i, naam, melding, ingebed) {
     info = i;
-    stuur("krijtje:opsteller-open", { adres: i.adres, titel: i.titel, naam: naam || "", melding: melding || "" });
+    stuur("krijtje:opsteller-open", { adres: i.adres, titel: i.titel, naam: naam || "", melding: melding || "", ingebed: !!ingebed });
     const k = kader();
     return k ? k.contentWindow : null;
   }
@@ -73,23 +74,26 @@
 
   // ---------- pop-ups worden het paneel ----------
 
-  const echtOpen = window.open;
-  window.open = function (url) {
-    const i = aan() && opstelInfo(url, location.href);
-    if (!i) return echtOpen.apply(this, arguments);
+  function openOpstel(i, naam, ingebed) {
     const w = binnen();
     if (w) {
       if (info && info.adres === i.adres) return kader().contentWindow; // staat al open
-      const naam = arguments[1];
       bewaarEnDan(() => {
         // Wat er open stond, staat nu bij In ontwerp: zeg dat.
         let bewaard = false;
         try { bewaard = Number(w.oDraft.draftID) > 0 && w.oDraft.savingEnabled !== false; } catch (_) { /* leeg */ }
-        laad(i, naam, bewaard ? "Je vorige bericht staat bij In ontwerp." : "");
+        laad(i, naam, bewaard ? "Je vorige bericht staat bij In ontwerp." : "", ingebed);
       });
       return kader().contentWindow;
     }
-    return laad(i, arguments[1]);
+    return laad(i, naam, "", ingebed);
+  }
+
+  const echtOpen = window.open;
+  window.open = function (url) {
+    const i = aan() && opstelInfo(url, location.href);
+    if (!i) return echtOpen.apply(this, arguments);
+    return openOpstel(i, arguments[1], false);
   };
 
   // Nieuw bericht (het groene kruisje) gaat bij Smartschool via
@@ -260,7 +264,7 @@
     const w = binnen();
     if (d.actie === "open") {
       const i = opstelInfo(d.adres, location.href);
-      if (i) window.open(i.adres, "", "");
+      if (i && aan()) openOpstel(i, "", d.ingebed === true);
     } else if (d.actie === "opslaan") {
       if (!w) return;
       meld("bezig", "Opslaan...");

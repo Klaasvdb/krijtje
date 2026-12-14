@@ -127,6 +127,10 @@ html.sd-slepen .sd-body { pointer-events: none; }
   font: inherit; color: #262626;
 }
 .sd-actie:hover { background: #f1f1f1; }
+/* De plaats van het opstelvenster in een gesprek (berichten/opsteller.js legt
+   het erop); zonder hoogte zolang er niets open staat. */
+.sd-opsteller-plek { margin: 0 0 1rem; }
+.sd-opsteller-plek:not([style*="height"]) { margin: 0; }
 .sd-actie__ico { width: 16px; height: 16px; background-size: 16px; background-repeat: no-repeat; background-position: center; }
 
 /* ---------- bijlagen ---------- */

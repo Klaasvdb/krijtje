@@ -11,18 +11,24 @@
   box-shadow: -2px 0 8px rgba(0, 0, 0, .08);
 }
 .ko-paneel[hidden] { display: none; }
+/* In een gesprek (Gesprekken): een kader op de plaats van het antwoord, onder
+   de menu's van de pagina. */
+.ko-paneel--ingebed {
+  z-index: 50; border: 1px solid #ccc; border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .08); overflow: hidden;
+}
 
 .ko-kop {
   display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-  padding: 8px 16px; border-bottom: 1px solid #ccc; background: #f6f6f6;
+  padding: 4px 8px 4px 12px; border-bottom: 1px solid #ccc; background: #f6f6f6;
 }
-.ko-titel { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; color: #262626; }
+.ko-titel { margin: 0 auto 0 0; font-size: 14px; font-weight: 600; color: #262626; }
 .ko-status { font-size: 13px; color: #868686; }
 .ko-status--fout { color: #c0392b; }
 
 .ko-knop {
-  padding: 6px 14px; border: 1px solid #ccc; border-radius: 4px; background: #fff;
-  font: inherit; font-size: 13px; color: #262626; cursor: pointer;
+  padding: 3px 10px; border: 1px solid #ccc; border-radius: 4px; background: #fff;
+  font: inherit; font-size: 12px; color: #262626; cursor: pointer;
 }
 .ko-knop:hover { background: #f1f1f1; }
 .ko-knop:focus-visible { outline: 2px solid #278dd7; outline-offset: 1px; }

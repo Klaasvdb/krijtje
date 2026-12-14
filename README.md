@@ -58,8 +58,11 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 **Antwoorden**
 
 - **Beantwoorden, Beantwoord allen, Doorsturen** staan bovenaan elk bericht, onder de kop.
-  - Ze openen het volledige opstelvenster in de pagina (zie *Berichten schrijven
-    in het venster*), met opmaak, bijlagen en ontvangers.
+  - Ze openen het volledige opstelvenster in het gesprek zelf, net onder die
+    knoppen (zie *Berichten schrijven in het venster*), met opmaak, bijlagen en
+    ontvangers, compact: Kopie en Blinde kopie achter **Kopie/Bcc**, en het
+    vorige bericht onder je antwoord dicht achter `•••` (het gaat wel mee).
+  - Kies je een ander gesprek, dan wordt wat je schreef bewaard als concept.
   - Staat dat uit, dan geeft Beantwoorden een eenvoudig tekstvak onder het
     bericht (Ctrl+Enter verstuurt).
 

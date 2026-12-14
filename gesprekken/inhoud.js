@@ -710,15 +710,32 @@
 
   // Met Opstellen in het venster aan (berichten/opsteller.js) in de pagina,
   // anders in het venster van Smartschool.
-  function opstelVenster(url) {
-    if (inVenster()) { globalThis.KrijtjeOpsteller.open(url); return; }
+  // `plek`: een plaatshouder in het gesprek; dan staat het opstelvenster daar,
+  // onder de knoppen van het bericht, en niet als paneel over de pagina.
+  function opstelVenster(url, plek) {
+    if (inVenster()) { globalThis.KrijtjeOpsteller.open(url, { plek }); return; }
     window.open(url, "", "width=800,height=775,left=125,top=40,toolbar=no,menubar=no,status=no,location=no,resizable=yes,scrollbars=yes");
   }
 
   const inVenster = () => !!globalThis.KrijtjeOpsteller && document.documentElement.dataset.krijtjeOpsteller === "aan";
 
   function opstellen(b, soort) {
-    opstelVenster(`/?module=Messages&file=composeMessage&boxType=${b.box}&composeType=${soort}&msgID=${b.id}`);
+    opstelVenster(`/?module=Messages&file=composeMessage&boxType=${b.box}&composeType=${soort}&msgID=${b.id}`, plekVoor(b));
+  }
+
+  // De plaatshouder voor het opstelvenster in de kaart van dit bericht, onder
+  // zijn knoppen. Is het bericht niet in beeld, dan geen (en dan het paneel).
+  function plekVoor(b) {
+    const kt = getekend && getekend.kaarten.get(b.box + b.id);
+    if (!kt || !kt.lijf || !kt.lijf.isConnected) return null;
+    if (!kt.open) zetOpen(kt, true);
+    let p = kt.lijf.querySelector(".sd-opsteller-plek");
+    if (!p) {
+      p = el("div", "sd-opsteller-plek");
+      const acties = kt.lijf.querySelector(".sd-acties");
+      if (acties) acties.after(p); else kt.lijf.prepend(p);
+    }
+    return p;
   }
 
   // Wat er nu in het leesvenster staat, per bericht zijn kaart. Openklappen,
@@ -1211,6 +1228,9 @@
     // samensmelten.
     const oud = staat.gekozen.split("-");
     const d = staat.draden.find((x) => x.id.split("-").some((k) => oud.includes(k)));
+    // Tijdens het laden kan een map even leeg zijn (verversen begint met
+    // leegmaken): dan het gesprek vasthouden; na het laden kijken we opnieuw.
+    if (!d && staat.laden > 0) return;
     if (!d) { staat.gekozen = null; tekenGesprek(); return; }
     if (d.id !== staat.gekozen) { staat.gekozen = d.id; tekenGesprek(); }
   }
@@ -1554,7 +1574,7 @@
     window.open(`/?module=Messages&file=readMessage&boxType=${encodeURIComponent(b.box)}&msgID=${b.id}&print=1`, "", VENSTER);
   }
   function conceptBewerken(b) {
-    opstelVenster(`/?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=${b.id}`);
+    opstelVenster(`/?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=${b.id}`, plekVoor(b));
   }
   function opnieuwLezen() {
     staat.perMap.clear();
@@ -1817,7 +1837,7 @@
     staat.laden = (staat.laden || 0) + 1;
     laadMap(map, opnieuw)
       .then(async () => { for (const m of contextVan(map)) await laadMap(m, opnieuw); })
-      .finally(() => { staat.laden--; zetStatus(); });
+      .finally(() => { staat.laden--; if (!staat.laden) herkies(); zetStatus(); });
   }
 
   // ---------- bediening ----------

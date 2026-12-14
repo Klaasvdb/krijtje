@@ -1,0 +1,39 @@
+/* Krijtje, Opstellen in het venster: het opstelvenster van Smartschool
+   compacter, alleen in het kader van Krijtje (kader.js zet html.krijtje-kader;
+   de gewone pop-up blijft zoals ze is). Versturen, het aantal ontvangers en
+   Hoofdaccounts/Co-accounts op een regel; tellers op 0 weg; Kopie en Blinde
+   kopie achter "Kopie/Bcc" zolang ze leeg zijn; smallere rijen. En geen
+   minimumbreedte van 700 pixels: in een gesprek is er soms minder plaats. */
+
+html.krijtje-kader .smscComposeMessage { align-items: flex-start !important; justify-content: flex-start !important; }
+html.krijtje-kader #msgForm { display: block !important; position: relative; align-self: flex-start; padding-top: 0 !important; margin-top: 0 !important; top: 0 !important; }
+html.krijtje-kader .mainbuttons { display: inline-flex !important; vertical-align: middle; margin: 6px 8px 6px 0 !important; padding: 0 !important; height: auto !important; }
+html.krijtje-kader .blob-counters__container { display: inline-flex !important; flex-wrap: wrap; align-items: center; gap: 4px; vertical-align: middle; margin: 0 !important; padding: 0 !important; width: auto !important; }
+html.krijtje-kader .blob-counters__label,
+html.krijtje-kader .blob-counters__counter.blob--inactive { display: none !important; }
+html.krijtje-kader .blob-counters__counter { margin: 0 !important; transform: scale(.85); transform-origin: left center; }
+html.krijtje-kader .accswitch--top { position: absolute; top: 8px; right: 8px; width: auto !important; height: auto !important; margin: 0 !important; display: flex; gap: 2px; }
+html.krijtje-kader .accswitch--top button { height: 24px !important; line-height: 22px !important; padding: 0 10px !important; font-size: 12px !important; min-width: 0 !important; border-radius: 4px !important; margin: 0 !important; }
+html.krijtje-kader #mainContainer.compose-layout { margin-top: 0 !important; }
+html.krijtje-kader #msg_bg.compose-layout__header { padding-top: 4px !important; padding-bottom: 4px !important; }
+html.krijtje-kader #msg_bg .compose_title,
+html.krijtje-kader #msg_bg .compose_value { min-height: 0 !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+/* De labels (Aan:, Onderwerp:) op de hoogte van het midden van hun vak:
+   dezelfde regelhoogte als het vak ernaast. */
+html.krijtje-kader #tomain .compose_title { line-height: 27px !important; }
+html.krijtje-kader #msg_bg > .compose_title { line-height: 32px !important; }
+html.krijtje-kader #msg_bg .compose_title label { line-height: inherit !important; vertical-align: top; }
+html.krijtje-kader #msg_bg .composeUsers,
+html.krijtje-kader #msg_bg .compose_subject { min-height: 26px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+html.krijtje-kader #msg_bg .compose_value .icon { height: 26px !important; }
+html.krijtje-kader body:not(.krijtje-kopie) #comp_tocc:not(:has(.receiverSpan)),
+html.krijtje-kader body:not(.krijtje-kopie) #comp_tobcc:not(:has(.receiverSpan)) { display: none !important; }
+/* Kopie/Bcc rechts in het Aan-vak, zoals in een mailprogramma. */
+html.krijtje-kader #toInput { padding-right: 76px !important; box-sizing: border-box; }
+html.krijtje-kader .krijtje-kopieknop { float: left; position: relative; z-index: 1; width: 72px; margin: 2px 0 0 -74px; height: 27px; line-height: 27px; padding: 0; border: 0; background: none; color: #278dd7; font: inherit; font-size: 12px; text-align: center; cursor: pointer; white-space: nowrap; }
+html.krijtje-kader .krijtje-kopieknop:hover { text-decoration: underline; }
+html.krijtje-kader body.krijtje-kopie .krijtje-kopieknop { display: none; }
+html.krijtje-kader .compose-layout__options { padding-top: 4px !important; padding-bottom: 4px !important; }
+
+html.krijtje-kader #mainContainer.compose-layout { min-width: 0 !important; }
+html.krijtje-kader .mainbuttons { margin-left: 8px !important; }
