@@ -12,7 +12,7 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 > Krijtje is een onafhankelijk project en is niet verbonden aan Smartschool
 > of Smartbit. "Smartschool" is hun merknaam.
 
-**[Installeren](#installeren)** · [Wat het doet](#wat-het-doet) · [Veiligheid](#veiligheid) · [Privacy](PRIVACY.md)
+**[Installeren](#installeren)** · [Wat het doet](#wat-het-doet) · [Veiligheid](#veiligheid) · [Privacy](PRIVACY.md) · [Website](https://klaasvdb.github.io/krijtje/)
 
 ## Wat het doet
 

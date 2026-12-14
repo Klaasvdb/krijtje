@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krijtje: gratis extensie voor Smartschool, voor leerkrachten</title>
+<meta name="description" content="Krijtje is een gratis browserextensie voor leerkrachten in Smartschool (Chrome en Edge): berichten als gesprekken, Skore-vakcommentaar dat vanzelf bewaart, alles als één pdf, Word als pdf, herinneringen in de Uploadzone, het afdrukcentrum op één scherm en reserveren. Niets gaat naar een andere server.">
+<link rel="canonical" href="https://klaasvdb.github.io/krijtje/">
+<link rel="icon" href="logo.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nl_BE">
+<meta property="og:title" content="Krijtje: extra's voor leerkrachten in Smartschool">
+<meta property="og:description" content="Gratis browserextensie voor Chrome en Edge. Berichten als gesprekken, Skore-vakcommentaar, alles als één pdf, Word als pdf en meer.">
+<meta property="og:url" content="https://klaasvdb.github.io/krijtje/">
+<meta property="og:image" content="https://klaasvdb.github.io/krijtje/deelprent.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Krijtje",
+  "alternateName": "Krijtje voor Smartschool",
+  "description": "Gratis browserextensie met extra's voor leerkrachten in Smartschool.",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Google Chrome, Microsoft Edge",
+  "inLanguage": "nl",
+  "url": "https://klaasvdb.github.io/krijtje/",
+  "downloadUrl": "https://github.com/Klaasvdb/krijtje/releases/latest/download/krijtje.zip",
+  "image": "https://klaasvdb.github.io/krijtje/logo.png",
+  "license": "https://opensource.org/licenses/MIT",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Is Krijtje gratis?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Ja. Krijtje is gratis en open source (MIT-licentie)." } },
+    { "@type": "Question", "name": "Gaan mijn gegevens of die van leerlingen naar een andere server?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Nee. Krijtje draait in je eigen browser, met je eigen aanmelding, en praat alleen met je eigen Smartschool, met dezelfde aanroepen als de Smartschool-pagina zelf." } },
+    { "@type": "Question", "name": "In welke browsers werkt Krijtje?",
+      "acceptedAnswer": { "@type": "Answer", "text": "In Google Chrome en Microsoft Edge, op Windows, Mac en Chromebook." } },
+    { "@type": "Question", "name": "Is Krijtje van Smartschool?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Nee. Krijtje is een onafhankelijk project van een leerkracht en is niet verbonden aan Smartschool of Smartbit." } }
+  ]
+}
+</script>
+<style>
+  :root { --groen: #1c4a3a; --krijt: #f2f6f3; --hout: #c79763; --tekst: #1f2a25; --grijs: #5b6660; --lijn: #dde5e0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--tekst); background: #fff; }
+  a { color: var(--groen); }
+  .breed { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { background: var(--groen); color: var(--krijt); padding: 56px 0 64px; }
+  header .breed { display: flex; gap: 36px; align-items: center; flex-wrap: wrap; }
+  header img { width: 128px; height: 128px; }
+  header h1 { margin: 0; font-size: 46px; line-height: 1.1; }
+  header p { margin: 10px 0 0; font-size: 20px; max-width: 620px; }
+  .knop { display: inline-block; margin-top: 22px; padding: 12px 22px; border-radius: 8px; background: var(--hout); color: #1f1a12; font-weight: 600; text-decoration: none; }
+  .knop:hover { filter: brightness(1.06); }
+  .klein { font-size: 14px; color: var(--grijs); }
+  header .klein { color: #c9d6cf; margin-top: 10px; }
+  section { padding: 48px 0; border-bottom: 1px solid var(--lijn); }
+  h2 { font-size: 30px; margin: 0 0 18px; color: var(--groen); }
+  h3 { font-size: 21px; margin: 0 0 6px; }
+  .punten { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 28px; padding: 0; list-style: none; }
+  .punten li { padding-left: 18px; position: relative; }
+  .punten li::before { content: ""; position: absolute; left: 0; top: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--hout); }
+  .functie { display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px; align-items: center; margin: 40px 0; }
+  .functie:nth-of-type(even) { grid-template-columns: 1.4fr 1fr; }
+  .functie:nth-of-type(even) .uitleg { order: 2; }
+  .functie img { width: 100%; height: auto; border: 1px solid var(--lijn); border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+  .functie p { margin: 6px 0 0; color: var(--grijs); }
+  ol li { margin-bottom: 10px; }
+  code { background: var(--krijt); padding: 1px 6px; border-radius: 4px; }
+  footer { padding: 32px 0 48px; color: var(--grijs); font-size: 14px; }
+  @media (max-width: 760px) {
+    header h1 { font-size: 34px; }
+    .functie, .functie:nth-of-type(even) { grid-template-columns: 1fr; }
+    .functie:nth-of-type(even) .uitleg { order: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="breed">
+    <img src="logo.png" alt="Logo van Krijtje: een krijtlijn op een schoolbord">
+    <div>
+      <h1>Krijtje voor Smartschool</h1>
+      <p>Een gratis browserextensie met extra's voor leerkrachten in Smartschool. Minder klikken, minder pop-ups, en alles ziet eruit zoals Smartschool zelf.</p>
+      <a class="knop" href="https://github.com/Klaasvdb/krijtje/releases/latest/download/krijtje.zip">Krijtje downloaden</a>
+      <p class="klein">Voor Google Chrome en Microsoft Edge · <a href="#installeren" style="color:inherit">zo installeer je het</a></p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="breed">
+    <h2>Waarom Krijtje?</h2>
+    <ul class="punten">
+      <li><b>Je eigen browser, je eigen aanmelding.</b> Krijtje werkt met de Smartschool waar je al bent aangemeld.</li>
+      <li><b>Niets naar een andere server.</b> Krijtje praat alleen met je eigen Smartschool. Zie de <a href="https://github.com/Klaasvdb/krijtje/blob/main/PRIVACY.md">privacyverklaring</a>.</li>
+      <li><b>Eerst kijken, dan doen.</b> Wat leerlingen bereikt, zoals een bericht of een verbetering, toont Krijtje eerst. Het gebeurt pas na jouw klik.</li>
+      <li><b>Elke functie apart aan of uit</b> in het menu van Krijtje.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="breed">
+    <h2>Wat Krijtje doet</h2>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>Berichten als gesprekken</h3>
+        <p>Postvak in, Verzonden en In ontwerp samen, per onderwerp, zoals in een mailprogramma. Bovenaan staat wat je nog moet beantwoorden, en je antwoordt in het gesprek zelf, zonder pop-up.</p>
+      </div>
+      <img src="gesprekken.png" alt="Smartschool-berichten als gesprekken, met bovenaan wat je nog moet beantwoorden" loading="lazy" width="1920" height="1140">
+    </div>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>Skore: vakcommentaar met alle punten</h3>
+        <p>De hele klas onder elkaar, met de rapportcijfers en elke toets van de periode. Commentaar wordt vanzelf bewaard terwijl je typt, en je eigen voorbeeldzinnen beheer je met tags.</p>
+      </div>
+      <img src="vakcommentaar.png" alt="Vakcommentaar in Skore: per leerling de punten, het commentaar en passende voorbeelden" loading="lazy" width="2100" height="1140">
+    </div>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>Alles als één pdf</h3>
+        <p>Een hele map in Documenten of een uploadmap in de Uploadzone als één pdf, om te downloaden of meteen naar de afdrukdienst te sturen. Elke leerling begint op een nieuw blad.</p>
+      </div>
+      <img src="samenvoegen.png" alt="Alles als één PDF: de ingediende bestanden per leerling" loading="lazy" width="1280" height="800">
+    </div>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>Word als pdf</h3>
+        <p>Naast elk Word-bestand een pdf-symbool: één klik en je hebt een pdf. Krijtje zet het bestand om in je browser.</p>
+      </div>
+      <img src="wordpdf.png" alt="Een Word-bestand in Documenten met een pdf-symbool ernaast" loading="lazy" width="672" height="264">
+    </div>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>Uploadzone: herinneren en verbeteringen terug</h3>
+        <p>Stuur wie nog niets indiende een eigen bericht. Je ziet eerst elke naam en de tekst. Zet je verbeterde pdf's in één keer bij de juiste leerlingen.</p>
+      </div>
+      <img src="herinnering.png" alt="Herinnering in de Uploadzone: de leerlingen die nog niets indienden en de tekst van het bericht" loading="lazy" width="1280" height="860">
+    </div>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>Afdrukcentrum op één scherm</h3>
+        <p>Een nieuwe afdrukopdracht zonder drie stappen: sleep je pdf erin, duid je groepen aan en bestel. Bij elk document staat ook een printerknop.</p>
+      </div>
+      <img src="afdrukdienst.png" alt="Een nieuwe afdrukopdracht op één scherm" loading="lazy" width="1280" height="860">
+    </div>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>Verkenner voor vakdocumenten</h3>
+        <p>Vakdocumenten beheren zoals in Windows: slepen, kopiëren en plakken, en de volgorde zetten.</p>
+      </div>
+      <img src="verkenner.png" alt="De verkenner voor vakdocumenten, met een mappenboom en een lijst" loading="lazy" width="1280" height="800">
+    </div>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>Reserveren in één tabel</h3>
+        <p>Lokalen en materiaal naast elkaar per lesuur. Je ziet in één oogopslag wat vrij is, en je favorieten staan links.</p>
+      </div>
+      <img src="reserveren.png" alt="Reserveren: lokalen en materiaal in één tabel per lesuur" loading="lazy" width="1280" height="800">
+    </div>
+
+    <div class="functie">
+      <div class="uitleg">
+        <h3>"Iedereen aanwezig?"</h3>
+        <p>Bij het begin van elk lesuur een melding. Klik je op Ja, dan vult Krijtje het aanwezigheidsregister in.</p>
+      </div>
+      <img src="melding.png" alt="Een melding van Krijtje: iedereen aanwezig?" loading="lazy" width="840" height="375">
+    </div>
+
+    <p>Bij elk scherm toont Krijtje één keer een korte, bewegende uitleg van wat er nieuw is. Alles in detail staat in de <a href="https://github.com/Klaasvdb/krijtje#readme">volledige handleiding</a>.</p>
+  </div>
+</section>
+
+<section id="installeren">
+  <div class="breed">
+    <h2>Installeren in twee minuten</h2>
+    <p>Krijtje staat nog niet in de Chrome Web Store. Daarom installeer je het via de ontwikkelaarsmodus. Dat klinkt technischer dan het is.</p>
+    <ol>
+      <li><a href="https://github.com/Klaasvdb/krijtje/releases/latest/download/krijtje.zip"><b>Download krijtje.zip</b></a>, klik er met de rechtermuisknop op en kies <b>Alles uitpakken</b>. Zet de map <code>krijtje</code> op een vaste plek, bijvoorbeeld in Documenten.</li>
+      <li>Typ in de adresbalk <code>chrome://extensions</code> (in Edge: <code>edge://extensions</code>) en druk op Enter.</li>
+      <li>Zet <b>Ontwikkelaarsmodus</b> aan: in Chrome rechtsboven, in Edge links onderaan.</li>
+      <li>Klik op <b>Uitgepakte extensie laden</b> en kies de map <code>krijtje</code>.</li>
+      <li>Open Smartschool. Klik op het puzzelstukje rechtsboven en zet Krijtje vast met de punaise.</li>
+    </ol>
+    <p class="klein">Bijwerken: pak de nieuwste zip uit over de oude map en klik bij Krijtje op het ronde pijltje. Beheert je school Chrome en ontbreekt de knop? Vraag het dan aan je ICT-beheerder.</p>
+  </div>
+</section>
+
+<section>
+  <div class="breed">
+    <h2>Veilig en privé</h2>
+    <p>Krijtje draait volledig in je browser en gebruikt dezelfde aanroepen als de Smartschool-pagina zelf, met jouw aanmelding. Er gaan geen gegevens van jou of van leerlingen naar Krijtje of naar een andere partij. De code is openbaar, en wat er kan misgaan en wie wat kan uitlezen staat in het deel <a href="https://github.com/Klaasvdb/krijtje#veiligheid">Veiligheid</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="breed">
+    <p>Krijtje is een onafhankelijk project van een leerkracht en is niet verbonden aan Smartschool of Smartbit. "Smartschool" is hun merknaam.</p>
+    <p><a href="https://github.com/Klaasvdb/krijtje">Broncode op GitHub</a> · <a href="https://github.com/Klaasvdb/krijtje/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/Klaasvdb/krijtje/issues">Een fout melden</a> · MIT-licentie</p>
+  </div>
+</footer>
+
+</body>
+</html>
