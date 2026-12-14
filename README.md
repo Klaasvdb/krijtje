@@ -22,6 +22,7 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
 - [Afdrukcentrum op één scherm](#afdrukcentrum-op-één-scherm): een nieuwe afdrukopdracht zonder drie stappen
 - [Verkenner voor vakdocumenten](#verkenner-voor-vakdocumenten): vakdocumenten beheren zoals in Windows
 - [Alles als één PDF](#alles-als-één-pdf): een hele map of uploadmap in één pdf
+- [Word als pdf](#word-als-pdf): een Word-bestand met één klik als pdf, in je browser omgezet
 - [Herinnering in de Uploadzone](#herinnering-in-de-uploadzone): wie nog niets indiende een bericht sturen
 - [Skore](#skore): een puntenboek dat blijft staan, en vakcommentaar met alle punten
 - [Reserveren](#reserveren): lokalen en materiaal in één tabel
@@ -261,9 +262,12 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 
 - Een dubbele of oude versie vink je uit.
 - **Pdf's en foto's** (jpg, png en zo) gaan mee. Een foto van een telefoon staat
-  rechtop en vult een A4.
+  rechtop en vult een A4. **Word-bestanden** (.docx) gaan omgezet mee als
+  [Word als pdf](#word-als-pdf) aan staat; ze dragen dan "let op: omgezet uit
+  Word".
 - **Wat niet mee kan, staat met naam bovenaan**:
-  - een Word-document, een kapotte of beveiligde pdf, een bestand zonder toegang;
+  - een oud Word-bestand (.doc), een presentatie, een kapotte of beveiligde
+    pdf, een bestand zonder toegang;
   - je downloadt het van daar apart;
   - er valt nooit stil een werk weg: telt Smartschool bij een leerling meer
     bestanden dan Krijtje vond, dan staat dat er ook.
@@ -276,9 +280,33 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
 **Goed om te weten**
 
 - Alles gebeurt in je browser, met [pdf-lib](https://pdf-lib.js.org).
-- Word omzetten naar pdf kan een browser niet. Smartschool toont Word via
-  Microsoft, en daar stuurt Krijtje niets heen.
 - Een foto in HEIC (iPhone) kan Chrome niet lezen.
+
+### Word als pdf
+
+![Een Word-bestand in Documenten met het pdf-icoon ernaast, en de pdf die eruit komt](docs/wordpdf.png)
+
+Naast de downloadpijl van elk Word-bestand (.docx) staat een **pdf-icoon**: in
+**Documenten** en bij de ingediende bestanden van een leerling in de
+**Uploadzone**. In de verkenner staat **Download als pdf** in het menu van de
+rechtermuisknop. Ook [Alles als één PDF](#alles-als-één-pdf) neemt
+Word-bestanden zo mee.
+
+Smartschool kan zelf geen Word naar pdf omzetten, en Krijtje stuurt niets naar
+een andere server. Daarom zet Krijtje het bestand **in je browser** om. Dat
+benadert Word, maar is niet exact:
+
+- wel: tekst met vet, cursief, onderlijnd, grootte en kleur, titels,
+  uitlijning, inspringen, opsommingen en nummering, tabellen, afbeeldingen
+  (png en jpg), paginagrootte, marges en pagina-einden;
+- niet: kop- en voetteksten, tekstvakken, kolommen, formules (hun tekst wel),
+  en tekens buiten de westerse tekenset: die worden "?" (een wortelteken
+  wordt V, ≤ wordt <=). Het lettertype wordt
+  Helvetica, Times of Courier.
+
+Moet de pdf er precies uitzien als in Word, bewaar hem dan in Word zelf als pdf
+(Bestand, Opslaan als, PDF). Een oud Word-bestand (.doc) kan Krijtje niet
+lezen.
 
 ### Herinnering in de Uploadzone
 
@@ -522,7 +550,7 @@ eerst een uploadmap.
 **Het menu van Krijtje** (klik op het icoon):
 
 - Elke functie heeft een eigen schakelaar: Gesprekken, Berichten schrijven in het venster, Afdrukdienst,
-  Documentenverkenner, Alles als één PDF, de herinnering en de verbeteringen in de Uploadzone,
+  Documentenverkenner, Alles als één PDF, Word als pdf, de herinnering en de verbeteringen in de Uploadzone,
   Skore-Vakcommentaar, de zoomreparatie van Skore, Reserveren en de
   aanwezigheidsmelding.
 - Standaard staat alles aan.
@@ -691,6 +719,8 @@ Elke functie staat in een eigen map, zodat ze apart aan en uit kan.
 - `samenvoegen/`: alle bestanden van een map of uploadmap als één pdf.
   `pdf-lib.min.js` is [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT),
   ongewijzigd op de verwijzing naar de source map na.
+- `wordpdf/`: een Word-bestand als pdf downloaden; `word.js` zet een .docx in
+  de browser om, met pdf-lib.
 - `herinnering/`: in de Uploadzone wie nog niets indiende een bericht sturen.
 - `verbeteren/`: in de Uploadzone een map met verbeterde pdf's bij de juiste leerlingen zetten.
 - `skore/`: de schikking van het puntenboek en het venster Vakcommentaar.
@@ -722,6 +752,7 @@ een uittreksel van Smartschools eigen stijl.
   - `node test/herinnering.test.cjs`
   - `node test/afdrukdienst.test.cjs`
   - `node test/verbeteren.test.cjs`
+  - `node test/wordpdf.test.cjs`
 - **In Chrome tegen een nepserver** (Python, Playwright):
   - Verkenner: `python test/documenten-e2e/verkenner_test.py`
   - Reserveren: `python test/reserveren-e2e/reserveren_test.py`
@@ -731,6 +762,7 @@ een uittreksel van Smartschools eigen stijl.
     nepserver; er vertrekt niets)
   - Verbeteringen uploaden: `python test/verbeteren-e2e/verbeteren_test.py` (dezelfde
     nepserver; er wordt niets geüpload)
+  - Word als pdf: `python test/wordpdf-e2e/wordpdf_test.py` (dezelfde nepserver)
   - Afdrukcentrum op één scherm: `python test/afdrukdienst-e2e/afdrukdienst_test.py`
     (er wordt niets besteld)
   - Nieuw in Krijtje: `python test/nieuw-e2e/nieuw_test.py` (`--toon` opent

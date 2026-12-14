@@ -24,6 +24,9 @@
   if (!hoofd) return;
   if (uploadzone ? !document.getElementById("uploadzone") : !documenten) return;
   const afdrukken = await KrijtjeAan("afdrukken");
+  // Word naar pdf (wordpdf/word.js, eigen ingang in het manifest): staat het
+  // aan, dan gaan Word-bestanden mee, omgezet. Pas bij gebruik opgezocht.
+  const wordAan = await KrijtjeAan("wordpdf");
   if (!uploadzone) await KrijtjeAan("documenten"); // de verkenner zet zijn schakelaar eerst
   if (document.getElementById("kp-balk") || document.querySelector('[data-krijtje="pdf"]')) return;
   if (!uploadzone) globalThis.KrijtjeNieuw?.("samenvoegen"); // in de Uploadzone: de uitleg "uploadzone"
@@ -246,6 +249,13 @@
             throw new Error(soort === "heic" ? S.redenNiet("heic") : "kapotte foto");
           }
           Object.assign(w, { soort: "foto", blob: jpeg, paginas: 1, waarschuwing: "" });
+        } else if (wordAan && globalThis.KrijtjeWord && globalThis.KrijtjeWord.isDocx(new Uint8Array(await blob.slice(0, 4).arrayBuffer()), w.bestand || w.naam)) {
+          let pdf;
+          try { pdf = await globalThis.KrijtjeWord.naarPdf(PDFLib, new Uint8Array(await blob.arrayBuffer())); } catch (e) {
+            throw new Error("Word-document, omzetten lukte niet: " + (e.message || e));
+          }
+          const { paginas } = await S.bekijkPdf(PDFLib, pdf);
+          Object.assign(w, { soort: "pdf", blob: new Blob([pdf], { type: "application/pdf" }), paginas, waarschuwing: "omgezet uit Word, de opmaak kan wat afwijken" });
         } else throw new Error(S.redenNiet(soort, w.bestand || w.naam));
       });
       w.staat = "goed";

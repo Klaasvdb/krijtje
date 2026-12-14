@@ -654,6 +654,14 @@
     a.remove();
   }
 
+  async function wordAlsPdf(it) {
+    meld("Omzetten naar pdf...");
+    try {
+      const naam = await globalThis.KrijtjeWordDownload(it.download || url.download(it.id), it.naam);
+      meld(`${naam} gedownload. Omgezet in je browser; de opmaak kan wat afwijken.`);
+    } catch (e) { meld("Omzetten naar pdf lukte niet: " + (e.message || e), true); }
+  }
+
   function afdrukItem(it) {
     const sa = globalThis.SdAfdruk;
     if (!sa) { meld("Stuur naar Afdrukdienst is niet geladen.", true); return; }
@@ -1044,6 +1052,10 @@
     if (een) regels.push({ tekst: een.map ? "Openen" : "Openen in nieuw tabblad", toets: "Enter", doe: () => openItem(een) });
     if (bestand) {
       regels.push({ tekst: "Downloaden", doe: () => downloadItem(een) });
+      // Word naar pdf (wordpdf/), als die functie aan staat.
+      if (globalThis.KrijtjeWordDownload && /^(docx|docm)$/.test(een.mime || "")) {
+        regels.push({ tekst: "Download als pdf", doe: () => wordAlsPdf(een) });
+      }
       regels.push({ tekst: "Afdrukken...", uit: !globalThis.SdAfdruk, doe: () => afdrukItem(een) });
     }
     if (regels.length) regels.push("-");

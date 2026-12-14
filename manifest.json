@@ -157,6 +157,27 @@
         "https://*.smartschool.be/*"
       ],
       "include_globs": [
+        "*/Documents/Index*",
+        "*/Documents/Admin/Index*",
+        "*module=Uploadzone*"
+      ],
+      "js": [
+        "instellingen/aan.js",
+        "wordpdf/word.js",
+        "wordpdf/wordpdf.js",
+        "instellingen/uploadzone.js"
+      ],
+      "css": [
+        "instellingen/venster.css",
+        "wordpdf/wordpdf.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/*"
+      ],
+      "include_globs": [
         "*module=Uploadzone*"
       ],
       "js": [

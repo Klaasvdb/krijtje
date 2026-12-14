@@ -18,6 +18,9 @@ dispatcher-commando's correctuploadfile (venster, gelezen op 2026-12-13),
 enduploadrefresh en savecorrectuploadfile (niet echt gezien: hun antwoord
 volgt de JavaScript van de Uploadzone). Een opgeslagen verbetering komt in
 U["verbeteringen"].
+
+Voor Word als pdf: docx() maakt een echt (klein) Word-bestand, en een rij in de
+gewone weergave van Documenten draagt zoals echt het icoon van zijn soort.
 """
 from __future__ import annotations
 
@@ -28,6 +31,7 @@ import json
 import re
 import threading
 import secrets
+import zipfile
 from email.parser import BytesParser
 from email.policy import default as standaardbeleid
 from http.server import ThreadingHTTPServer
@@ -90,6 +94,25 @@ def png_doorzichtig() -> bytes:
     uit = io.BytesIO()
     Image.new("RGBA", (500, 300), (0, 0, 0, 0)).save(uit, "PNG")
     return uit.getvalue()
+
+
+def docx(titel: str, regels: list[str]) -> bytes:
+    """Een klein Word-bestand: een kop, wat alinea's en een tabel, zoals Word ze bewaart."""
+    w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    p = lambda t, r="": f'<w:p><w:r><w:rPr>{r}</w:rPr><w:t xml:space="preserve">{html.escape(t)}</w:t></w:r></w:p>'  # noqa: E731
+    cel = lambda t: f"<w:tc>{p(t)}</w:tc>"  # noqa: E731
+    lijf = (p(titel, '<w:b/><w:sz w:val="32"/>') + "".join(p(r) for r in regels)
+            + '<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/><w:gridCol w:w="3000"/></w:tblGrid>'
+            + f"<w:tr>{cel('Vraag')}{cel('Antwoord')}</w:tr><w:tr>{cel('1')}{cel('42')}</w:tr></w:tbl>"
+            + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417"/></w:sectPr>')
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                   '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        z.writestr("_rels/.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+        z.writestr("word/document.xml", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {w}><w:body>{lijf}</w:body></w:document>')
+    return buf.getvalue()
 
 
 def begin() -> None:
@@ -161,7 +184,8 @@ def gewone_pagina(p: int) -> str:
                     f'title="{naam}" index="0" class="smsc_cm_link smsc-download__link ">{naam}&nbsp;'
                     f'<a href="/Documents/Download/Index/htm/0/courseID/{C}/docID/{i}/ssID/{SS}" title="Download" '
                     f'class="js-download-link" download>v</a></a><!-- END realurl -->')
-        rijen += f'<div id="docID_{i}" class="smsc_cm_body_row "><div class="smsc_cm_body_row_block"><div class="name">{link}</div></div></div>'
+        rijen += (f'<div id="docID_{i}" class="smsc_cm_body_row "><div class="smsc_cm_body_row_block" '
+                  f'style="background-image:url(\'/smsc/img/mime_{d["mime"]}/mime_{d["mime"]}_32x32.png\');"><div class="name">{link}</div></div></div>')
     pad = "".join(f'<div class="breadcrumb_url">{html.escape(d["naam"])}</div>' for d in nepdoc.pad_naar(p))
     return kader(f'<div class="smsc_cm_breadcrumb "><div class="breadcrumb_url">Documenten</div>{pad}</div>'
                  f'<div class="smsc_cm_body">{rijen}</div>').replace("</body>", IK + "</body>")

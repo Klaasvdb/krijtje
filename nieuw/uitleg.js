@@ -310,7 +310,7 @@ const KrijtjeUitleg = (() => {
 
     // ===================== Alles als één PDF =====================
     samenvoegen: {
-      titel: "Alles als één PDF", editie: 1,
+      titel: "Alles als één PDF", editie: 2,
       stappen: [
         {
           kop: "Een hele map in één pdf",
@@ -325,10 +325,10 @@ const KrijtjeUitleg = (() => {
         },
         {
           kop: "Eerst zie je wat erin komt",
-          tekst: "Een dubbele of oude versie vink je uit. Wat niet mee kan, zoals een Word-bestand, staat met naam bovenaan: er valt nooit stil een werk weg.",
+          tekst: "Een dubbele of oude versie vink je uit. Word-bestanden gaan omgezet mee. Wat niet mee kan, zoals een oud .doc-bestand, staat met naam bovenaan: er valt nooit stil een werk weg.",
           prent: {
             html: raam("left:10%;top:8px;width:80%;height:184px",
-              `<div id="s2-niet" class="kn-in" style="padding:6px 8px;border-bottom:1px solid var(--bp-border-default,#ccc)"><b>Kan niet mee:</b> <span class="kn-grijs">Bram Claes · verslag.docx (Word)</span></div>`
+              `<div id="s2-niet" class="kn-in" style="padding:6px 8px;border-bottom:1px solid var(--bp-border-default,#ccc)"><b>Kan niet mee:</b> <span class="kn-grijs">Bram Claes · verslag.doc (oud Word)</span></div>`
               + rij("<i class='kn-vak is-aan'></i>" + t("An Peeters") + t("taak.pdf", "kn-grijs"))
               + rij("<i class='kn-vak is-aan'></i>" + t("Bram Claes") + t("foto-bord.jpg", "kn-grijs"))
               + rij("<i id='s2-v' class='kn-vak is-aan'></i>" + t("Chloé Maes") + t("taak-oud.pdf", "kn-grijs"), "").replace('class="kn-rij', 'id="s2-r" class="kn-rij')
@@ -502,10 +502,39 @@ const KrijtjeUitleg = (() => {
         },
       ],
     },
+    // ===================== Word als pdf =====================
+    wordpdf: {
+      titel: "Word als pdf", editie: 1,
+      stappen: [
+        {
+          kop: "Een Word-bestand als pdf",
+          tekst: "Naast de downloadpijl van elk Word-bestand staat nu een pdf-symbool, in Documenten en bij de bestanden van een leerling in de Uploadzone. Eén klik en je krijgt het als pdf.",
+          prent: {
+            html: raam("left:6%;top:14px;width:88%;height:150px", balk("Documenten")
+              + rij(map + t("Toetsen"))
+              + rij(`<i class="kn-pdf" style="position:static;width:12px;height:15px;font-size:5px">W</i>` + t("Taak hoofdstuk 3.docx") + `<i class="kn-lijn" style="opacity:0"></i>` + t("⤓", "kn-grijs") + `<span id="w1-i" class="kn-pop" style="font-size:9px;font-weight:700">PDF</span>`, "", "").replace('class="kn-rij', 'id="w1-r" class="kn-rij')
+              + rij(`<i class="kn-pdf" style="position:static;width:12px;height:15px;font-size:5px">PDF</i>` + t("Oplossingen.pdf") + `<i class="kn-lijn" style="opacity:0"></i>` + t("⤓", "kn-grijs")))
+              + `<div id="w1-pdf" class="kn-pdf kn-pdf--groot kn-beweeg kn-weg" style="left:80%;top:60px">PDF</div>`,
+            film: [[300, "aan", "#w1-i"], [500, "muis", 90, 70], [1300, "klik"], [1350, "aan", "#w1-r"], [1500, "naar", "#w1-pdf", [44, 150]], [1500, "aan", "#w1-pdf"]],
+          },
+        },
+        {
+          kop: "In je browser omgezet",
+          tekst: "Krijtje zet het bestand zelf om, er gaat niets naar een andere server. Tekst, titels, lijsten, tabellen en afbeeldingen komen mee; kop- en voetteksten en sommige wiskundetekens niet. Moet het exact, bewaar dan in Word zelf als pdf. Ook Alles als één PDF neemt Word-bestanden nu mee.",
+          prent: {
+            html: `<div id="w2-w" class="kn-pdf kn-pdf--groot" style="left:14%;top:44px">W</div>`
+              + op(40, 82, t("→", "kn-vet"), "", "w2-p")
+              + `<div id="w2-pdf" class="kn-pdf kn-pdf--groot kn-pop" style="left:60%;top:44px">PDF</div>`
+              + `<div id="w2-balk" class="kn-balkje" style="left:14%;right:14%;top:170px"><i></i></div>`,
+            film: [[400, "aan", "#w2-balk"], [1800, "+", "#w2-balk", "is-klaar"], [1900, "aan", "#w2-pdf"]],
+          },
+        },
+      ],
+    },
   };
 
   // De volgorde als er op één pagina meer dan één uitleg klaarstaat.
-  const volgorde = ["gesprekken", "opstellen", "afdrukdienst", "documenten", "samenvoegen", "uploadzone", "reserveren", "skoreCommentaar"];
+  const volgorde = ["gesprekken", "opstellen", "afdrukdienst", "documenten", "samenvoegen", "wordpdf", "uploadzone", "reserveren", "skoreCommentaar"];
   return { uitleg, volgorde };
 })();
 

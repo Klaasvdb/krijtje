@@ -15,7 +15,8 @@ server van Krijtje, geen analyse, geen reclame en geen tracking.
   printopdracht plaatsen,
   het uurregister invullen, lokalen en materiaal
   reserveren (met je eigen lessen uit de Planner ernaast).
-- Bestanden samenvoegen tot één pdf gebeurt **in je eigen browser**. Ingediend
+- Bestanden samenvoegen tot één pdf, en een Word-bestand omzetten naar pdf,
+  gebeurt **in je eigen browser**. Ingediend
   werk van leerlingen gaat naar geen enkele andere dienst, en pas naar de
   afdrukdienst van Smartschool als je op **Bestellen** klikt.
 - Wat Krijtje schrijft, gebeurt alleen nadat jij op een knop drukt (of

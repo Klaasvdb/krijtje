@@ -21,6 +21,7 @@ node test/samenvoegen.test.cjs
 node test/herinnering.test.cjs
 node test/afdrukdienst.test.cjs
 node test/verbeteren.test.cjs
+node test/wordpdf.test.cjs
 ```
 
 End-to-end tests (Python + Playwright, real Chrome via `channel="chrome"`, against a local fake server with made-up data):
@@ -34,6 +35,7 @@ python test/afdrukdienst-e2e/afdrukdienst_test.py [--prent docs/afdrukdienst.png
 python test/verbeteren-e2e/verbeteren_test.py [--prent docs/verbeteren.png]     # uploads nothing; corrections land in nepserver.U["verbeteringen"]
 python test/nieuw-e2e/nieuw_test.py [--prent docs/nieuw.png]   # own test page, no fake Smartschool; --toon only serves it
 python test/skore-e2e/skore_test.py   # Vakcommentaar: saves by itself while typing; asks before overwriting a comment changed meanwhile
+python test/wordpdf-e2e/wordpdf_test.py [--prent docs/wordpdf.png]
 python test/skore-e2e/nepserver.py   # then open http://127.0.0.1:8766/SkoreGradebook
 ```
 
@@ -47,7 +49,7 @@ Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: it checks that the 
 
 ## Architecture
 
-**One folder per feature**, each wired up separately in `manifest.json` `content_scripts` with its own `matches`/`include_globs` (Gesprekken, Afdrukken and Aanwezigheid on all Smartschool pages; `skore/` only on `SkoreGradebook*`; `documenten/` only on `Documents/*`; `reserveren/` only on `module=Reservation`; `samenvoegen/` on Documents and `module=Uploadzone`; `herinnering/` and `verbeteren/` only on `module=Uploadzone`; `afdrukdienst/` only on `printing-center*`). A new feature means a new folder plus a new manifest entry.
+**One folder per feature**, each wired up separately in `manifest.json` `content_scripts` with its own `matches`/`include_globs` (Gesprekken, Afdrukken and Aanwezigheid on all Smartschool pages; `skore/` only on `SkoreGradebook*`; `documenten/` only on `Documents/*`; `reserveren/` only on `module=Reservation`; `samenvoegen/` on Documents and `module=Uploadzone`; `herinnering/` and `verbeteren/` only on `module=Uploadzone`; `afdrukdienst/` only on `printing-center*`; `wordpdf/` on Documents and the Uploadzone, using the pdf-lib that the `samenvoegen/` entry already loads). A new feature means a new folder plus a new manifest entry.
 
 **On/off switches.** `instellingen/aan.js` is loaded first in each content-script group and defines `globalThis.KrijtjeAan(naam)` → Promise<boolean> (a `chrome.storage.local` key, default on). Every feature starts with `if (!(await KrijtjeAan("<sleutel>"))) return;`. The popup/options page `instellingen/instellingen.html` has one checkbox per feature with `data-sleutel="<sleutel>"`; `instellingen.js` picks them up generically. Adding a feature = add the checkbox there and call `KrijtjeAan` with the same key. Changes apply after a page reload.
 
