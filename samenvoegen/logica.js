@@ -140,7 +140,8 @@
   function redenNiet(soortNaam, naam) {
     const e = extensie(naam);
     if (soortNaam === "heic") return "foto in HEIC (iPhone), die kan Chrome niet lezen";
-    if (/^(docx?|docm|odt|rtf|pages)$/.test(e)) return "Word-document, geen pdf";
+    if (e === "doc") return "oud Word-bestand (.doc): bewaar het in Word als .docx";
+    if (/^(docx|docm|odt|rtf|pages)$/.test(e)) return "Word-document, geen pdf";
     if (/^(pptx?|ppsx?|odp|key)$/.test(e)) return "presentatie, geen pdf";
     if (/^(xlsx?|xlsm|ods|csv|numbers)$/.test(e)) return "rekenblad, geen pdf";
     if (/^(zip|rar|7z|gz)$/.test(e)) return "ingepakt bestand (zip)";

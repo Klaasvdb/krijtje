@@ -128,13 +128,14 @@ def main() -> None:
         expect(venster).to_have_count(0)
         print("ok  verstuurd: een bericht per leerling, gestopt bij een fout")
 
-        # 5. Schakelaars in het menu: Alles als één PDF en Verbeteren uit, dan blijven
+        # 5. Schakelaars in het menu: Alles als één PDF, Verbeteren en Word als pdf uit, dan blijven
         #    de envelop en de schakelaar; Herinnering ook uit, dan niets meer van Krijtje.
         ext_id = next(iter(re.findall(r"chrome-extension://([a-z]+)", " ".join(w.url for w in ctx.service_workers))))
         inst = ctx.new_page()
         inst.goto(f"chrome-extension://{ext_id}/instellingen/instellingen.html")
         inst.locator('[data-sleutel="samenvoegen"]').uncheck()
         inst.locator('[data-sleutel="verbeteren"]').uncheck()
+        inst.locator('[data-sleutel="wordpdf"]').uncheck()
         pg.reload()
         pg.locator("#uploadmap_500 > a").click()
         expect(start).to_be_visible()

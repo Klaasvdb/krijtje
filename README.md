@@ -142,9 +142,12 @@ de schakelaar **Krijtje**, waarmee je Krijtjes symbolen aan- en uitzet.
 Eerst zie je wat er in de pdf komt. Een dubbele of oude versie vink je uit.
 
 - **Pdf's en foto's** (jpg, png en zo) gaan mee. Een foto van een telefoon staat
-  rechtop en vult een A4.
-- **Wat niet mee kan, staat met naam bovenaan**, in het rood: een Word-document,
-  een kapotte of beveiligde pdf, een bestand zonder toegang. Je downloadt het
+  rechtop en vult een A4. **Word-bestanden** (.docx) gaan omgezet mee als
+  [Word als pdf](#word-als-pdf) aan staat; ze dragen dan "let op: omgezet uit
+  Word".
+- **Wat niet mee kan, staat met naam bovenaan**, in het rood: een oud
+  Word-bestand (.doc), een presentatie, een kapotte of beveiligde pdf, een
+  bestand zonder toegang. Je downloadt het
   van daar apart. Er valt nooit stil een werk weg: telt Smartschool bij een
   leerling meer bestanden dan Krijtje vond, dan staat dat er ook.
 - **Dubbelzijdig afdrukken**: elke leerling (of elk bestand) begint op een nieuw
@@ -153,9 +156,34 @@ Eerst zie je wat er in de pdf komt. Een dubbele of oude versie vink je uit.
   komt er één keer in.
 - **Submappen** zitten er niet in, tenzij je dat aanvinkt.
 
-Alles gebeurt in je browser, met [pdf-lib](https://pdf-lib.js.org). Word omzetten
-naar pdf kan een browser niet; Smartschool toont Word via Microsoft, en daar
-stuurt Krijtje niets heen. Een foto in HEIC (iPhone) kan Chrome niet lezen.
+Alles gebeurt in je browser, met [pdf-lib](https://pdf-lib.js.org). Een foto in
+HEIC (iPhone) kan Chrome niet lezen.
+
+### Word als pdf
+
+![Een Word-bestand in Documenten met het pdf-icoon ernaast, en de pdf die eruit komt](docs/wordpdf.png)
+
+Naast de downloadpijl van elk Word-bestand (.docx) staat een **pdf-icoon**: in
+**Documenten** en bij de ingediende bestanden van een leerling in de
+**Uploadzone**. In de verkenner staat **Download als pdf** in het menu van de
+rechtermuisknop. Ook [Alles als één PDF](#alles-als-één-pdf) neemt
+Word-bestanden zo mee.
+
+Smartschool kan zelf geen Word naar pdf omzetten, en Krijtje stuurt niets naar
+een andere server. Daarom zet Krijtje het bestand **in je browser** om. Dat
+benadert Word, maar is niet exact:
+
+- wel: tekst met vet, cursief, onderlijnd, grootte en kleur, titels,
+  uitlijning, inspringen, opsommingen en nummering, tabellen, afbeeldingen
+  (png en jpg), paginagrootte, marges en pagina-einden;
+- niet: kop- en voetteksten, tekstvakken, kolommen, formules (hun tekst wel),
+  en tekens buiten de westerse tekenset: die worden "?" (een wortelteken
+  wordt V, ≤ wordt <=). Het lettertype wordt
+  Helvetica, Times of Courier.
+
+Moet de pdf er precies uitzien als in Word, bewaar hem dan in Word zelf als pdf
+(Bestand, Opslaan als, PDF). Een oud Word-bestand (.doc) kan Krijtje niet
+lezen.
 
 ### Herinnering in de Uploadzone
 
@@ -337,7 +365,7 @@ Klik op **Uitgepakte extensie laden** en kies de map `krijtje` (de map waarin
 Open Smartschool en ga naar je berichten. Linksboven staat de schakelaar
 **Gesprekken**. Klik op het puzzelstukje rechtsboven in Chrome en zet Krijtje
 vast met de punaise. Een klik op het icoon opent het menu: elke functie
-(Gesprekken, Afdrukdienst, Documentenverkenner, Alles als één PDF, de herinnering en de verbeteringen in de Uploadzone, Skore-Vakcommentaar, de
+(Gesprekken, Afdrukdienst, Documentenverkenner, Alles als één PDF, Word als pdf, de herinnering en de verbeteringen in de Uploadzone, Skore-Vakcommentaar, de
 zoomreparatie van Skore, Reserveren en de aanwezigheidsmelding) heeft daar een eigen
 schakelaar. Standaard staat alles aan; een wijziging geldt vanaf het volgende
 laden van de pagina, en de knop "Smartschool-tabblad herladen" doet dat meteen.
@@ -374,6 +402,7 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `documenten/` | de verkenner voor de documenten van een vak |
 | `herinnering/` | in de Uploadzone wie nog niets indiende een bericht sturen |
 | `verbeteren/` | in de Uploadzone een map met verbeterde pdf's bij de juiste leerlingen zetten |
+| `wordpdf/` | een Word-bestand als pdf downloaden; `word.js` zet een .docx in de browser om, met pdf-lib |
 | `samenvoegen/` | alle bestanden van een map of uploadmap als één pdf; `pdf-lib.min.js` is [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT), ongewijzigd op de verwijzing naar de source map na |
 | `skore/` | de schikking van het puntenboek en het venster Vakcommentaar |
 | `reserveren/` | lokalen en materiaal reserveren in één tabel |
@@ -381,7 +410,7 @@ Op `chrome://extensions` bij Krijtje op **Verwijderen**, en daarna de map.
 | `instellingen/` | het menu met de schakelaars; `aan.js` vraagt per functie of ze aan staat; `venster.css` is het venster in de stijl van Smartschool, voor Alles als één PDF, de herinnering en de verbeteringen; `uploadzone.js` is de schakelaar Krijtje linksboven in de Uploadzone |
 | `iconen/` | het logo |
 | `docs/` | de prenten in deze README, gemaakt met verzonnen gegevens |
-| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright); Alles als één PDF: `node test/samenvoegen.test.cjs` en `python test/samenvoegen-e2e/samenvoegen_test.py` (Playwright, pypdf, PyMuPDF, Pillow); Herinnering: `node test/herinnering.test.cjs` en `python test/herinnering-e2e/herinnering_test.py` (Playwright, tegen dezelfde nepserver; er vertrekt niets); Verbeteren: `node test/verbeteren.test.cjs` en `python test/verbeteren-e2e/verbeteren_test.py` (idem). De nepservers laden `test/smartschool-stijl.css`, een uittreksel van Smartschools eigen stijl. |
+| `test/` | `node test/gesprekken.test.cjs`, `node test/aanwezigheid.test.mjs`, `node test/documenten.test.cjs`; de verkenner in Chrome tegen een nepserver: `python test/documenten-e2e/verkenner_test.py` (Playwright); Skore met verzonnen punten: `python test/skore-e2e/nepserver.py`, dan http://127.0.0.1:8766/SkoreGradebook; Reserveren: `node test/reserveren.test.cjs` en `python test/reserveren-e2e/reserveren_test.py` (Playwright); Alles als één PDF: `node test/samenvoegen.test.cjs` en `python test/samenvoegen-e2e/samenvoegen_test.py` (Playwright, pypdf, PyMuPDF, Pillow); Herinnering: `node test/herinnering.test.cjs` en `python test/herinnering-e2e/herinnering_test.py` (Playwright, tegen dezelfde nepserver; er vertrekt niets); Verbeteren: `node test/verbeteren.test.cjs` en `python test/verbeteren-e2e/verbeteren_test.py` (idem); Word als pdf: `node test/wordpdf.test.cjs` en `python test/wordpdf-e2e/wordpdf_test.py` (idem). De nepservers laden `test/smartschool-stijl.css`, een uittreksel van Smartschools eigen stijl. |
 
 Elke functie staat in een eigen map, zodat ze later apart aan en uit kan.
 

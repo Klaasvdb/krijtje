@@ -1,0 +1,10 @@
+/* Krijtje, Word naar pdf: het icoon naast Smartschools downloadpijl. Geen
+   eigen kleuren; de foutmelding gebruikt .kv-fout (instellingen/venster.css). */
+
+.kw-pdf { display: inline-block; margin-left: 4px; vertical-align: middle; cursor: pointer; }
+.kw-pdf img { width: 16px; height: 16px; vertical-align: middle; }
+.kw-pdf[aria-busy="true"] { cursor: progress; opacity: .5; }
+.kw-pdf:focus-visible { outline: 2px solid var(--bp-focus-ring); outline-offset: 1px; }
+.kw-fout { margin-left: 6px; font-size: 12px; }
+.kw-fout[hidden] { display: none; }
+html.kz-uit #uploadzone .kw-pdf, html.kz-uit #uploadzone .kw-fout { display: none !important; }
