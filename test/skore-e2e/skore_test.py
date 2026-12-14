@@ -155,9 +155,22 @@ def main() -> None:
         expect(kaarten).to_have_count(len(nepserver.ARCHIEF), timeout=5000)
         assert nepserver.ARCHIEF[-1][1] == "$voornaam$ werkt mee in de les."
         assert nepserver.GEWIJZIGD[-1][2] == "t voldoende", nepserver.GEWIJZIGD[-1]
+        # Verwijderen: eerst vragen; nee laat het staan, ja verwijdert; ongedaan maken zet het terug.
+        weg = beheer.locator('.kr-sk__bhitem[data-id="4"]')
+        weg_tekst = weg.locator("textarea").input_value()
+        antwoord["ja"] = False
+        weg.locator(".kr-sk__bhweg").click()
+        assert any(m[0] == 4 for m in nepserver.ARCHIEF) and "verwijderen" in vragen[-1]
+        antwoord["ja"] = True
+        weg.locator(".kr-sk__bhweg").click()
+        expect(weg).to_have_count(0, timeout=5000)
+        assert not any(m[0] == 4 for m in nepserver.ARCHIEF)
+        beheer.locator(".kr-sk__bhterug").click()
+        expect(beheer.locator(".kr-sk__bhitem textarea").nth(1)).to_have_value(weg_tekst, timeout=5000)
+        assert nepserver.ARCHIEF[-1][1:] == (weg_tekst, "krap"), nepserver.ARCHIEF[-1]
         pg.locator(".kr-sk__beheerknop").click()
         expect(pg.locator(".kr-sk__lijf")).to_be_visible()
-        print("ok  voorbeelden beheren: filteren, tags, tekst en nieuw, vanzelf bewaard")
+        print("ok  voorbeelden beheren: filteren, tags, tekst, nieuw, verwijderen en terugzetten")
 
         # 8. Sluiten vlak na het typen: eerst bewaren, niets vragen.
         n = len(vragen)

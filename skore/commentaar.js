@@ -21,6 +21,8 @@
 //   getArchive(0, userID) en getArchive(0, 0)    eigen en school
 //   saveTextToArchive(userID, tekst)             nieuw voorbeeld, geeft miniID
 //   saveChanges(miniID, tekst, tags)             tekst of tags aanpassen
+//   deleteArchive([String(miniID)])              verwijderen (zoals onDeleteMini
+//                                                in de bundel; geeft {state: 1})
 // De tags staan in het veld "Hints" van Skore, dus de filter daar werkt mee.
 // Krijtje rangschikt op drie soorten tags: het soort rapport (dw, kr, t, ex),
 // het semester (sem1, sem2) en het niveau van de leerling op het rapport
@@ -901,7 +903,15 @@
       if (beheer.bron === "eigen") lijst.append(nieuwVoorbeeld());
       if (!items.length) lijst.append(el("p", "kr-sk__vbleeg", beheer.filter.size || termen.length ? "Geen voorbeelden met deze tags of tekst." : beheer.bron === "school" ? "De school heeft geen voorbeelden in Skore." : "Nog geen eigen voorbeelden."));
       for (const x of items) lijst.append(beheerKaart(x));
-      lijst.prepend(el("p", "kr-sk__bhteller", `${items.length} ${items.length === 1 ? "voorbeeld" : "voorbeelden"}`));
+      const teller = el("p", "kr-sk__bhteller", `${items.length} ${items.length === 1 ? "voorbeeld" : "voorbeelden"}`);
+      if (beheer.weg) {
+        teller.append(" · Verwijderd. ");
+        const terug = el("button", "kr-sk__vbtagknop kr-sk__bhterug", "Ongedaan maken");
+        terug.type = "button";
+        terug.addEventListener("click", zetTerug);
+        teller.append(terug);
+      }
+      lijst.prepend(teller);
     };
     zoek.addEventListener("input", () => { beheer.zoek = zoek.value; teken(); });
     teken();
@@ -960,6 +970,11 @@
     tekenTags();
     onder.append(melding);
     if (x.bron === "eigen") {
+      const weg = el("button", "kr-sk__vbtagknop kr-sk__bhweg", "Verwijderen");
+      weg.type = "button";
+      weg.title = "Dit voorbeeld uit je archief in Skore verwijderen";
+      weg.addEventListener("click", () => verwijderVoorbeeld(item, weg));
+      onder.append(weg);
       veld.addEventListener("input", () => {
         groei(); zet("");
         clearTimeout(item.timer);
@@ -993,6 +1008,38 @@
     await item.bezig;
     item.bezig = null;
     if (item.wachtend) { item.wachtend = false; return bewaarVoorbeeld(item); }
+  }
+
+  // Verwijderen vraagt eerst. Daarna kan het nog terug: "Ongedaan maken" zet
+  // het opnieuw in je archief (met een nieuw nummer, dezelfde tekst en tags).
+  async function verwijderVoorbeeld(item, knop) {
+    const x = item.x;
+    clearTimeout(item.timer); item.timer = null;
+    if (!confirm("Dit voorbeeld verwijderen uit je archief in Skore?\n\n" + x.tekst)) return;
+    knop.disabled = true;
+    item.zet("Verwijderen...");
+    try {
+      if (item.bezig) await item.bezig;
+      const res = await rpc("deleteArchive", [[String(x.id)]], COMMENTAAR_RPC);
+      if (!res || Number(res.state) !== 1) throw new Error("Skore bevestigde het niet");
+      staat.archief = staat.archief.filter((y) => y !== x);
+      beheer.weg = { tekst: x.tekst, tags: x.tags };
+      tekenBeheer();
+    } catch (e) { knop.disabled = false; item.zet("Niet verwijderd: " + e.message, "fout"); }
+  }
+
+  async function zetTerug() {
+    const w = beheer.weg;
+    if (!w) return;
+    beheer.weg = null;
+    try {
+      const res = await rpc("saveTextToArchive", [userID, w.tekst], COMMENTAAR_RPC);
+      const id = Number(res && res.miniID);
+      if (!id) throw new Error("Skore gaf geen nummer terug");
+      if (w.tags) await rpc("saveChanges", [id, w.tekst, w.tags], COMMENTAAR_RPC);
+      staat.archief.unshift({ id, tekst: w.tekst, tags: w.tags, bron: "eigen" });
+      tekenBeheer();
+    } catch (e) { beheer.weg = w; tekenBeheer(); zetStatus("Niet teruggezet: " + e.message, true); }
   }
 
   // Bovenaan de lijst: een nieuw voorbeeld, met de tags die je nu filtert.

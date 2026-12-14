@@ -380,6 +380,7 @@ eerst een uploadmap.
     alles wordt vanzelf bewaard in je archief in Skore;
   - filter op een of meer tags, of zoek in de tekst;
   - voeg bovenaan een nieuw voorbeeld toe, meteen met de tags waarop je filtert;
+  - **Verwijderen** vraagt eerst; daarna zet *Ongedaan maken* het terug;
   - andere woorden in Hints blijven staan, in het veld *Andere tags*;
   - voorbeelden van de school toon je alleen.
 - **Slotzinnen**: een voorbeeld met de tag `slot` ("Veel succes met de

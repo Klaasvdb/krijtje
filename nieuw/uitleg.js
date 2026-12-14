@@ -433,7 +433,7 @@ const KrijtjeUitleg = (() => {
         },
         {
           kop: "Je voorbeelden beheren",
-          tekst: "Voorbeelden beheren bovenaan toont al je voorbeeldcommentaren onder elkaar. Pas de tekst aan in het vak, klik op een tag om hem aan of uit te zetten, filter op tags of voeg een nieuw voorbeeld toe. Alles wordt vanzelf bewaard.",
+          tekst: "Voorbeelden beheren bovenaan toont al je voorbeeldcommentaren onder elkaar. Pas de tekst aan in het vak, klik op een tag om hem aan of uit te zetten, filter op tags, voeg een nieuw voorbeeld toe of verwijder er een. Alles wordt vanzelf bewaard.",
           prent: {
             html: raam("left:6%;top:8px;width:88%;height:184px", `<div class="kn-balk" style="display:flex;justify-content:space-between">Vakcommentaar ${knop("Voorbeelden beheren", "", "k4-k")}</div>`
               + `<div id="k4-l" class="kn-pop">`
