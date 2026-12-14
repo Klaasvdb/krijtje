@@ -14,6 +14,9 @@
   "use strict";
   if (window.top !== window) return;
   if (!(await KrijtjeAan("gesprekken"))) return;
+  // Het vak "Te beantwoorden" bovenaan de lijst, en zijn filter: apart uit te
+  // zetten in het menu van Krijtje.
+  const metTeBeantwoorden = await KrijtjeAan("teBeantwoorden");
   const q = new URLSearchParams(location.search);
   if (q.get("module") !== "Messages") return;
   if (q.get("file") && q.get("file") !== "index") return; // niet in het opstelvenster
@@ -650,7 +653,7 @@
     const draden = zichtbareDraden();
     lijstEl.replaceChildren();
     planVoorstellen();
-    if (staat.filter === "alle" && !staat.zoek.trim()) tekenVoorstellen();
+    if (metTeBeantwoorden && staat.filter === "alle" && !staat.zoek.trim()) tekenVoorstellen();
     // Datumkoppen zoals Outlook, alleen als de lijst op datum staat.
     const opDatum = !staat.sorteer || staat.sorteer === "nieuw" || staat.sorteer === "oud";
     let groep = null;
@@ -1869,6 +1872,7 @@
   $(".sd-zoek").addEventListener("input", (e) => { staat.zoek = e.target.value; tekenLijst(); herteken(); });
   // Het bijlagenoverzicht volgt de lijst: wie filtert, ziet de bijlagen mee veranderen.
   function herteken() { if (staat.gekozen === BIJLAGEN) tekenGesprek(); }
+  if (!metTeBeantwoorden) $(".sd-filter option[value=voorstel]")?.remove();
   for (const [cls, sleutel] of [[".sd-sorteer", "sorteer"], [".sd-filter", "filter"]]) {
     const s = $(cls);
     s.value = staat[sleutel];
