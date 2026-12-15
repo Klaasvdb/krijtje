@@ -269,6 +269,9 @@ html.sd-aan.sd-gekozen .toolbar-buttons div.disabled button { opacity: 1; filter
 .sd-rol--cc { background: #f3e5f5; color: #6a1b9a; }
 .sd-rol--concept { background: #fdecea; color: #c0392b; }
 .sd-bkop .sd-rol--concept { align-self: center; margin-left: 8px; }
+/* Ingepland: rustig, met Smartschools eigen tokens; het vraagt niets van je. */
+.sd-rol--ingepland { color: var(--bp-text-primary); border: 1px solid var(--bp-border-default); line-height: 15px; }
+.sd-bkop .sd-rol--ingepland { align-self: center; margin-left: 8px; }
 
 /* Voorstellen om te beantwoorden */
 .sd-voorstellen { margin: 6px 8px 8px; border: 1px solid #ffd180; border-radius: 6px; background: #fff8e1; }

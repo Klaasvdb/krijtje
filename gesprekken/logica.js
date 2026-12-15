@@ -170,6 +170,26 @@ function bevatVraag(tekst) {
   return /\?/.test(t) || /(^|[.!\n]\s*)(kan|kun|kunnen|wil|zou|mag|wanneer|waar|wie|hoe|wat|welke)\b[^.!\n]{3,}$/im.test(t);
 }
 
-const DradenLogica = { maakDraden, normOnderwerp, deelnemers, GAT_DAGEN, datumGroep, naamSleutel, rolVan, bevatVraag };
+// ---------- ingepland ----------
+//
+// Een antwoord dat je met Uitgesteld versturen inplande, staat in de map met
+// ingeplande berichten (boxType "scheduled") tot het vertrekt. Pas dan zet
+// Smartschool het bericht waarop je antwoordde op beantwoord. Zolang het daar
+// staat, ligt de bal niet meer bij jou. Niet op de datum gerekend: welke datum
+// Smartschool in die lijst geeft (wanneer je het schreef of wanneer het
+// vertrekt), bepaalt alleen waar het in het gesprek staat. Wat nog in die map
+// staat, is per definitie nog niet weg.
+function ingepland(draad) {
+  return (draad && draad.berichten || []).some((b) => b.box === "scheduled");
+}
+
+// Het nieuwste bericht dat echt verstuurd of ontvangen is: beantwoorden en
+// doorsturen gaan daarover, niet over een concept of een ingepland bericht
+// dat erachter staat.
+function laatsteVerstuurd(berichten) {
+  return [...berichten].reverse().find((b) => b.box !== "draft" && b.box !== "scheduled") || berichten[berichten.length - 1];
+}
+
+const DradenLogica = { maakDraden, normOnderwerp, deelnemers, GAT_DAGEN, datumGroep, naamSleutel, rolVan, bevatVraag, ingepland, laatsteVerstuurd };
 if (typeof module !== "undefined") module.exports = DradenLogica;
 if (typeof globalThis !== "undefined") globalThis.DradenLogica = DradenLogica;

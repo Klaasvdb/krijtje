@@ -25,7 +25,7 @@
   if (!mappenEl || !mappenTd || document.getElementById("sd-schakel")) return;
   globalThis.KrijtjeNieuw?.("gesprekken");
 
-  const { maakDraden, datumGroep, rolVan, bevatVraag } = globalThis.DradenLogica;
+  const { maakDraden, datumGroep, rolVan, bevatVraag, ingepland, laatsteVerstuurd } = globalThis.DradenLogica;
 
   // ---------- de dispatcher ----------
 
@@ -103,7 +103,10 @@
         map: mapSleutel(map),               // waar hij gevonden werd
         // In Verzonden: de ontvangers. In ontwerp zegt Smartschool "jij";
         // daar vullen we de ontvangers later in (conceptOntvangers).
-        van: box === "draft" ? "" : veld(m, "from"),
+        // In Gepland net zo: daar staat in `from` één naam, en of dat jij
+        // bent of de ontvanger, zegt de lijst niet. De ontvangers lezen we uit
+        // het bericht zelf. Zijn `date` is wanneer het vertrekt (2026-12-15).
+        van: box === "draft" || box === "scheduled" ? "" : veld(m, "from"),
         foto: veld(m, "fromImage"),
         onderwerp: veld(m, "subject"),
         datum: veld(m, "date"),
@@ -226,13 +229,19 @@
   // die map. Om dat gesprek heel te tonen, laden we de rest erbij: Postvak in,
   // het archief en elke eigen map (een gesprek dat je half archiveerde of
   // verplaatste, blijft zo heel), Verzonden, en In ontwerp: een antwoord dat
-  // je nog aan het schrijven bent, hoort bij het gesprek.
+  // je nog aan het schrijven bent, hoort bij het gesprek. En de ingeplande
+  // berichten (Uitgesteld versturen): een antwoord dat morgen vertrekt, is al
+  // een antwoord, ook al zet Smartschool het pas dan op beantwoord.
   const VERZONDEN = { type: "outbox", id: "0", naam: "Verzonden" };
   const CONCEPTEN = { type: "draft", id: "0", naam: "In ontwerp" };
+  // De map heet "Gepland" (boxType scheduled, id 0; gezien 2026-12-15). Het
+  // nummer nemen we uit de mappenkolom, zoals bij de eigen mappen.
+  const ingeplandeMap = () =>
+    alleMappen().find((m) => m.type === "scheduled") || { type: "scheduled", id: "0", naam: "Gepland" };
   function contextVan(map) {
     if (["draft", "scheduled", "trash"].includes(map.type)) return [];
     const k = mapSleutel(map);
-    return [...handmatig(), VERZONDEN, CONCEPTEN].filter((m) => mapSleutel(m) !== k);
+    return [...handmatig(), VERZONDEN, CONCEPTEN, ingeplandeMap()].filter((m) => mapSleutel(m) !== k);
   }
 
   // ---------- toestand ----------
@@ -479,7 +488,8 @@
     bijlage: (d) => d.bijlage,
     vlag: (d) => d.berichten.some((b) => VLAG[b.vlag]),
     // Het laatste bericht kwam binnen en is niet beantwoord: de bal ligt bij jou.
-    onbeantwoord: (d) => d.laatste.box === "inbox" && !d.laatste.beantwoord && d.laatste.antwoordbaar,
+    // Een ingepland antwoord telt al als antwoord.
+    onbeantwoord: (d) => d.laatste.box === "inbox" && !d.laatste.beantwoord && d.laatste.antwoordbaar && !ingepland(d),
     voorstel: (d) => !!voorstelVan(d),
   };
   const tijd = (d) => d.laatste.datum || "";
@@ -541,10 +551,11 @@
     const t = Date.parse(String(datum || "").replace(" ", "T"));
     return t && Date.now() - t < dagen * 864e5;
   }
+  // Een antwoord dat je inplande, is al een antwoord: niet meer voorstellen.
   function kandidaat(d) {
     const l = d.laatste;
     return l.box === "inbox" && !l.beantwoord && l.antwoordbaar && recent(l.datum, VOORSTEL_DAGEN) &&
-      !geenAntwoord.has(l.box + l.id);
+      !geenAntwoord.has(l.box + l.id) && !ingepland(d);
   }
   // Een antwoord dat je begon en nog niet verstuurde: ook te beantwoorden,
   // maar dan om af te maken. Het laatste bericht is je concept, het bericht
@@ -561,6 +572,13 @@
     if (!kandidaat(d)) return null;
     const r = rollen.get(d.laatste.box + d.laatste.id);
     return r && (r.rol === "aan" || r.rol === "cc") ? r : null;
+  }
+  // De datum van een bericht in Gepland is wanneer het vertrekt.
+  function ingeplandChip(b) {
+    const c = el("span", "sd-rol sd-rol--ingepland", "Ingepland");
+    c.title = "Je antwoord is ingepland" + (b && b.datum ? " en vertrekt " + b.datum : " en vertrekt later") +
+      ". Het staat in Gepland; schrap je het daar, dan staat het gesprek weer bij Te beantwoorden.";
+    return c;
   }
   function rolChip(v) {
     if (v.rol === "afmaken") {
@@ -696,6 +714,7 @@
       const v = voorstelVan(d);
       if (v) iconen.prepend(rolChip(v));
       else if (l.box === "draft") iconen.prepend(el("span", "sd-rol sd-rol--concept", "Concept"));
+      else if (ingepland(d)) iconen.prepend(ingeplandChip(d.berichten.find((b) => b.box === "scheduled")));
       r2.append(el("div", "modern-message__subject", d.onderwerp), iconen);
       const inhoud = el("div", "modern-message__content");
       inhoud.append(r1, r2);
@@ -826,6 +845,7 @@
     const eigen = b.box !== "inbox";
     rij.append(el("div", "msgHeaderVal msgHeaderVal--sender", eigen ? "Ik" : namen(b.van).join(", ")));
     if (b.box === "draft") rij.append(el("span", "sd-rol sd-rol--concept", "Concept"));
+    if (b.box === "scheduled") rij.append(ingeplandChip(b));
     rij.append(el("div", "msgHeaderVal sd-bdatum", b.datum));
     kop.append(rij);
     if (eigen) kop.append(el("div", "msgHeaderVal sd-aanlijn", "Aan: " + namen(b.van).join(", ")));
@@ -1630,11 +1650,7 @@
 
   // Het bericht waarop de werkbalk werkt: het laatste dat je in het open
   // gesprek aanklikte of openklapte, anders het nieuwste van het gesprek.
-  // Het nieuwste bericht dat echt verstuurd of ontvangen is: beantwoorden en
-  // doorsturen gaan daarover, niet over een concept dat erachter staat.
-  function laatsteVerstuurd(berichten) {
-    return [...berichten].reverse().find((b) => b.box !== "draft") || berichten[berichten.length - 1];
-  }
+  // laatsteVerstuurd staat in logica.js: ook een ingepland bericht telt niet.
 
   function huidigBericht() {
     const d = staat.draden.find((x) => x.id === staat.gekozen);
@@ -1694,12 +1710,12 @@
         items.push({ tekst: "Beantwoorden" + sfx, doe: () => opstellen(laatste, 1) });
         items.push({ tekst: "Beantwoorden aan allen" + sfx, doe: () => opstellen(laatste, 2) });
       }
-      if (laatste.box !== "draft") items.push({ tekst: "Doorsturen" + sfx, doe: () => opstellen(laatste, 3) });
+      if (laatste.box !== "draft" && laatste.box !== "scheduled") items.push({ tekst: "Doorsturen" + sfx, doe: () => opstellen(laatste, 3) });
       items.push("-", { tekst: "Afdrukken" + sfx, doe: () => afdrukken(laatste) });
     }
     if (ontv.length) items.push({ tekst: "Archiveren", doe: () => archiveer(ontv) });
     items.push({ tekst: "Opslaan in Mijn documenten", doe: () => brug("mydoc", berichten.map((b) => b.id)) });
-    if (laatste && laatste.box !== "draft") items.push({ tekst: "Toevoegen aan het LVS" + (een ? "" : " (laatste bericht)"), doe: () => brug("lvs", [laatste.id]) });
+    if (laatste && laatste.box !== "draft" && laatste.box !== "scheduled") items.push({ tekst: "Toevoegen aan het LVS" + (een ? "" : " (laatste bericht)"), doe: () => brug("lvs", [laatste.id]) });
     items.push("-");
     const ongelezen = berichten.filter((b) => b.ongelezen);
     items.push({ kop: "Markering" });
@@ -1775,10 +1791,10 @@
   // Een concept hoort bij zijn gesprek via zijn ontvangers, zoals een bericht
   // in Verzonden. De lijst van In ontwerp noemt alleen jezelf; de ontvangers
   // staan in het concept zelf. Op de achtergrond, met dezelfde aanroep als bij
-  // openen, dus daarna in de cache.
+  // openen, dus daarna in de cache. Een ingepland bericht net zo.
   async function conceptOntvangers(st) {
     for (const b of st.berichten.values()) {
-      if (b.box !== "draft" || b.ontvangersGelezen) continue;
+      if ((b.box !== "draft" && b.box !== "scheduled") || b.ontvangersGelezen) continue;
       b.ontvangersGelezen = true;
       try {
         const inh = await bericht(b, true);
@@ -1817,7 +1833,7 @@
           vernieuw();
         }
         st.diep = true;
-        if (map.type === "draft") await conceptOntvangers(st);
+        if (map.type === "draft" || map.type === "scheduled") await conceptOntvangers(st);
       } catch (e) {
         statusEl.textContent = "Fout: " + e.message;
       } finally {
