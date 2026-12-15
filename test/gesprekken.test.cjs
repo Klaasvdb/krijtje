@@ -73,6 +73,41 @@ const metConcept = d.find((x) => x.berichten.some((b) => b.box === "draft"));
 assert.deepEqual(metConcept.berichten.map((b) => b.van), ["Bo Mertens", "Bo Mertens"]);
 assert.equal(metConcept.laatste.box, "draft");
 
+// 8. Een ingepland antwoord (Uitgesteld versturen, map Gepland) hoort bij zijn
+// gesprek (van = de ontvangers, zoals inhoud.js ze invult) en telt als
+// antwoord. Vorm uit het echte postvak (2026-12-15): de lijst van boxType
+// "scheduled" geeft realBox "scheduled", hasreply 0, allowreply 0, een
+// onderwerp met Re:, en als `date` het vertrek ("2026-12-16 07:30"), dus
+// later dan het bericht waarop het antwoordt.
+{
+  const { ingepland, laatsteVerstuurd } = require("../gesprekken/logica.js");
+  d = maakDraden([
+    m("inbox", "Bo Mertens", "Uitstap vrijdag", "2026-12-15 16:00"),
+    m("scheduled", "Bo Mertens", "Re: Uitstap vrijdag", "2026-12-16 07:30"),
+  ]);
+  assert.equal(d.length, 1, "ingepland antwoord in hetzelfde gesprek");
+  assert.equal(d[0].laatste.box, "scheduled");
+  assert.ok(ingepland(d[0]));
+  assert.equal(laatsteVerstuurd(d[0].berichten).box, "inbox");
+  // Ook een vertrek over een paar weken (binnen de 45 dagen) blijft erbij.
+  d = maakDraden([
+    m("inbox", "Bo Mertens", "Uitstap vrijdag", "2026-12-15 16:00"),
+    m("scheduled", "Bo Mertens", "Re: Uitstap vrijdag", "2027-01-05 08:00"),
+  ]);
+  assert.equal(d.length, 1);
+  assert.ok(ingepland(d[0]));
+  // Zonder ingepland bericht: gewoon te beantwoorden.
+  d = maakDraden([m("inbox", "Bo Mertens", "Uitstap vrijdag", "2026-12-15 16:00")]);
+  assert.ok(!ingepland(d[0]));
+  // Een concept en een ingepland bericht na elkaar: Beantwoorden gaat nog
+  // altijd over het laatste echte bericht.
+  assert.equal(laatsteVerstuurd([
+    m("inbox", "Bo Mertens", "x", "2026-12-15 16:00"),
+    m("scheduled", "Bo Mertens", "Re: x", "2026-12-16 07:30"),
+    m("draft", "Bo Mertens", "Re: x", "2026-12-15 17:00"),
+  ]).box, "inbox");
+}
+
 // Nieuwste draad eerst.
 d = maakDraden([
   m("inbox", "A B", "oud onderwerp", "2026-11-01 10:00"),
