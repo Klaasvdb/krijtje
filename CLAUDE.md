@@ -22,6 +22,7 @@ node test/herinnering.test.cjs
 node test/afdrukdienst.test.cjs
 node test/verbeteren.test.cjs
 node test/wordpdf.test.cjs
+node test/skore.test.cjs
 ```
 
 End-to-end tests (Python + Playwright, real Chrome via `channel="chrome"`, against a local fake server with made-up data):

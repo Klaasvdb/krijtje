@@ -55,13 +55,19 @@ def resultaat(methode, p):
     if methode == "getNavigation":
         return {"navigation": [{"raw": "Mijn lesgroepen", "crum": {"ids": [86]}, "children": [
             {"raw": "WIS 4B/4C", "crum": {"ids": [86, -1, 9100]},
+             "data": [{"coursename": "Wiskunde", "data": {"userID": USER, "courseID": 3001, "ownerID": USER}}]}]},
+            # Een boek uit een ander model: dezelfde namen, andere id's (gezien 2026-12-15).
+            {"raw": "Mijn lesgroepen", "crum": {"ids": [88]}, "children": [
+            {"raw": "WIS 5A", "crum": {"ids": [88, -1, 9200]},
              "data": [{"coursename": "Wiskunde", "data": {"userID": USER, "courseID": 3001, "ownerID": USER}}]}]}]}
     if methode == "init":
         stroom = [{"r": "clavg_all", "c": "naam", "v": "Gemiddelde"}]
         for kid, (naam, _) in KLASSEN.items():
             stroom.append({"r": f"clavg_{kid}", "c": "naam", "v": naam})
             stroom += [{"r": f"pupil_{pid}_9100", "c": "naam", "v": f"{i + 1}. {n}"} for i, pid, k, n in leerlingen() if k == kid]
-        return {"reports": [{"id": 994, "name": "Tussentijds Rapport 1 - DW1 in %", "open": 1, "timestamp": "2026-12-18T10:00:00"}],
+        ander = str(p[3][0]) == "88"
+        return {"reports": [{"id": 992 if ander else 994, "name": "Tussentijds Rapport 1 - DW1 in %", "open": 1, "timestamp": "2026-12-18T10:00:00"},
+                            {"id": 1120 if ander else 1010, "name": "R3-T", "open": 1, "timestamp": "2026-12-18T10:00:00"}],
                 "periods": [{"id": 566, "name": "DW1", "fullname": "Dagelijks werk 1"}], "left_0": {"stream": stroom}}
     if methode == "getEvaluations":
         return {"head": [{"refID": t[0], "evaluationID": t[0], "title": t[1], "date": t[2], "max": t[3], "component": "DW"} for t in TOETSEN],
@@ -146,6 +152,7 @@ body {{ margin: 0; font: 13px "Open Sans", "Segoe UI", Arial, sans-serif; color:
 </div>
 <script>window.__x={{"initialScope":{{"user":{{"id":"1_{user}_0"}}}}}};globalThis.KrijtjeAan=async()=>true;</script>
 <script src="/ext/skore/zoom.js"></script>
+<script src="/ext/skore/logica.js"></script>
 <script src="/ext/skore/commentaar.js"></script>
 </body></html>"""
 

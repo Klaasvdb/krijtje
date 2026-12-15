@@ -205,7 +205,14 @@
     venster.querySelector(".kr-sk__sluit").addEventListener("click", sluit);
     venster.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); sluit(); } });
     venster.querySelector(".kr-sk__boek").addEventListener("change", (e) => kiesBoek(staat.boeken[Number(e.target.value)]));
-    venster.querySelector(".kr-sk__rapport").addEventListener("change", (e) => kiesRapport(e.target.value));
+    venster.querySelector(".kr-sk__rapport").addEventListener("change", async (e) => {
+      const id = e.target.value;
+      await kiesRapport(id);
+      // Onthouden voor de volgende klas, ook na het herladen bij het sluiten.
+      if (staat.rapport && String(staat.rapport.id) === id) {
+        try { sessionStorage.setItem("kr-sk-rapport", JSON.stringify(KrijtjeSkore.keuze(staat.rapport))); } catch (_) { /* leeg */ }
+      }
+    });
     venster.querySelector(".kr-sk__alles").addEventListener("click", () => allesBewaren());
     venster.querySelector(".kr-sk__beheerknop").addEventListener("click", () => toonBeheer(venster.querySelector(".kr-sk__beheer").hidden));
 
@@ -274,6 +281,11 @@
     if (!rapporten.length) { zetStatus("Dit puntenboek heeft geen rapporten.", true); return; }
     const open = rapporten.filter((r) => Number(r.open));
     const kandidaten = open.length ? open : [rapporten[rapporten.length - 1]];
+    // Koos je in een vorige klas zelf een rapport, dan dat.
+    let gekozen = null;
+    try { gekozen = JSON.parse(sessionStorage.getItem("kr-sk-rapport")); } catch (_) { /* leeg */ }
+    const zelfde = rapporten[KrijtjeSkore.plaats(rapporten, gekozen)];
+    if (zelfde) kandidaten.splice(0, kandidaten.length, zelfde);
     for (const r of kandidaten) {
       sel.value = String(r.id);
       await kiesRapport(String(r.id));

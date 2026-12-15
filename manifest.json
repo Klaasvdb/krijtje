@@ -94,11 +94,25 @@
       "js": [
         "instellingen/aan.js",
         "skore/zoom.js",
+        "skore/periode-aan.js",
+        "skore/logica.js",
         "skore/commentaar.js"
       ],
       "css": [
         "skore/skore.css"
       ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.smartschool.be/modules/Skore/gradebook.php*"
+      ],
+      "js": [
+        "skore/logica.js",
+        "skore/periode.js"
+      ],
+      "world": "MAIN",
+      "all_frames": true,
       "run_at": "document_idle"
     },
     {
