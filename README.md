@@ -79,7 +79,10 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
     groen en bovenaan, met de knop **Bericht afmaken**.
   - een antwoord dat je inplande (uitgesteld versturen) telt al als antwoord:
     het gesprek verdwijnt uit Te beantwoorden en krijgt het label **Ingepland**.
-    Schrap je het ingeplande bericht, dan komt het gesprek terug.
+    Schrap je het ingeplande bericht, dan komt het gesprek terug. Het label zegt
+    wanneer het vertrekt; het gesprek zelf blijft in de lijst op de datum van het
+    laatste bericht dat er al is. Verwijder je het gesprek, dan zegt Krijtje eerst
+    dat het ingeplande bericht niet meer verstuurd wordt.
   - wil je dat niet, zet dan **Gesprekken: Te beantwoorden** uit in het menu van
     Krijtje: dan verdwijnen het vak en de filter, de rest van Gesprekken blijft.
 

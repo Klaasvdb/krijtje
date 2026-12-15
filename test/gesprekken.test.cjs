@@ -108,6 +108,31 @@ assert.equal(metConcept.laatste.box, "draft");
   ]).box, "inbox");
 }
 
+// 9. Een ingepland antwoord houdt zijn gesprek niet bovenaan tot het vertrekt:
+// in de lijst telt het nieuwste bericht dat er al is.
+{
+  const { ingepland, eersteIngepland, lijstDatum } = require("../gesprekken/logica.js");
+  d = maakDraden([
+    m("inbox", "Bo Mertens", "Uitstap vrijdag", "2026-12-10 16:00"),
+    m("scheduled", "Bo Mertens", "Re: Uitstap vrijdag", "2027-01-05 08:00"),
+    m("inbox", "Cis Claes", "Lokaal dinsdag", "2026-12-14 09:00"),
+  ]);
+  assert.deepEqual(d.map((x) => x.onderwerp), ["Lokaal dinsdag", "Uitstap vrijdag"]);
+  assert.equal(lijstDatum(d[1]), "2026-12-10 16:00");
+  assert.equal(eersteIngepland(d[1]).datum, "2027-01-05 08:00");
+  assert.equal(eersteIngepland(d[0]), null);
+  // Alleen een ingepland bericht: dan zijn eigen datum.
+  d = maakDraden([m("scheduled", "Bo Mertens", "Uitnodiging feest", "2027-01-05 08:00")]);
+  assert.equal(lijstDatum(d[0]), "2027-01-05 08:00");
+  // Verder weg ingepland dan een gesprek stil mag vallen: nog altijd dit gesprek.
+  d = maakDraden([
+    m("inbox", "Bo Mertens", "Uitstap vrijdag", "2026-12-10 16:00"),
+    m("scheduled", "Bo Mertens", "Re: Uitstap vrijdag", "2027-03-15 08:00"),
+  ]);
+  assert.equal(d.length, 1);
+  assert.ok(ingepland(d[0]));
+}
+
 // Nieuwste draad eerst.
 d = maakDraden([
   m("inbox", "A B", "oud onderwerp", "2026-11-01 10:00"),

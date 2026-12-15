@@ -29,6 +29,7 @@ End-to-end tests (Python + Playwright, real Chrome via `channel="chrome"`, again
 
 ```
 python test/documenten-e2e/verkenner_test.py [--zichtbaar] [--prent docs/verkenner.png]
+python test/gesprekken-e2e/gesprekken_test.py   # made-up mailbox; planned replies (map Gepland), nothing is sent
 python test/reserveren-e2e/reserveren_test.py [--prent docs/reserveren.png]
 python test/samenvoegen-e2e/samenvoegen_test.py [--prent docs/samenvoegen.png]
 python test/herinnering-e2e/herinnering_test.py [--prent docs/herinnering.png]   # sends nothing; "sent" messages land in nepserver.U["berichten"]

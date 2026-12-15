@@ -42,7 +42,7 @@ const KrijtjeUitleg = (() => {
   const uitleg = {
     // ===================== Gesprekken =====================
     gesprekken: {
-      titel: "Gesprekken", editie: 1,
+      titel: "Gesprekken", editie: 2,
       stappen: [
         {
           kop: "Je berichten als gesprekken",
@@ -58,7 +58,7 @@ const KrijtjeUitleg = (() => {
         },
         {
           kop: "Te beantwoorden staat bovenaan",
-          tekst: "Wat jou bij naam aanspreekt en nog geen antwoord kreeg, staat bovenaan de lijst. Een vraag zet het hoger; het kruisje haalt het weg.",
+          tekst: "Wat jou bij naam aanspreekt en nog geen antwoord kreeg, staat bovenaan de lijst. Een vraag zet het hoger; het kruisje haalt het weg. Plande je al een antwoord in, dan staat het er niet meer bij en zie je Ingepland.",
           prent: {
             html: raam("left:18%;top:12px;width:64%;height:176px",
               op(0, 4, t("&nbsp;&nbsp;Te beantwoorden", "kn-vet kn-grijs"))

@@ -80,7 +80,10 @@ function maakDraden(berichten) {
     for (const b of groep) {
       const wie = new Set(deelnemers(b.van));
       const t = tijd(b.datum);
-      const binnen = (d) => t - d.tot <= GAT_DAGEN * 86400000;
+      // Een ingepland antwoord draagt de datum waarop het vertrekt. Dat mag
+      // over drie maanden zijn: de stilte is dan gekozen, niet gevallen.
+      const gepland = b.box === "scheduled" && isAntwoord(b.onderwerp);
+      const binnen = (d) => gepland || t - d.tot <= GAT_DAGEN * 86400000;
       let thuis = null;
       for (let i = open.length - 1; i >= 0 && !thuis; i--) {
         if (binnen(open[i]) && [...wie].some((w) => open[i].wie.has(w))) thuis = open[i];
@@ -119,7 +122,7 @@ function maakDraden(berichten) {
     d.bijlage = d.berichten.some((b) => b.bijlage);
     d.id = d.berichten.map((b) => b.box[0] + b.id).join("-");
   }
-  draden.sort((a, b) => b.tot - a.tot);
+  draden.sort((a, b) => tijd(lijstDatum(b)) - tijd(lijstDatum(a)));
   return draden;
 }
 
@@ -183,6 +186,20 @@ function ingepland(draad) {
   return (draad && draad.berichten || []).some((b) => b.box === "scheduled");
 }
 
+// De datum van een gesprek in de lijst: die van het nieuwste bericht dat er al
+// is. Een ingepland bericht draagt het moment waarop het vertrekt; telde dat
+// mee, dan stond zijn gesprek tot dan bovenaan, onder de kop Later. Staat er
+// niets anders in (een nieuw bericht dat je inplande), dan wel die datum.
+function lijstDatum(draad) {
+  const b = [...draad.berichten].reverse().find((x) => x.box !== "scheduled") || draad.laatste;
+  return (b && b.datum) || "";
+}
+
+// Het eerste ingeplande bericht van een gesprek: dat vertrekt eerst.
+function eersteIngepland(draad) {
+  return draad.berichten.find((b) => b.box === "scheduled") || null;
+}
+
 // Het nieuwste bericht dat echt verstuurd of ontvangen is: beantwoorden en
 // doorsturen gaan daarover, niet over een concept of een ingepland bericht
 // dat erachter staat.
@@ -190,6 +207,6 @@ function laatsteVerstuurd(berichten) {
   return [...berichten].reverse().find((b) => b.box !== "draft" && b.box !== "scheduled") || berichten[berichten.length - 1];
 }
 
-const DradenLogica = { maakDraden, normOnderwerp, deelnemers, GAT_DAGEN, datumGroep, naamSleutel, rolVan, bevatVraag, ingepland, laatsteVerstuurd };
+const DradenLogica = { maakDraden, normOnderwerp, deelnemers, GAT_DAGEN, datumGroep, naamSleutel, rolVan, bevatVraag, ingepland, eersteIngepland, lijstDatum, laatsteVerstuurd };
 if (typeof module !== "undefined") module.exports = DradenLogica;
 if (typeof globalThis !== "undefined") globalThis.DradenLogica = DradenLogica;

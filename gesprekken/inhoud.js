@@ -25,7 +25,7 @@
   if (!mappenEl || !mappenTd || document.getElementById("sd-schakel")) return;
   globalThis.KrijtjeNieuw?.("gesprekken");
 
-  const { maakDraden, datumGroep, rolVan, bevatVraag, ingepland, laatsteVerstuurd } = globalThis.DradenLogica;
+  const { maakDraden, datumGroep, rolVan, bevatVraag, ingepland, eersteIngepland, lijstDatum, laatsteVerstuurd } = globalThis.DradenLogica;
 
   // ---------- de dispatcher ----------
 
@@ -492,7 +492,7 @@
     onbeantwoord: (d) => d.laatste.box === "inbox" && !d.laatste.beantwoord && d.laatste.antwoordbaar && !ingepland(d),
     voorstel: (d) => !!voorstelVan(d),
   };
-  const tijd = (d) => d.laatste.datum || "";
+  const tijd = lijstDatum; // een ingepland antwoord telt pas mee als het weg is
   const SORTEER = {
     nieuw: null,
     oud: (a, b) => tijd(a).localeCompare(tijd(b)),
@@ -574,8 +574,9 @@
     return r && (r.rol === "aan" || r.rol === "cc") ? r : null;
   }
   // De datum van een bericht in Gepland is wanneer het vertrekt.
-  function ingeplandChip(b) {
-    const c = el("span", "sd-rol sd-rol--ingepland", "Ingepland");
+  // In de lijst staat dat erbij; in het gesprek staat het al in de kop.
+  function ingeplandChip(b, metDatum) {
+    const c = el("span", "sd-rol sd-rol--ingepland", "Ingepland" + (metDatum && b && b.datum ? " · " + kortDatum(b.datum) : ""));
     c.title = "Je antwoord is ingepland" + (b && b.datum ? " en vertrekt " + b.datum : " en vertrekt later") +
       ". Het staat in Gepland; schrap je het daar, dan staat het gesprek weer bij Te beantwoorden.";
     return c;
@@ -677,7 +678,7 @@
     let groep = null;
     for (const d of draden) {
       if (opDatum) {
-        const g = datumGroep(d.laatste.datum);
+        const g = datumGroep(lijstDatum(d));
         if (g.sleutel !== groep) {
           groep = g.sleutel;
           lijstEl.append(el("div", "sd-groepkop", g.naam));
@@ -709,12 +710,12 @@
       }
 
       const r1 = el("div", "modern-message__content__row");
-      r1.append(naam, el("div", "modern-message__date", kortDatum(d.laatste.datum)));
+      r1.append(naam, el("div", "modern-message__date", kortDatum(lijstDatum(d))));
       const r2 = el("div", "modern-message__content__row");
       const v = voorstelVan(d);
       if (v) iconen.prepend(rolChip(v));
       else if (l.box === "draft") iconen.prepend(el("span", "sd-rol sd-rol--concept", "Concept"));
-      else if (ingepland(d)) iconen.prepend(ingeplandChip(d.berichten.find((b) => b.box === "scheduled")));
+      else if (ingepland(d)) iconen.prepend(ingeplandChip(eersteIngepland(d), true));
       r2.append(el("div", "modern-message__subject", d.onderwerp), iconen);
       const inhoud = el("div", "modern-message__content");
       inhoud.append(r1, r2);
@@ -824,6 +825,8 @@
         g.berichtenEl.insertBefore(kt.kaart, volgende);
       }
       kt.b = b;
+      // De ontvangers van een concept of een ingepland bericht komen later binnen.
+      if (kt.aanlijn) kt.aanlijn.textContent = "Aan: " + namen(b.van).join(", ");
       zetOpen(kt, !staat.dicht.has(sleutel));
     }
     for (const [k, kt] of g.kaarten) if (!nu.has(k)) { kt.kaart.remove(); g.kaarten.delete(k); }
@@ -848,8 +851,9 @@
     if (b.box === "scheduled") rij.append(ingeplandChip(b));
     rij.append(el("div", "msgHeaderVal sd-bdatum", b.datum));
     kop.append(rij);
-    if (eigen) kop.append(el("div", "msgHeaderVal sd-aanlijn", "Aan: " + namen(b.van).join(", ")));
-    const kt = { kaart, kop, lijf: null, b, open: false };
+    const aanlijn = eigen ? el("div", "msgHeaderVal sd-aanlijn", "Aan: " + namen(b.van).join(", ")) : null;
+    if (aanlijn) kop.append(aanlijn);
+    const kt = { kaart, kop, aanlijn, lijf: null, b, open: false };
     const wissel = () => {
       const open = !kt.open;
       if (open) { staat.open.add(sleutel); staat.dicht.delete(sleutel); } else { staat.open.delete(sleutel); staat.dicht.add(sleutel); }
@@ -1627,7 +1631,13 @@
   async function verwijder(berichten) {
     if (!berichten.length) return;
     const wat = berichten.length === 1 ? `het bericht "${berichten[0].onderwerp || ""}"` : `${berichten.length} berichten`;
-    if (!confirm(`Wil je ${wat} verwijderen? Het gaat naar de prullenmand.`)) return;
+    // Een ingepland antwoord hoort bij het gesprek en gaat dus mee weg. Dat
+    // betekent dat het nooit vertrekt, en dat zeggen we erbij.
+    const plan = berichten.filter((b) => b.box === "scheduled").length;
+    const let_op = !plan ? "" : "\n\nLet op: " + (berichten.length === 1 ? "dit bericht is ingepland en wordt dan niet verstuurd."
+      : plan === 1 ? "daar zit een ingepland bericht bij, en dat wordt dan niet verstuurd."
+        : `daar zitten ${plan} ingeplande berichten bij, en die worden dan niet verstuurd.`);
+    if (!confirm(`Wil je ${wat} verwijderen? Het gaat naar de prullenmand.` + let_op)) return;
     let n = 0;
     for (const b of berichten) {
       statusEl.textContent = `Verwijderen: ${++n} van ${berichten.length}...`;
@@ -1687,10 +1697,11 @@
     switch (soort) {
       case "reply": if (b.box === "inbox" && b.antwoordbaar) opstellen(b, 1); else statusEl.textContent = "Op dit bericht kan je niet antwoorden."; break;
       case "replyall": if (b.box === "inbox" && b.antwoordbaar) opstellen(b, 2); else statusEl.textContent = "Op dit bericht kan je niet antwoorden."; break;
-      case "forward": opstellen(b, 3); break;
+      // Een ingepland bericht is nog niet weg: niets om door te sturen of toe te voegen.
+      case "forward": if (b.box === "scheduled") statusEl.textContent = "Een ingepland bericht kan je nog niet doorsturen."; else opstellen(b, 3); break;
       case "print": afdrukken(b); break;
       case "archive": archiveer([b]); break;
-      case "lvs": brug("lvs", [b.id]); break;
+      case "lvs": if (b.box === "scheduled") statusEl.textContent = "Een ingepland bericht kan nog niet naar het LVS."; else brug("lvs", [b.id]); break;
       case "drop": verwijder([b]); break;
       case "move": snelmenu(r.right + 4, r.top, menuItems([b], null).filter((it) => it === "-" || it.kop || it.verplaats)); break;
       default: break;
