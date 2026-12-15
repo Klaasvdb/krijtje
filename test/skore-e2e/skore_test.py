@@ -179,6 +179,25 @@ def main() -> None:
         expect(pg.locator(".kr-sk")).to_have_count(0, timeout=5000)
         assert nepserver.BEWAARD[lln[4][1]] == "Vlak voor het sluiten." and len(vragen) == n
         print("ok  sluiten bewaart wat nog wachtte")
+
+        # 9. Een zelf gekozen rapport blijft staan in een ander boek, ook met een
+        #    andere id, en na sluiten (dat herlaadt de pagina).
+        pg.locator(".kr-sk-knop").click()
+        status, rapport, boek = pg.locator(".kr-sk__status"), pg.locator(".kr-sk__rapport"), pg.locator(".kr-sk__boek")
+        expect(status).to_contain_text("leerlingen", timeout=10000)
+        expect(rapport).to_have_value("994")  # niets gekozen: het eerste open rapport
+        rapport.select_option("1010")
+        expect(status).to_contain_text("leerlingen", timeout=10000)
+        boek.select_option("1")
+        expect(rapport).to_have_value("1120", timeout=10000)
+        expect(status).to_contain_text("leerlingen", timeout=10000)
+        pg.locator(".kr-sk__sluit").click()
+        expect(pg.locator(".kr-sk")).to_have_count(0, timeout=5000)
+        pg.wait_for_load_state()
+        pg.locator(".kr-sk-knop").click()
+        expect(rapport).to_have_value("1120", timeout=10000)
+        expect(status).to_contain_text("leerlingen", timeout=10000)
+        print("ok  gekozen rapport blijft staan in een ander boek")
         browser.close()
     srv.shutdown()
     print("skore e2e: alles in orde")

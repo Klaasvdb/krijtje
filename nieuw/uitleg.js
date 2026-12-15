@@ -445,6 +445,23 @@ const KrijtjeUitleg = (() => {
         },
       ],
     },
+    // ===================== Skore: gekozen periode =====================
+    skorePeriode: {
+      titel: "Skore: je periode blijft staan", editie: 1,
+      stappen: [
+        {
+          kop: "Examen blijft Examen",
+          tekst: "Kies bovenaan in Skore een periode of een rapport. Open je daarna een andere klas, dan staat die keuze er nog, in plaats van weer Dagelijks werk.",
+          prent: {
+            html: raam("left:2%;top:8px;width:26%;height:184px", `<div id="sp-k1" class="kn-rij kn-licht">${t("4B")}</div><div id="sp-k2" class="kn-rij">${t("5A")}</div>`)
+              + raam("left:30%;top:8px;width:68%;height:184px", `<div class="kn-balk">Evaluaties · <span id="sp-p">Dagelijks werk 1</span></div>` + lijnen(90, 80, 85, 75, 88, 70))
+              + menu(42, 34, ["DW1: Dagelijks werk 1", `<span id="sp-ex">EX1: Examen Kerst</span>`], "sp-menu"),
+            film: [[300, "muis", 52, 20], [1000, "klik"], [1100, "aan", "#sp-menu"], [1700, "muis", 52, 66], [2400, "klik", "#sp-ex"], [2500, "uit", "#sp-menu"], [2550, "tekst", "#sp-p", "Examen Kerst"],
+              [3300, "muis", 10, 50], [4000, "klik", "#sp-k2"], [4050, "-", "#sp-k1", "kn-licht"], [4050, "+", "#sp-k2", "kn-licht"]],
+          },
+        },
+      ],
+    },
     // ===================== Uploadzone =====================
     // Eén uitleg voor alles wat Krijtje in de Uploadzone doet: Alles als één
     // PDF, Herinnering en Verbeteringen uploaden (instellingen/uploadzone.js).
@@ -534,7 +551,7 @@ const KrijtjeUitleg = (() => {
   };
 
   // De volgorde als er op één pagina meer dan één uitleg klaarstaat.
-  const volgorde = ["gesprekken", "opstellen", "afdrukdienst", "documenten", "samenvoegen", "wordpdf", "uploadzone", "reserveren", "skoreCommentaar"];
+  const volgorde = ["gesprekken", "opstellen", "afdrukdienst", "documenten", "samenvoegen", "wordpdf", "uploadzone", "reserveren", "skorePeriode", "skoreCommentaar"];
   return { uitleg, volgorde };
 })();
 

@@ -370,6 +370,15 @@ eerst een uploadmap.
 - Zonder dat schuift het puntenboek bij sommige zoomstanden onder de boom, een
   halve pagina naar beneden.
 
+**Je gekozen periode blijft staan**
+
+- Kies bovenaan een periode (bv. *Examen Kerst*) of een rapport, en open een
+  andere klas: je keuze staat er nog. Skore springt anders telkens terug naar
+  de periode die de school actief zette, zoals *Dagelijks werk*.
+- Ook tussen jaren met een eigen lijst periodes: Krijtje zoekt dan dezelfde
+  korte naam (`EX1`). Heeft een klas die periode niet, dan kiest Skore zelf.
+- Het geldt voor dit tabblad. In een nieuw tabblad begint Skore weer gewoon.
+
 **Vakcommentaar met alle punten**
 
 - De knop **Vakcommentaar** linksboven, boven de klassenboom, opent een venster
@@ -390,6 +399,7 @@ eerst een uploadmap.
   **Alles bewaren**. Sluiten of van rapport wisselen bewaart eerst wat nog
   wachtte.
 - Een gesloten rapport toon je alleen.
+- Koos je zelf een rapport, dan opent de volgende klas op datzelfde rapport.
 
 **Voorbeeldcommentaren, op maat van de leerling**
 
@@ -551,7 +561,7 @@ eerst een uploadmap.
 
 - Elke functie heeft een eigen schakelaar: Gesprekken, Berichten schrijven in het venster, Afdrukdienst,
   Documentenverkenner, Alles als één PDF, Word als pdf, de herinnering en de verbeteringen in de Uploadzone,
-  Skore-Vakcommentaar, de zoomreparatie van Skore, Reserveren en de
+  Skore-Vakcommentaar, de zoomreparatie van Skore, de gekozen periode in Skore, Reserveren en de
   aanwezigheidsmelding.
 - Standaard staat alles aan.
 - Een wijziging geldt vanaf het volgende laden van de pagina; de knop
@@ -723,7 +733,8 @@ Elke functie staat in een eigen map, zodat ze apart aan en uit kan.
   de browser om, met pdf-lib.
 - `herinnering/`: in de Uploadzone wie nog niets indiende een bericht sturen.
 - `verbeteren/`: in de Uploadzone een map met verbeterde pdf's bij de juiste leerlingen zetten.
-- `skore/`: de schikking van het puntenboek en het venster Vakcommentaar.
+- `skore/`: de schikking van het puntenboek, de gekozen periode die blijft
+  staan (`periode.js`) en het venster Vakcommentaar.
 - `reserveren/`: lokalen en materiaal reserveren in één tabel.
 - `aanwezigheid/`: de aanwezigheidsmelding (achtergrondproces).
 - `nieuw/`: Nieuw in Krijtje. `uitleg.js` is de inhoud (per functie de stappen
@@ -753,6 +764,7 @@ een uittreksel van Smartschools eigen stijl.
   - `node test/afdrukdienst.test.cjs`
   - `node test/verbeteren.test.cjs`
   - `node test/wordpdf.test.cjs`
+  - `node test/skore.test.cjs`
 - **In Chrome tegen een nepserver** (Python, Playwright):
   - Verkenner: `python test/documenten-e2e/verkenner_test.py`
   - Reserveren: `python test/reserveren-e2e/reserveren_test.py`
