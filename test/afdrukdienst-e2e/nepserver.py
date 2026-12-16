@@ -38,9 +38,26 @@ PROFIELEN = [
     {"id": "5f0c7a1e-0000-4000-8000-000000000002", "name": "Toets recto-verso", "isDefault": True, "printSettings": instellingen(staples="top-left")},
     {"id": "5f0c7a1e-0000-4000-8000-000000000003", "name": "Kleur, zelf", "printSettings": instellingen(color="color", responsibility="self")},
 ]
+# Wat de school toelaat, zoals in de pagina van het afdrukcentrum (printSettings en printSettingPossibleValues).
+WAARDEN = {"back-page": "yes no", "booklet": "yes no", "color": "color black-and-white", "confidential": "yes no", "double-sided": "yes no",
+           "front-page": "yes no", "paper-format": "A3 A4", "payment": "bill free", "perforation": "yes no", "responsibility": "self school",
+           "sort-order": "collate-on collate-off", "split-by-class": "yes no", "staples": "top-left no", "location": "HOOFD BIJ"}
+SCHOOL = {"printSettings": [{**s, "value": "" if s["id"] == "responsibility" else s["value"]} for s in instellingen()],
+          "printSettingPossibleValues": [{"possibleValueId": f"{k}-{w}", "id": k, "type": "fixed" if k == "location" else "global", "value": w, "isVisible": True}
+                                         for k, v in WAARDEN.items() for w in v.split()]}
+# Klassen, groepen en leerlingen die je kan opzoeken: (id, type, naam, icoon, omschrijving)
+ZOEKBAAR = [("77_700_0", "user", "Claes Bram", "77_0a1b2c3d-foto", ""), ("77_640", "group", "LK 4B", "users2", "LK 4B"),
+            ("77_620", "group", "4B", "briefcase", "4B"), ("77_610", "group", "Wiskunde 4B", "star_green", ""), ("77_1_0", "user", "PEETERS Ann", "77_foto", "")]
+
+
+def js_tekst(o):
+    """Json in een js-tekst zoals Smartschool ze schrijft: elk leesteken als \\uXXXX."""
+    return re.sub(r"[^a-zA-Z0-9]", lambda m: f"\\u{ord(m[0]):04X}", json.dumps(o))
+
+
 # Mijn groepen: (id, naam, aantal leden)
 GROEPEN = [("77_610", "Wiskunde 4B", 22), ("77_612", "Wiskunde 5A", 18), ("77_614", "Vakgroep wiskunde", 7), ("77_616", "Wiskunde 10C", 3)]
-LEDEN = {g: n for g, _, n in GROEPEN}
+LEDEN = {**{g: n for g, _, n in GROEPEN}, "77_620": 21, "77_640": 9}
 # Eerdere opdrachten (alleen wat Krijtje leest: de groepen en hun aantal).
 OPDRACHTEN = [{"id": "oud-1", "persons": {"includeCopyForMyself": False, "extraCopies": [], "recipients": [
     {"type": "group", "numberOfCopies": 5, "entity": {"identifier": "77_614", "id": 614, "platformId": 77, "name": "Vakgroep wiskunde", "type": "group", "icon": "star_green"}}]}}]
@@ -50,6 +67,7 @@ UPLOADS: dict[str, list] = {}
 SELECTIES: list[str] = []
 TRAAG = [0.0]  # seconden dat een upload duurt; een test zet dit hoger
 AAN = ["true"]
+UITZONDERING = [None]  # (code, besteld) bij het plaatsen
 FOUT_NA_BESTELLEN = [False]  # bestelt wel, maar antwoordt met een fout (verbinding weg)
 
 
@@ -59,6 +77,10 @@ def svg(naam):
         "printer": '<path d="M6 2h12v6H6z" fill="#fff" stroke="#555"/><path d="M2 8h20v10H2z" fill="#777"/><path d="M6 14h12v8H6z" fill="#fff" stroke="#555"/>',
         "mime_pdf": '<path d="M5 1h12l4 4v18H5z" fill="#eef1f5" stroke="#aaa"/><path d="M2 10h14v8H2z" fill="#d32020"/>',
         "star_green": '<path d="M12 2l3 7 7 .6-5.4 4.8 1.7 7.1L12 17.7l-6.3 3.8 1.7-7.1L2 9.6 9 9z" fill="#57d31a"/>',
+        "briefcase": '<path d="M2 8h20v13H2z" fill="#a5682a"/><path d="M8 8V4h8v4" fill="none" stroke="#a5682a" stroke-width="2"/>',
+        "users2": '<circle cx="8" cy="8" r="4" fill="#3c8ad8"/><circle cx="16" cy="8" r="4" fill="#7ab648"/><path d="M2 21c0-9 12-9 12 0zM11 21c0-9 12-9 12 0z" fill="#8aa"/>',
+        "user1": '<circle cx="12" cy="8" r="5" fill="#e3b58f"/><path d="M3 22c0-11 18-11 18 0z" fill="#3c8ad8"/>',
+        "find": '<circle cx="10" cy="10" r="6" fill="none" stroke="#777" stroke-width="3"/><path d="M15 15l6 6" stroke="#777" stroke-width="3"/>',
         "checkmark": '<path d="M2 13l3-3 4 4L19 4l3 3L9 20z" fill="#57d31a"/>',
         "arrow_green_upload": '<path d="M12 2l8 9h-5v7H9v-7H4z" fill="#4caf2a"/><path d="M4 20h16v2H4z" fill="#4caf2a"/>',
     }
@@ -110,6 +132,13 @@ class H(http.server.BaseHTTPRequestHandler):
         pad = urllib.parse.urlparse(self.path).path
         if pad == "/printing-center/overview":
             return self._z(PAGINA.format(aan=AAN[0]), "text/html")
+        if pad == "/printing-center":
+            return self._z(f"<script>f(JSON.parse('{js_tekst({'vars': {'config': SCHOOL}})}'))</script>", "text/html")
+        m = re.fullmatch(r"/userselect/api/v1/searchlisting/77/([\w-]+)/own", pad)
+        if m and m[1] in SELECTIES:
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)["searchString"][0].lower()
+            return self._z({"children": [{"id": i, "type": t, "name": n, "description": o, "icon": ic, "selectable": True, "addable": True,
+                                          "hasChildren": t == "user"} for i, t, n, ic, o in ZOEKBAAR if q in n.lower()], "users": []})
         if pad == "/printing-center/api/v1/print-presets/":
             return self._z(PROFIELEN)
         if pad == "/printing-center/api/v1/print-jobs/":
@@ -162,6 +191,11 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._z({"success": True})
         if pad == "/printing-center/api/v1/print-jobs/":
             body = json.loads(lijf)
+            if UITZONDERING[0]:
+                code, toch = UITZONDERING[0]
+                if toch:
+                    BESTELD.append(body)
+                return self._z({"printJobs": [{"id": f"nieuw-{len(BESTELD)}"}] if toch else [], "exceptions": {"0": {"languageCode": code}}})
             BESTELD.append(body)
             if FOUT_NA_BESTELLEN[0]:
                 return self._z({"error": "Bad Gateway"}, status=502)

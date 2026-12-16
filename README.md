@@ -177,13 +177,23 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
   - je **Mijn groepen**, met de groene ster zoals in Smartschools
     personenkiezer. Het vakje staat rechts; aangeduid kleurt het groen, met een vink.
     Het aantal staat al op het aantal leden; het is het totaal voor die groep;
+  - daaronder een **zoekveld** voor elke andere klas, groep of leerling. Wat je
+    kiest, komt als aangevinkte rij erboven te staan (een klas met haar aantal
+    leerlingen, een leerling met 1). Enter kiest de eerste treffer en bestelt niet;
   - je **printinstelling**: de afdrukprofielen uit je afdrukcentrum, in een
-    keuzelijst, met een korte samenvatting. Krijtje onthoudt je vorige keuze;
+    keuzelijst, met een korte samenvatting. Krijtje onthoudt je vorige keuze.
+    Net als Smartschools eigen venster stuurt Krijtje alleen de instellingen mee
+    die je school nu toont; een waarde in een oud profiel die niet meer bestaat,
+    wordt de standaard van je school;
   - de **leverdatum** (standaard de volgende werkdag om 8 u) en een
     **opmerking**.
 - **Bestellen** plaatst een echte opdracht op jouw naam. Uploadt het bestand
   nog, dan wacht de knop tot het klaar is. Er komt geen venster meer achteraf;
-  je ziet meteen wat er besteld is.
+  je ziet meteen wat er besteld is. Weigert het afdrukcentrum iets, dan zegt
+  Krijtje waarom, in de woorden van Smartschool.
+
+![Zoeken onder Mijn groepen: een klas en een leerling zijn al gekozen, de treffers voor "4b" staan onder het zoekveld](docs/afdrukdienst-zoeken.png)
+
 - Mijn groepen maak je in Smartschools eigen personenkiezer, onder Mijn groepen.
 - **Slepen kan overal**: laat een pdf los waar je wil op het afdrukcentrum, en
   het venster opent met dat bestand. Staat het venster al open, dan neemt heel

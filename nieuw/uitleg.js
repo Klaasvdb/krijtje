@@ -174,7 +174,7 @@ const KrijtjeUitleg = (() => {
 
     // ===================== Afdrukcentrum op één scherm =====================
     afdrukdienst: {
-      titel: "Afdrukcentrum", editie: 1,
+      titel: "Afdrukcentrum", editie: 2,
       stappen: [
         {
           kop: "Een afdrukopdracht op één scherm",
@@ -196,7 +196,7 @@ const KrijtjeUitleg = (() => {
         },
         {
           kop: "Voor jezelf en je groepen, met één klik",
-          tekst: "Voor jezelf staat bovenaan en werkt ook zonder groep. Je Mijn groepen vink je aan; het aantal staat al op het aantal leden.",
+          tekst: "Voor jezelf staat bovenaan en werkt ook zonder groep. Je Mijn groepen vink je aan; het aantal staat al op het aantal leden. Een andere klas, groep of leerling vind je met het zoekveld eronder.",
           prent: {
             html: raam("left:16%;top:12px;width:68%;height:176px",
               rij(t("Voor jezelf", "kn-vet") + "<i class='kn-lijn' style='opacity:0'></i>" + t("1", "kn-grijs") + "<i id='a2-v1' class='kn-vak'></i>", "", "height:28px")

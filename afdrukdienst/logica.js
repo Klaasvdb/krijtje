@@ -18,6 +18,16 @@
 //   → {children: [{id: "3589_6408", type: "group", name, icon: "star_green", ...}], users: []}.
 //   De leden van een groep: .../getlisting/<school>/<selectie>/group/<id> → {children: [], users: [...]}.
 // - Voorkeuren: GET /printing-center/api/v1/print-presets/ → [{id, name, isDefault, printSettings: [{id, value, ...}]}].
+// - Zoeken (2026-12-16): GET /userselect/api/v1/searchlisting/<school>/<selectie>/own?searchString=...
+//   (vanaf twee tekens) → {children: [...], users: []}, met klassen (icon
+//   "briefcase"), groepen ("users2", "star_green") én personen (type "user",
+//   id "<school>_<id>_0", icon is dan de foto) door elkaar in `children`.
+// - Een afdrukprofiel draagt veertien instellingen, ook verborgen. Smartschools
+//   eigen venster stuurt het niet zomaar door: het houdt alleen de zichtbare
+//   instellingen met een waarde die nog bestaat, en vult de rest aan met de
+//   standaard van de school. Die staan in de pagina van het afdrukcentrum
+//   (SMSC.vars.config.printSettings en printSettingPossibleValues). Stuur je een
+//   oud profiel ongefilterd, dan komt er een uitzondering terug.
 (function () {
   "use strict";
 
@@ -32,6 +42,26 @@
       uit.push({ id: String(g.id), naam: String(g.name || g.id) });
     }
     return uit.sort((a, b) => a.naam.localeCompare(b.naam, "nl", { numeric: true, sensitivity: "base" }));
+  }
+
+  // Klassen, groepen en personen uit het zoekantwoord. Jezelf staat al bovenaan
+  // het venster. Volgorde: klassen, dan groepen, dan personen, zoals ze komen.
+  function gevonden(antwoord, ik) {
+    const uit = [];
+    const gezien = new Set([String(ik)]);
+    for (const g of [...((antwoord && antwoord.children) || []), ...((antwoord && antwoord.users) || [])]) {
+      if (!g || !g.id || !["group", "user"].includes(g.type) || g.selectable === false || g.addable === false) continue;
+      const id = String(g.id);
+      if (gezien.has(id)) continue;
+      gezien.add(id);
+      const naam = String(g.name || id);
+      const groep = g.type === "group";
+      const icoon = !groep ? "user1" : /^[a-z][a-z0-9_]*$/.test(String(g.icon || "")) ? g.icon : "users2";
+      const uitleg = String(g.description || "");
+      uit.push({ id, naam, type: g.type, icoon, uitleg: uitleg === naam ? "" : uitleg });
+    }
+    const rang = (g) => (g.type === "user" ? 2 : g.icoon === "briefcase" ? 0 : 1);
+    return uit.map((g, i) => [g, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map(([g]) => g);
   }
 
   // Hoeveel leden telt een groep (het antwoord van .../group/<id>).
@@ -74,6 +104,66 @@
 
   // "3589_3938_0" → school 3589.
   const school = (id) => (String(id || "").match(/^(\d+)_/) || [])[1] || null;
+
+  // De instellingen van de school uit de pagina van het afdrukcentrum. Ze staan
+  // in een inline script: JSON.parse('\u007B\u0022vars\u0022...'). Null als ze er niet zijn.
+  function schoolInstellingen(html) {
+    for (const m of String(html || "").matchAll(/JSON\.parse\(\s*'([^']*)'\s*\)/g)) {
+      if (!m[1].includes("printSettingPossibleValues")) continue;
+      try {
+        const tekst = m[1].replace(/\\(u[0-9a-fA-F]{4}|.)/g, (_, x) => (x.length === 5 ? String.fromCharCode(parseInt(x.slice(1), 16)) : x));
+        const c = JSON.parse(tekst).vars.config;
+        if (Array.isArray(c.printSettings) && Array.isArray(c.printSettingPossibleValues)) {
+          return { instellingen: c.printSettings, waarden: c.printSettingPossibleValues };
+        }
+      } catch (_) { /* volgende */ }
+    }
+    return null;
+  }
+
+  const NAMEN = {
+    "back-page": "achterblad", booklet: "boekje", color: "kleur", confidential: "vertrouwelijk", "double-sided": "dubbelzijdig",
+    "front-page": "voorblad", location: "locatie", "paper-format": "papierformaat", payment: "betaling", perforation: "perforeren",
+    responsibility: "wie het afdrukt", "sort-order": "sorteren", "split-by-class": "opsplitsen per klas", staples: "nieten",
+  };
+
+  // De instellingen om mee te sturen: wat Smartschools eigen venster van een
+  // profiel maakt (zie bovenaan). `ontbreekt`: verplicht, maar zonder waarde.
+  // Kon `school` niet gelezen worden, dan alleen de zichtbare van het profiel.
+  function printInstellingen(voorkeur, school) {
+    const profiel = (voorkeur && voorkeur.printSettings) || [];
+    if (!school) return { lijst: profiel.filter((s) => s.isVisible !== false), ontbreekt: [] };
+    const lijst = [];
+    const ontbreekt = [];
+    for (const o of school.instellingen) {
+      if (!o.isVisible) continue;
+      const mag = school.waarden.filter((w) => w.id === o.id && w.isVisible);
+      if (!mag.length) continue;
+      const eigen = profiel.find((s) => s.id === o.id && mag.some((w) => w.value === s.value));
+      const verplicht = o.type === "global" || o.isRequired;
+      if (eigen) lijst.push(eigen);
+      else if (o.value || !verplicht) lijst.push({ id: o.id, name: o.name, type: o.type, value: o.value || null });
+      else ontbreekt.push(NAMEN[o.id] || String(o.name || o.id).replace(/%/g, ""));
+    }
+    return { lijst, ontbreekt };
+  }
+
+  // De bestandsnaam uit Content-Disposition. Een kop komt als latin1 binnen,
+  // ook als de server utf-8 stuurde: zonder omzetten wordt "ë" "Ã«".
+  function naamUit(kop) {
+    const k = String(kop || "");
+    const ster = k.match(/filename\*=UTF-8''([^;]+)/i);
+    if (ster) { try { return decodeURIComponent(ster[1].trim()); } catch (_) { /* verder */ } }
+    const m = k.match(/filename="([^"]+)"/i) || k.match(/filename=([^;]+)/i);
+    if (!m) return null;
+    const naam = m[1].trim();
+    try {
+      if (/^[\x00-\xff]*$/.test(naam)) {
+        return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(naam, (c) => c.charCodeAt(0)));
+      }
+    } catch (_) { /* dan was het echt latin1 */ }
+    return naam;
+  }
 
   // Welke voorkeur staat eerst geselecteerd: de vorige keuze, anders je standaard.
   function beginVoorkeur(voorkeuren, vorige) {
@@ -124,20 +214,21 @@
   // keuze: {voorMij, aantalMij, groepen: [{id, naam, aantal}], voorkeur, levering (Date), nu (Date)}
   function controleer(k) {
     if (!k.voorkeur) return "Kies een printinstelling.";
+    if ((k.ontbreekt || []).length) return `Je afdrukprofiel ${k.voorkeur.name} zegt niets over: ${k.ontbreekt.join(", ")}. Vul het aan in het afdrukcentrum, of kies een ander profiel.`;
     if (k.voorMij && !(geheel(k.aantalMij) >= 1)) return "Geef een aantal exemplaren voor jezelf.";
     for (const g of k.groepen || []) {
       if (!(geheel(g.aantal) >= 1)) return `Geef een aantal exemplaren voor ${g.naam}.`;
     }
-    if (!k.voorMij && !(k.groepen || []).length) return "Kies voor wie: jezelf, een groep of allebei.";
+    if (!k.voorMij && !(k.groepen || []).length) return "Kies voor wie: jezelf, een klas, een groep of een leerling.";
     if (!(k.levering instanceof Date) || isNaN(k.levering)) return "Kies een leverdatum.";
     if (k.levering < k.nu) return "De leverdatum ligt in het verleden.";
     return null;
   }
 
   // De body voor POST /printing-center/api/v1/print-jobs/.
-  function opdracht({ voorkeur, uploadDir, levering, opmerking, ik, voorMij, aantalMij, groepen }) {
+  function opdracht({ instellingen, uploadDir, levering, opmerking, ik, voorMij, aantalMij, groepen }) {
     return {
-      printSettings: voorkeur.printSettings,
+      printSettings: instellingen,
       comment: opmerking || "",
       uploadDir,
       deliveryDate: isoLokaal(levering),
@@ -145,7 +236,7 @@
         includeCopyForMyself: false,
         recipients: [
           ...(voorMij ? [{ type: "user", identifier: ik, numberOfCopies: geheel(aantalMij) }] : []),
-          ...(groepen || []).map((g) => ({ type: "group", identifier: g.id, numberOfCopies: geheel(g.aantal) })),
+          ...(groepen || []).map((g) => ({ type: g.type || "group", identifier: g.id, numberOfCopies: geheel(g.aantal) })),
         ],
         extraCopies: [],
       },
@@ -161,19 +252,32 @@
     return `${totaal} ${totaal === 1 ? "exemplaar" : "exemplaren"} van ${naam} (${delen.join(", ")}).`;
   }
 
-  // Het antwoord op het plaatsen: {printJobs: [...], exceptions: {...}}. Een
-  // uitzondering betekent dat een deel niet doorging.
+  // Het antwoord op het plaatsen: {printJobs: [...], exceptions: {id: {languageCode}}}.
+  // Smartschool toont de reden achter languageCode; dit zijn hun eigen zinnen
+  // (locales/nl/module_printing-center.json, http_error, 2026-12-16).
+  const REDENEN = {
+    print_setting_value_is_not_visible: "Een afdrukinstelling is niet zichtbaar.",
+    invalid_print_setting_value: "Ongeldige waarde voor een afdrukinstelling.",
+    duplicate_print_setting_value_detected: "Een afdrukinstelling staat er dubbel in.",
+    print_setting_value_can_not_be_empty: "Een afdrukinstelling is niet ingevuld.",
+  };
   function uitzonderingen(antwoord) {
     const e = antwoord && antwoord.exceptions;
-    return e && typeof e === "object" ? Object.values(e).length : 0;
+    if (!e || typeof e !== "object") return [];
+    return [...new Set(Object.values(e).map((x) => {
+      const code = x && x.languageCode;
+      return REDENEN[code] || (x && (x.detail || x.title)) || (code ? `Reden van Smartschool: ${code}.` : "Smartschool geeft geen reden.");
+    }))];
   }
+  // Kwam er geen enkele opdracht uit, dan is er niets besteld.
+  const nietBesteld = (antwoord) => uitzonderingen(antwoord).length > 0 && Array.isArray(antwoord.printJobs) && !antwoord.printJobs.length;
 
   const isPdf = (naam, soort) => soort === "application/pdf" || /\.pdf$/i.test(String(naam || ""));
 
   const grootte = (n) => n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " kB";
 
   const KrijtjeAfdrukdienst = {
-    mijnGroepen, aantalLeden, vorigeAantallen, mijnId, school, beginVoorkeur, samenvatting,
+    mijnGroepen, gevonden, aantalLeden, schoolInstellingen, printInstellingen, naamUit, nietBesteld, vorigeAantallen, mijnId, school, beginVoorkeur, samenvatting,
     standaardLevering, isoLokaal, controleer, opdracht, besteldZin, uitzonderingen, isPdf, grootte, nieuweOpdrachten,
   };
   if (typeof module !== "undefined") module.exports = KrijtjeAfdrukdienst;

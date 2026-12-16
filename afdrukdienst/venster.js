@@ -67,6 +67,18 @@
     return L.aantalLeden(await json(`/userselect/api/v1/getlisting/${ss}/${encodeURIComponent(s)}/group/${encodeURIComponent(id)}`));
   }
 
+  async function zoek(tekst) {
+    const s = await selectieId();
+    return L.gevonden(await json(`/userselect/api/v1/searchlisting/${ss}/${encodeURIComponent(s)}/own?searchString=${encodeURIComponent(tekst)}`), ik);
+  }
+
+  // Welke printinstellingen de school toelaat; die staan alleen in de pagina
+  // van het afdrukcentrum, en dit venster opent ook op andere pagina's.
+  let school = null;
+  const schoolInstellingen = () => (school ||= fetch("/printing-center", { credentials: "same-origin" })
+    .then((r) => r.text()).then((h) => L.schoolInstellingen(h)).catch(() => null)
+    .then((s) => { if (!s) school = null; return s; }));
+
   // Uploaden zoals het afdrukcentrum: een uploadmap aanvragen en het bestand
   // erin zetten. Met XMLHttpRequest, voor de voortgang.
   function upload(bestand, voortgang) {
@@ -97,13 +109,6 @@
   // Een bestand van Smartschool ophalen (een vakdocument, een bijlage). Een
   // vakdocument zonder toegang geeft geen fout maar een foutpagina met HTTP
   // 200; een echt bestand draagt een Content-Disposition.
-  function naamUit(kop) {
-    if (!kop) return null;
-    const ster = kop.match(/filename\*=UTF-8''([^;]+)/i);
-    if (ster) { try { return decodeURIComponent(ster[1].trim()); } catch (_) { /* verder */ } }
-    const gewoon = kop.match(/filename="?([^";]+)"?/i);
-    return gewoon ? gewoon[1].trim() : null;
-  }
   async function haalBestand(url, naam) {
     const r = await fetch(url, { credentials: "same-origin" });
     if (!r.ok) throw new Error(`downloaden gaf HTTP ${r.status}`);
@@ -111,7 +116,7 @@
     const soort = (r.headers.get("Content-Type") || "").split(";")[0];
     if (!cd && soort === "text/html") throw new Error("Smartschool gaf een pagina terug in plaats van het bestand (geen toegang?)");
     const blob = await r.blob();
-    return new File([blob], naamUit(cd) || naam || "document.pdf", { type: blob.type });
+    return new File([blob], L.naamUit(cd) || naam || "document.pdf", { type: blob.type });
   }
   const inAfdrukcentrum = () => location.pathname.startsWith("/printing-center");
 
@@ -165,11 +170,12 @@
     doos.style.setProperty("--kd-vink", svg("checkmark/checkmark_16x16.svg"));
     return [vak, doos];
   }
-  function ster() {
+  function icoon(naam) {
     const s = el("span", "kd-ico");
-    s.style.backgroundImage = svg("star_green/star_green_16x16.svg");
+    s.style.backgroundImage = svg(`${naam}/${naam}_16x16.svg`);
     return s;
   }
+  const ster = () => icoon("star_green");
 
   // bron: niets (zelf een pdf kiezen), {naam, url} of {naam, blob}.
   function open(bron = {}) {
@@ -255,7 +261,23 @@
     const groepLaden = el("div", "kv-rij kv-uitleg", "Mijn groepen laden...");
     lijst.append(groepKop, groepLaden);
     lijf.append(lijst);
-    const groepen = [];  // {id, naam, vak, aantal (input)}
+    const groepen = [];  // {id, naam, type, vak, aantal (input)}
+
+    // Daaronder: zoeken naar een andere klas, groep of persoon. Wat je kiest,
+    // komt als aangevinkte rij boven het zoekveld te staan.
+    const anderen = el("div", "kd-zoek");
+    const gekozen = el("div", "kd-zoek__gekozen");
+    const zoekVeld = el("input", "kd-invoer kd-zoek__veld");
+    zoekVeld.type = "search";
+    zoekVeld.autocomplete = "off";
+    zoekVeld.placeholder = "Zoek een andere klas, groep of leerling";
+    zoekVeld.setAttribute("aria-label", zoekVeld.placeholder);
+    zoekVeld.style.backgroundImage = svg("find/find_16x16.svg");
+    const treffers = el("div", "kd-zoek__treffers");
+    treffers.hidden = true;
+    treffers.setAttribute("aria-live", "polite");
+    anderen.append(gekozen, zoekVeld, treffers);
+    lijf.append(anderen);
 
     // ---- printinstelling ----
     const instRij = el("label", "kv-veld");
@@ -267,6 +289,7 @@
     const instUitleg = el("p", "kv-uitleg kd-inst-uitleg");
     lijf.append(instRij, instUitleg);
     let voorkeuren = [];
+    let toegelaten = null;  // wat de school toelaat, zie L.printInstellingen
 
     // ---- levering en opmerking ----
     const twee = el("div", "kd-twee");
@@ -302,7 +325,7 @@
     const keuze = () => ({
       voorMij: mijVak.checked,
       aantalMij: mijAantal.value,
-      groepen: groepen.filter((g) => g.vak.checked).map((g) => ({ id: g.id, naam: g.naam, aantal: g.aantal.value })),
+      groepen: groepen.filter((g) => g.vak.checked).map((g) => ({ id: g.id, naam: g.naam, type: g.type, aantal: g.aantal.value })),
       voorkeur: voorkeuren.find((v) => v.id === sel.value) || null,
       levering: new Date(lev.value),
       nu: new Date(),
@@ -368,8 +391,10 @@
       sel.disabled = !voorkeuren.length;
       const toon = () => {
         const p = voorkeuren.find((x) => x.id === sel.value);
-        instUitleg.textContent = p ? L.samenvatting(p) : "";
+        // Wat er echt meegaat: een waarde die niet meer bestaat, is hier al vervangen.
+        instUitleg.textContent = p ? L.samenvatting({ printSettings: L.printInstellingen(p, toegelaten).lijst }) : "";
       };
+      schoolInstellingen().then((s) => { toegelaten = s; if (!besteld) toon(); });
       sel.addEventListener("change", () => { toon(); bewaar("kd-voorkeur", sel.value); });
       toon();
       if (!voorkeuren.length) instUitleg.textContent = "Je hebt nog geen afdrukprofiel. Maak er een in het afdrukcentrum.";
@@ -380,43 +405,101 @@
     const bijOpenen = json(`${PC}/print-jobs/`).catch(() => null);
     const vorige = bijOpenen.then((o) => L.vorigeAantallen(o));
     let misschienBesteld = false;
+    // Een rij met een aantal en een vakje: een van je groepen, of wat je opzocht.
+    function voegRij(g, waar, aan) {
+      const rij = el("label", "kv-rij kd-rij");
+      const vak = el("input");
+      vak.type = "checkbox";
+      vak.checked = aan;
+      const aantal = el("input", "kd-aantal");
+      aantal.type = "number"; aantal.min = "1"; aantal.max = "9999"; aantal.disabled = !aan;
+      aantal.setAttribute("aria-label", "Exemplaren voor " + g.naam);
+      rij.append(icoon(g.icoon || "star_green"), el("span", "kv-rij__naam", g.naam), aantal, el("span", "kv-rij__info", "ex."), ...vink(vak));
+      vak.addEventListener("change", () => {
+        aantal.disabled = !vak.checked;
+        if (vak.checked && !aantal.value) aantal.value = "1";
+        tel();
+      });
+      waar.append(rij);
+      groepen.push({ id: g.id, naam: g.naam, type: g.type || "group", vak, aantal });
+      if (g.type === "user") { aantal.value = "1"; tel(); return; }
+      let aangeraakt = false;
+      aantal.addEventListener("input", () => { aangeraakt = true; });
+      Promise.all([leden(g.id).catch(() => null), vorige]).then(([n, v]) => {
+        if (n != null) rij.title = `${n} ${n === 1 ? "lid" : "leden"}`;
+        if (!aangeraakt) aantal.value = String(n || v[g.id] || 1);
+        tel();
+      });
+    }
+
+    // ---- zoeken ----
+    let zoekNr = 0, zoekKlok = null, eerste = null;
+    const zoekLeeg = () => { zoekNr++; clearTimeout(zoekKlok); eerste = null; treffers.replaceChildren(); treffers.hidden = true; };
+    const kiesTreffer = (g) => {
+      const er = groepen.find((x) => x.id === g.id);
+      if (er) { er.vak.checked = true; er.vak.dispatchEvent(new Event("change")); er.vak.closest(".kd-rij").scrollIntoView({ block: "nearest" }); }
+      else voegRij(g, gekozen, true);
+      zoekVeld.value = "";
+      zoekLeeg();
+      zoekVeld.focus();
+    };
+    const zoekNu = async () => {
+      const tekst = zoekVeld.value.trim();
+      const nr = ++zoekNr;
+      const zin = (t, cls = "") => { eerste = null; treffers.hidden = false; treffers.replaceChildren(el("div", "kv-rij kv-uitleg " + cls, t)); };
+      try {
+        const lijstT = await zoek(tekst);
+        if (nr !== zoekNr) return;
+        if (!lijstT.length) { zin(`Niets gevonden voor "${tekst}".`); return; }
+        eerste = lijstT[0];
+        treffers.hidden = false;
+        treffers.replaceChildren(...lijstT.slice(0, 40).map((g) => {
+          const b = el("button", "kv-rij kd-treffer");
+          b.type = "button";
+          b.append(icoon(g.icoon), el("span", "kv-rij__naam", g.naam));
+          if (g.uitleg) b.append(el("span", "kv-rij__info", g.uitleg));
+          b.addEventListener("click", () => kiesTreffer(g));
+          return b;
+        }));
+        if (lijstT.length > 40) treffers.append(el("div", "kv-rij kv-uitleg", `Nog ${lijstT.length - 40} andere; typ iets meer.`));
+        treffers.scrollTop = 0;
+      } catch (e) {
+        if (nr === zoekNr) zin("Zoeken mislukt: " + e.message, "kv-fout");
+      }
+    };
+    zoekVeld.addEventListener("input", () => {
+      zoekLeeg();
+      if (zoekVeld.value.trim().length >= 2) zoekKlok = setTimeout(zoekNu, 250);
+    });
+    // Enter kiest de eerste treffer en mag hier nooit bestellen.
+    zoekVeld.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); if (eerste) kiesTreffer(eerste); }
+      else if (e.key === "ArrowDown" && eerste) { e.preventDefault(); treffers.querySelector("button").focus(); }
+    });
+    treffers.addEventListener("keydown", (e) => {
+      const b = e.target.closest(".kd-treffer");
+      if (!b || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+      e.preventDefault();
+      const naar = e.key === "ArrowDown" ? b.nextElementSibling : b.previousElementSibling || zoekVeld;
+      if (naar) naar.focus();
+    });
+
     laadGroepen().then((lijstG) => {
       groepLaden.remove();
       if (!lijstG.length) {
         lijst.append(el("div", "kv-rij kv-uitleg", "Je hebt nog geen Mijn groepen. Je maakt ze in Smartschools personenkiezer, onder Mijn groepen."));
         return;
       }
-      for (const g of lijstG) {
-        const rij = el("label", "kv-rij kd-rij");
-        const vak = el("input");
-        vak.type = "checkbox";
-        const aantal = el("input", "kd-aantal");
-        aantal.type = "number"; aantal.min = "1"; aantal.max = "9999"; aantal.disabled = true;
-        aantal.setAttribute("aria-label", "Exemplaren voor " + g.naam);
-        const info = el("span", "kv-rij__info", "ex.");
-        rij.append(ster(), el("span", "kv-rij__naam", g.naam), aantal, info, ...vink(vak));
-        vak.addEventListener("change", () => {
-          aantal.disabled = !vak.checked;
-          if (vak.checked && !aantal.value) aantal.value = "1";
-          tel();
-        });
-        lijst.append(rij);
-        const item = { id: g.id, naam: g.naam, vak, aantal };
-        groepen.push(item);
-        let aangeraakt = false;
-        aantal.addEventListener("input", () => { aangeraakt = true; });
-        Promise.all([leden(g.id).catch(() => null), vorige]).then(([n, v]) => {
-          if (n != null) rij.title = `${n} ${n === 1 ? "lid" : "leden"}`;
-          if (!aangeraakt) aantal.value = String(n || v[g.id] || 1);
-          tel();
-        });
-      }
+      // Zocht je er intussen al een op, dan staat die er al.
+      for (const g of lijstG) if (!groepen.some((x) => x.id === g.id)) voegRij(g, lijst, false);
     }, (e) => { groepLaden.textContent = "Kon Mijn groepen niet ophalen: " + e.message; });
 
     lijf.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (bestel.disabled) return;
       const k = keuze();
+      const inst = L.printInstellingen(k.voorkeur, toegelaten);
+      k.ontbreekt = inst.ontbreekt;
       const probleem = !bestand ? "Kies eerst een pdf." : !ik ? "Kon je gebruikers-id niet uit de pagina lezen." : L.controleer(k);
       if (probleem) { fout.textContent = probleem; return; }
       if (misschienBesteld && !confirm("Misschien is deze opdracht al besteld: het afdrukcentrum toont een nieuwe opdracht sinds je dit venster opende. Toch nog eens bestellen?")) return;
@@ -430,9 +513,11 @@
         const uploadDir = await upl.belofte;
         bestel.textContent = "Bestellen...";
         const antwoord = await post(`${PC}/print-jobs/`, L.opdracht({
-          voorkeur: k.voorkeur, uploadDir, levering: k.levering, opmerking: opm.value.trim(),
+          instellingen: L.printInstellingen(k.voorkeur, toegelaten || await schoolInstellingen()).lijst, uploadDir, levering: k.levering, opmerking: opm.value.trim(),
           ik, voorMij: k.voorMij, aantalMij: k.aantalMij, groepen: k.groepen,
         }));
+        const redenen = L.uitzonderingen(antwoord);
+        if (L.nietBesteld(antwoord)) throw Object.assign(new Error(redenen.join(" ")), { geweigerd: true });
         besteld = true;
         lijf.replaceChildren();
         lijf.append(el("h2", "smsc-title--3", "Besteld"));
@@ -444,14 +529,15 @@
           a.target = "_blank";
           lijf.append(a);
         }
-        if (L.uitzonderingen(antwoord)) lijf.append(el("p", "kv-fout", "Let op: het afdrukcentrum meldt dat een deel niet doorging. Kijk de opdracht na in de lijst."));
+        if (redenen.length) lijf.append(el("p", "kv-fout", "Let op: het afdrukcentrum gaf een waarschuwing. " + redenen.join(" ") + " Kijk de opdracht na in de lijst voor je opnieuw bestelt."));
         const ok = el("button", "btn btn--primary", "Sluiten");
         ok.type = "button";
         ok.addEventListener("click", sluit);
         voet.replaceChildren(ok);
         ok.focus();
       } catch (err) {
-        fout.textContent = "Bestellen mislukt: " + err.message + ". Er is niets besteld, tenzij het afdrukcentrum het anders zegt.";
+        fout.textContent = err.geweigerd ? "Het afdrukcentrum weigerde de opdracht, er is niets besteld. " + err.message
+          : "Bestellen mislukt: " + err.message + ". Er is niets besteld, tenzij het afdrukcentrum het anders zegt.";
         // Viel de verbinding weg na het bestellen? Kijk of er intussen een
         // opdracht bijkwam; dan niet zomaar een tweede.
         if (!err.message.startsWith("upload") && err.message !== "gestopt") {

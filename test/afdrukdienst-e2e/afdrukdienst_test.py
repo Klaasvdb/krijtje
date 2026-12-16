@@ -99,7 +99,8 @@ def main():
             {"type": "user", "identifier": "77_1_0", "numberOfCopies": 1},
             {"type": "group", "identifier": "77_610", "numberOfCopies": 22},
             {"type": "group", "identifier": "77_612", "numberOfCopies": 20}]}, b["persons"]
-        assert b["printSettings"] == nep.PROFIELEN[0]["printSettings"]
+        # Alleen de zichtbare instellingen, zoals Smartschools eigen venster; de verborgen niet.
+        assert b["printSettings"] == [s for s in nep.PROFIELEN[0]["printSettings"] if s["isVisible"]], b["printSettings"]
         assert b["comment"] == "graag voor het derde uur"
         assert b["deliveryDate"] == "2027-03-03T08:00:00+01:00", b["deliveryDate"]
         assert [n for n, _ in nep.UPLOADS[b["uploadDir"]]] == ["Toets breuken.pdf"]
@@ -125,7 +126,7 @@ def main():
         venster.locator("input[type=file]").set_input_files(bestand("Leeg.pdf"))
         rij("Voor jezelf").locator("input[type=checkbox]").uncheck()
         bestel.click()
-        expect(fout).to_have_text("Kies voor wie: jezelf, een groep of allebei.")
+        expect(fout).to_have_text("Kies voor wie: jezelf, een klas, een groep of een leerling.")
         rij("Vakgroep wiskunde").locator("input[type=checkbox]").check()
         expect(rij("Vakgroep wiskunde").locator(".kd-aantal")).to_have_value("7")
         expect(bestel).to_have_text("Bestellen (7 ex.)")
@@ -218,6 +219,65 @@ def main():
         expect(venster).to_contain_text("Besteld")
         assert len(nep.BESTELD) == 4
         print("ok  fout na bestellen: geen tweede opdracht zonder te vragen")
+
+        # 10. Zoeken naar een andere klas of leerling, onder Mijn groepen.
+        venster.locator(".btn--primary", has_text="Sluiten").click()
+        pg.wait_for_load_state()
+        plus.click()
+        venster.locator("input[type=file]").set_input_files(bestand("Remediëring.pdf"))
+        expect(info).to_contain_text("geüpload")
+        expect(rij("Wiskunde 4B")).to_have_count(1)
+        zoekveld = venster.locator(".kd-zoek__veld")
+        treffer = venster.locator(".kd-treffer")
+        assert zoekveld.bounding_box()["y"] > rij("Wiskunde 10C").bounding_box()["y"]
+        zoekveld.fill("4b")
+        expect(treffer).to_have_text(["4B", "LK 4B", "Wiskunde 4B"])  # klassen eerst
+        # Enter kiest de eerste, en bestelt nooit.
+        zoekveld.press("Enter")
+        gekozen = venster.locator(".kd-zoek__gekozen .kd-rij")
+        expect(gekozen).to_have_count(1)
+        expect(gekozen.locator(".kd-aantal")).to_have_value("21")
+        expect(gekozen.locator("input[type=checkbox]")).to_be_checked()
+        expect(treffer).to_have_count(0)
+        zoekveld.press("Enter")
+        assert len(nep.BESTELD) == 4
+        # Een van je Mijn groepen: die rij wordt aangevinkt, geen tweede.
+        zoekveld.fill("wiskunde 4")
+        treffer.click()
+        expect(rij("Wiskunde 4B")).to_have_count(1)
+        expect(rij("Wiskunde 4B").locator("input[type=checkbox]")).to_be_checked()
+        rij("Wiskunde 4B").locator("input[type=checkbox]").uncheck()
+        # Een leerling: een exemplaar. Jezelf staat al bovenaan en komt niet in de treffers.
+        zoekveld.fill("peeters")
+        expect(venster.locator(".kd-zoek__treffers")).to_contain_text('Niets gevonden voor "peeters".')
+        zoekveld.fill("claes")
+        treffer.click()
+        expect(gekozen).to_have_count(2)
+        expect(rij("Claes Bram").locator(".kd-aantal")).to_have_value("1")
+        rij("Voor jezelf").locator("input[type=checkbox]").uncheck()
+        expect(bestel).to_have_text("Bestellen (22 ex.)")
+        if prent:
+            zoekveld.fill("4b")
+            expect(treffer).to_have_count(3)
+            venster.locator(".kd-zoek").scroll_into_view_if_needed()
+            pg.screenshot(path=prent.replace(".png", "-zoeken.png"), clip={"x": 0, "y": 0, "width": 1280, "height": 860})
+            zoekveld.fill("")
+        # 11. Smartschool weigert: de reden, het venster blijft open, niets besteld.
+        nep.UITZONDERING[0] = ("invalid_print_setting_value", False)
+        bestel.click()
+        expect(fout).to_have_text("Het afdrukcentrum weigerde de opdracht, er is niets besteld. Ongeldige waarde voor een afdrukinstelling.")
+        assert len(nep.BESTELD) == 4
+        # Besteld met een waarschuwing: besteld, mét de reden.
+        nep.UITZONDERING[0] = ("print_setting_value_is_not_visible", True)
+        bestel.click()
+        expect(venster).to_contain_text("22 exemplaren van Remediëring.pdf (21 voor 4B, 1 voor Claes Bram).")
+        expect(venster.locator(".kv-fout")).to_contain_text("Een afdrukinstelling is niet zichtbaar.")
+        nep.UITZONDERING[0] = None
+        assert nep.BESTELD[4]["persons"]["recipients"] == [
+            {"type": "group", "identifier": "77_620", "numberOfCopies": 21}, {"type": "user", "identifier": "77_700_0", "numberOfCopies": 1}]
+        venster.locator(".btn--primary", has_text="Sluiten").click()
+        pg.wait_for_load_state()
+        print("ok  zoeken naar klas en leerling; de reden van Smartschool bij een weigering")
 
         if prent:
             # Voor de README: alles ingevuld terwijl het bestand nog uploadt.
