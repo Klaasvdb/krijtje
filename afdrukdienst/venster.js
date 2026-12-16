@@ -287,7 +287,13 @@
     sel.append(el("option", "", "Laden..."));
     instRij.append(sel);
     const instUitleg = el("p", "kv-uitleg kd-inst-uitleg");
-    lijf.append(instRij, instUitleg);
+    const instNieuw = el("button", "kv-link kd-inst-nieuw", "Nieuwe printinstelling");
+    instNieuw.type = "button";
+    const instOnder = el("div", "kd-inst-onder");
+    instOnder.append(instUitleg, instNieuw);
+    const profiel = el("div", "kd-profiel");
+    profiel.hidden = true;
+    lijf.append(instRij, instOnder, profiel);
     let voorkeuren = [];
     let toegelaten = null;  // wat de school toelaat, zie L.printInstellingen
 
@@ -380,25 +386,97 @@
     const losLaten = sleepvlak((f) => kies(f), () => !besteld && !bestel.disabled);
 
     // Voorkeuren.
-    json(`${PC}/print-presets/`).then((v) => {
-      voorkeuren = Array.isArray(v) ? v : [];
+    const toonInst = () => {
+      const p = voorkeuren.find((x) => x.id === sel.value);
+      // Wat er echt meegaat: een waarde die niet meer bestaat, is hier al vervangen.
+      instUitleg.textContent = p ? L.samenvatting({ printSettings: L.printInstellingen(p, toegelaten).lijst }) : "Je hebt nog geen afdrukprofiel. Maak er hier een.";
+    };
+    const vulSel = (id) => {
       sel.replaceChildren(...voorkeuren.map((p) => {
         const o = el("option", "", p.name + (p.isDefault ? " (standaard)" : ""));
         o.value = p.id;
         return o;
       }));
-      sel.value = L.beginVoorkeur(voorkeuren, lees("kd-voorkeur")) || "";
+      sel.value = id || "";
       sel.disabled = !voorkeuren.length;
-      const toon = () => {
-        const p = voorkeuren.find((x) => x.id === sel.value);
-        // Wat er echt meegaat: een waarde die niet meer bestaat, is hier al vervangen.
-        instUitleg.textContent = p ? L.samenvatting({ printSettings: L.printInstellingen(p, toegelaten).lijst }) : "";
-      };
-      schoolInstellingen().then((s) => { toegelaten = s; if (!besteld) toon(); });
-      sel.addEventListener("change", () => { toon(); bewaar("kd-voorkeur", sel.value); });
-      toon();
-      if (!voorkeuren.length) instUitleg.textContent = "Je hebt nog geen afdrukprofiel. Maak er een in het afdrukcentrum.";
+      toonInst();
+    };
+    sel.addEventListener("change", () => { toonInst(); bewaar("kd-voorkeur", sel.value); });
+    json(`${PC}/print-presets/`).then((v) => {
+      voorkeuren = Array.isArray(v) ? v : [];
+      vulSel(L.beginVoorkeur(voorkeuren, lees("kd-voorkeur")));
+      schoolInstellingen().then((s) => { toegelaten = s; if (!besteld) toonInst(); });
     }, (e) => { sel.replaceChildren(el("option", "", "—")); instUitleg.textContent = "Kon je printinstellingen niet ophalen: " + e.message; });
+
+    // Een nieuwe printinstelling: een afdrukprofiel in het afdrukcentrum, dus
+    // ook in Smartschools eigen venster te kiezen. Vertrekt van wat gekozen staat.
+    const sluitProfiel = () => { profiel.hidden = true; profiel.replaceChildren(); instNieuw.hidden = false; fout.textContent = ""; };
+    instNieuw.addEventListener("click", async () => {
+      instNieuw.disabled = true;
+      fout.textContent = "";
+      const s = toegelaten = toegelaten || await schoolInstellingen();
+      instNieuw.disabled = false;
+      if (!s) { fout.textContent = "Kon niet lezen welke instellingen je school toelaat. Maak het profiel in het afdrukcentrum, of probeer het later opnieuw."; return; }
+      const velden = L.profielVelden(voorkeuren.find((p) => p.id === sel.value), s);
+      const naamRij = el("label", "kv-veld kd-profiel__naam");
+      const naam = el("input", "kd-invoer");
+      naam.type = "text"; naam.maxLength = 255; naam.placeholder = "bv. Toets, recto-verso";
+      naamRij.append(el("span", "", "Naam van je nieuwe printinstelling"), naam);
+      const rooster = el("div", "kd-profiel__velden");
+      const keuzes = {};
+      for (const v of velden) {
+        const r = el("label", "kv-veld");
+        const k = el("select", "kd-select");
+        if (!v.waarde || !v.verplicht) { const o = el("option", "", "Maak je keuze"); o.value = ""; k.append(o); }
+        for (const w of v.waarden) { const o = el("option", "", w.naam); o.value = w.waarde; k.append(o); }
+        k.value = v.waarde;
+        keuzes[v.id] = k;
+        r.append(el("span", "", v.naam), k);
+        rooster.append(r);
+      }
+      const stdRij = el("label", "kv-optie");
+      const std = el("input");
+      std.type = "checkbox";
+      stdRij.append(std, "Instellen als standaard");
+      const weg = el("button", "btn btn--neutral", "Niet bewaren");
+      weg.type = "button";
+      weg.addEventListener("click", () => { sluitProfiel(); instNieuw.focus(); });
+      const bewaarKnop = el("button", "btn btn--neutral", "Printinstelling bewaren");
+      bewaarKnop.type = "button";
+      const mis = el("p", "kv-fout kd-fout");
+      mis.setAttribute("role", "alert");
+      const knoppen = el("div", "kd-profiel__knoppen");
+      knoppen.append(stdRij, weg, bewaarKnop);
+      const bewaarProfiel = async () => {
+        if (bewaarKnop.disabled) return;
+        const p = { naam: naam.value, standaard: std.checked, velden, keuzes: Object.fromEntries(Object.entries(keuzes).map(([id, k]) => [id, k.value])) };
+        mis.textContent = L.controleerProfiel(p) || "";
+        if (mis.textContent) return;
+        bewaarKnop.disabled = weg.disabled = true;
+        try {
+          const nieuw = await post(`${PC}/print-presets/`, L.nieuwProfiel(p, s));
+          if (!nieuw || !nieuw.id) throw new Error("onverwacht antwoord van het afdrukcentrum");
+          if (nieuw.isDefault) voorkeuren.forEach((x) => { x.isDefault = false; });
+          voorkeuren.push(nieuw);
+          bewaar("kd-voorkeur", nieuw.id);
+          sluitProfiel();
+          vulSel(nieuw.id);
+          sel.focus();
+        } catch (e) {
+          mis.textContent = "Bewaren mislukt: " + e.message + ".";
+          bewaarKnop.disabled = weg.disabled = false;
+        }
+      };
+      bewaarKnop.addEventListener("click", bewaarProfiel);
+      // Enter bewaart de instelling en mag hier nooit bestellen.
+      naam.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); bewaarProfiel(); } });
+      std.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+      [naam, rooster].forEach((x) => x.addEventListener("input", () => { mis.textContent = ""; fout.textContent = ""; }));
+      profiel.replaceChildren(naamRij, rooster, knoppen, mis);
+      profiel.hidden = false;
+      instNieuw.hidden = true;
+      naam.focus();
+    });
 
     // Mijn groepen, met het aantal leden als beginwaarde (wat het afdrukcentrum
     // zelf ook zet); weet de kiezer dat niet, dan wat je vorige keer bestelde.
@@ -500,7 +578,7 @@
       const k = keuze();
       const inst = L.printInstellingen(k.voorkeur, toegelaten);
       k.ontbreekt = inst.ontbreekt;
-      const probleem = !bestand ? "Kies eerst een pdf." : !ik ? "Kon je gebruikers-id niet uit de pagina lezen." : L.controleer(k);
+      const probleem = !profiel.hidden ? "Bewaar eerst je nieuwe printinstelling, of kies Niet bewaren." : !bestand ? "Kies eerst een pdf." : !ik ? "Kon je gebruikers-id niet uit de pagina lezen." : L.controleer(k);
       if (probleem) { fout.textContent = probleem; return; }
       if (misschienBesteld && !confirm("Misschien is deze opdracht al besteld: het afdrukcentrum toont een nieuwe opdracht sinds je dit venster opende. Toch nog eens bestellen?")) return;
       fout.textContent = "";

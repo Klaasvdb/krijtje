@@ -184,7 +184,10 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
     keuzelijst, met een korte samenvatting. Krijtje onthoudt je vorige keuze.
     Net als Smartschools eigen venster stuurt Krijtje alleen de instellingen mee
     die je school nu toont; een waarde in een oud profiel die niet meer bestaat,
-    wordt de standaard van je school;
+    wordt de standaard van je school.
+    Met **Nieuwe printinstelling** maak je er ter plaatse een bij: een naam en je
+    keuzes, vertrekkend van wat gekozen staat. Ze komt als afdrukprofiel in je
+    afdrukcentrum, dus ook in Smartschools eigen venster;
   - de **leverdatum** (standaard de volgende werkdag om 8 u) en een
     **opmerking**.
 - **Bestellen** plaatst een echte opdracht op jouw naam. Uploadt het bestand
@@ -193,6 +196,8 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
   Krijtje waarom, in de woorden van Smartschool.
 
 ![Zoeken onder Mijn groepen: een klas en een leerling zijn al gekozen, de treffers voor "4b" staan onder het zoekveld](docs/afdrukdienst-zoeken.png)
+
+![Een nieuwe printinstelling maken onder de keuzelijst: naam, papierformaat, kleur, dubbelzijdig, nietjes, perforeren, verantwoordelijkheid en boekje](docs/afdrukdienst-profiel.png)
 
 - Mijn groepen maak je in Smartschools eigen personenkiezer, onder Mijn groepen.
 - **Slepen kan overal**: laat een pdf los waar je wil op het afdrukcentrum, en

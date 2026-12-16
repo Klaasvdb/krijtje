@@ -159,6 +159,18 @@ const pagina = `<script>f(JSON.parse('${js({ vars: 1 })}'))</script><script>f(JS
 assert.deepStrictEqual(A.schoolInstellingen(pagina), school);
 assert.strictEqual(A.schoolInstellingen("<html></html>"), null);
 
+// ---------- een nieuw profiel ----------
+const velden = A.profielVelden(profiel(inst("color", "color")), school);
+assert.deepStrictEqual(velden.map((v) => [v.id, v.naam, v.waarde]), [["color", "Kleur", "color"], ["staples", "Nietjes", "no"], ["responsibility", "Verantwoordelijkheid", ""]]);
+assert.deepStrictEqual(velden[1].waarden, [{ waarde: "yes", naam: "Ja" }, { waarde: "no", naam: "Nee" }]);
+assert.strictEqual(A.controleerProfiel({ naam: " ", keuzes: {}, velden }), "Geef je printinstelling een naam.");
+assert.strictEqual(A.controleerProfiel({ naam: "Toets", keuzes: { color: "color", staples: "no" }, velden }), "Maak nog een keuze voor: Verantwoordelijkheid.");
+const keuzes = { color: "color", staples: "yes", responsibility: "self" };
+assert.strictEqual(A.controleerProfiel({ naam: "Toets", keuzes, velden }), null);
+assert.deepStrictEqual(A.nieuwProfiel({ naam: " Toets ", standaard: true, keuzes, velden }, school), { name: "Toets", isDefault: true, printSettings: [
+  { id: "color", name: "%color%", type: "global", value: "color" }, { id: "staples", name: "%staples%", type: "global", value: "yes" },
+  { id: "responsibility", name: "%responsibility%", type: "global", value: "self" }] });
+
 // ---------- zoeken naar klassen, groepen en leerlingen ----------
 const kind = (id, type, name, icon, description = "", extra = {}) => ({ id, type, name, icon, description, selectable: true, addable: true, hasChildren: false, ...extra });
 const g = A.gevonden({ users: [], children: [

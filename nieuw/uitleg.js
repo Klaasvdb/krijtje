@@ -209,7 +209,7 @@ const KrijtjeUitleg = (() => {
         },
         {
           kop: "Je printinstelling in een keuzelijst",
-          tekst: "Kies een afdrukprofiel uit je afdrukcentrum; je ziet meteen een korte samenvatting. Krijtje onthoudt je vorige keuze.",
+          tekst: "Kies een afdrukprofiel uit je afdrukcentrum; je ziet meteen een korte samenvatting. Met Nieuwe printinstelling maak je er hier een bij.",
           prent: {
             html: raam("left:16%;top:12px;width:68%;height:176px",
               op(3, 12, t("Printinstelling", "kn-vet"))

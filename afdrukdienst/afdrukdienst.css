@@ -82,7 +82,17 @@
 .kd-aantal { width: 64px; text-align: right; }
 .kd-aantal:disabled { color: var(--bp-text-secondary); }
 .kd-select, .kd-invoer { width: 100%; }
-.kd-inst-uitleg { margin-top: calc(-1 * var(--bp-space-200)); }
+.kd-inst-onder { display: flex; justify-content: space-between; gap: var(--bp-space-300); margin-top: calc(-1 * var(--bp-space-200)); }
+.kd-inst-nieuw { flex-shrink: 0; }
+
+/* Een nieuwe printinstelling, onder de keuzelijst. */
+.kd-profiel {
+  display: flex; flex-direction: column; gap: var(--bp-space-300); padding: var(--bp-space-300);
+  border: 1px solid var(--bp-border-default); border-radius: var(--bp-radius-200);
+}
+.kd-profiel__velden { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--bp-space-300); }
+.kd-profiel__knoppen { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--bp-space-200); }
+.kd-profiel__knoppen .kv-optie { margin-right: auto; }
 .kd-twee { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--bp-space-300); }
 .kd-fout:empty { display: none; }
 .kd-fout { margin: 0; }

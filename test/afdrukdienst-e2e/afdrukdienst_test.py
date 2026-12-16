@@ -279,6 +279,42 @@ def main():
         pg.wait_for_load_state()
         print("ok  zoeken naar klas en leerling; de reden van Smartschool bij een weigering")
 
+        # 12. Een nieuwe printinstelling maken, zonder het venster te verlaten.
+        plus.click()
+        venster.locator("input[type=file]").set_input_files(bestand("Nieuw.pdf"))
+        expect(info).to_contain_text("geüpload")
+        rij("Voor jezelf").locator("input[type=checkbox]").check()
+        sel.select_option(label="Examen")
+        venster.locator(".kd-inst-nieuw").click()
+        profiel = venster.locator(".kd-profiel")
+        veld = lambda naam: profiel.locator(".kv-veld", has_text=naam).locator("select")  # noqa: E731
+        expect(veld("Papierformaat")).to_have_value("A3")  # vertrekt van wat gekozen stond
+        expect(profiel.locator(".kd-profiel__velden .kv-veld")).to_have_count(7)  # alleen de zichtbare
+        # Half ingevuld bestellen kan niet; Enter in de naam bestelt nooit.
+        bestel.click()
+        expect(venster.locator("> form > .kd-fout, .kd-lijf > .kd-fout").last).to_contain_text("Bewaar eerst je nieuwe printinstelling")
+        profiel.locator("input[type=text]").press("Enter")
+        expect(profiel.locator(".kd-fout")).to_have_text("Geef je printinstelling een naam.")
+        profiel.locator("input[type=text]").fill("A4 in kleur")
+        veld("Papierformaat").select_option(label="A4")
+        veld("Kleur").select_option(label="Kleur")
+        veld("Boekje").select_option(label="Nee")
+        if prent:
+            profiel.scroll_into_view_if_needed()
+            pg.screenshot(path=prent.replace(".png", "-profiel.png"), clip={"x": 0, "y": 0, "width": 1280, "height": 860})
+        profiel.locator("input[type=text]").press("Enter")
+        expect(profiel).to_be_hidden()
+        assert len(nep.BESTELD) == 5
+        expect(sel.locator("option:checked")).to_have_text("A4 in kleur")
+        expect(venster.locator(".kd-inst-uitleg")).to_have_text("A4, kleur, recto-verso, door de drukkerij")
+        bestel.click()
+        expect(venster).to_contain_text("1 exemplaar van Nieuw.pdf")
+        besteld = {s["id"]: s["value"] for s in nep.BESTELD[5]["printSettings"]}
+        assert (besteld["paper-format"], besteld["color"], besteld["booklet"], len(besteld)) == ("A4", "color", "no", 7), besteld
+        venster.locator(".btn--primary", has_text="Sluiten").click()
+        pg.wait_for_load_state()
+        print("ok  een nieuwe printinstelling maken en ermee bestellen")
+
         if prent:
             # Voor de README: alles ingevuld terwijl het bestand nog uploadt.
             nep.TRAAG[0] = 30

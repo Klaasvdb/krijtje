@@ -189,6 +189,12 @@ class H(http.server.BaseHTTPRequestHandler):
             d = delen["uploadDir"].get_content().strip()
             UPLOADS.setdefault(d, []).append((delen["file"].get_filename(), delen["file"].get_content()))
             return self._z({"success": True})
+        if pad == "/printing-center/api/v1/print-presets/":
+            body = json.loads(lijf)
+            nieuw = {"id": f"5f0c7a1e-0000-4000-8000-{len(PROFIELEN) + 1:012d}", "name": body["name"], "isDefault": body["isDefault"],
+                     "printSettings": [{**s, "information": "", "isVisible": True, "isRequired": True} for s in body["printSettings"]]}
+            PROFIELEN.append(nieuw)
+            return self._z(nieuw, status=201)
         if pad == "/printing-center/api/v1/print-jobs/":
             body = json.loads(lijf)
             if UITZONDERING[0]:

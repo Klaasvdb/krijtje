@@ -28,6 +28,9 @@
 //   standaard van de school. Die staan in de pagina van het afdrukcentrum
 //   (SMSC.vars.config.printSettings en printSettingPossibleValues). Stuur je een
 //   oud profiel ongefilterd, dan komt er een uitzondering terug.
+// - Een profiel toevoegen: POST /printing-center/api/v1/print-presets/ met
+//   {name, isDefault, printSettings: [{id, name, type, value}]}; het antwoord is het
+//   nieuwe profiel, met id (uit Smartschools eigen venster gelezen, 2026-12-16).
 (function () {
   "use strict";
 
@@ -146,6 +149,48 @@
       else ontbreekt.push(NAMEN[o.id] || String(o.name || o.id).replace(/%/g, ""));
     }
     return { lijst, ontbreekt };
+  }
+
+  // Smartschools eigen woorden voor een nieuw profiel (locales/nl/module_printing-center.json).
+  const VELDEN = {
+    "paper-format": "Papierformaat", color: "Kleur", "sort-order": "Gesorteerd", "split-by-class": "Opsplitsen per klas", "double-sided": "Dubbelzijdig",
+    staples: "Nietjes", perforation: "Perforeren", "front-page": "Voorblad", "back-page": "Achterblad", confidential: "Vertrouwelijk document",
+    responsibility: "Verantwoordelijkheid", payment: "Betalende opdracht", booklet: "Boekje", location: "Locatie",
+  };
+  const WAARDEN = {
+    yes: "Ja", no: "Nee", "black-and-white": "Zwart-wit", color: "Kleur", self: "Zelf", school: "Drukkerij", bill: "Factuur", free: "Gratis",
+    "collate-on": "Gesorteerd", "collate-off": "Gestapeld", "left-2": "Links 2", "left-4": "Links 4", "top-left": "Boven links", "double-left": "Dubbel links",
+  };
+
+  // Wat je in een nieuw profiel kan kiezen, met als begin wat `voorkeur` doet
+  // (of de standaard van de school). In Smartschools volgorde.
+  function profielVelden(voorkeur, school) {
+    const nu = Object.fromEntries(printInstellingen(voorkeur, school).lijst.map((s) => [s.id, s.value]));
+    const plaats = Object.keys(VELDEN);
+    const rang = (o) => (plaats.includes(o.id) ? plaats.indexOf(o.id) : plaats.length);
+    return school.instellingen.filter((o) => o.isVisible).map((o) => ({
+      id: o.id, naam: VELDEN[o.id] || String(o.name || o.id).replace(/%/g, ""), verplicht: o.type === "global" || !!o.isRequired, waarde: nu[o.id] || "",
+      waarden: school.waarden.filter((w) => w.id === o.id && w.isVisible).map((w) => ({ waarde: w.value, naam: (o.type === "global" && WAARDEN[w.value]) || w.value })),
+    })).filter((v) => v.waarden.length).sort((a, b) => rang(a) - rang(b));
+  }
+
+  // Foutzin voor een nieuw profiel, of null. keuzes: {id: waarde}
+  function controleerProfiel({ naam, keuzes, velden }) {
+    if (!String(naam || "").trim()) return "Geef je printinstelling een naam.";
+    const leeg = velden.filter((v) => v.verplicht && !keuzes[v.id]).map((v) => v.naam);
+    return leeg.length ? `Maak nog een keuze voor: ${leeg.join(", ")}.` : null;
+  }
+
+  // De body voor POST /printing-center/api/v1/print-presets/.
+  function nieuwProfiel({ naam, standaard, keuzes, velden }, school) {
+    return {
+      name: String(naam).trim(),
+      isDefault: !!standaard,
+      printSettings: velden.map((v) => {
+        const o = school.instellingen.find((x) => x.id === v.id);
+        return { id: o.id, name: o.name, type: o.type, value: keuzes[v.id] || null };
+      }),
+    };
   }
 
   // De bestandsnaam uit Content-Disposition. Een kop komt als latin1 binnen,
@@ -277,7 +322,7 @@
   const grootte = (n) => n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " kB";
 
   const KrijtjeAfdrukdienst = {
-    mijnGroepen, gevonden, aantalLeden, schoolInstellingen, printInstellingen, naamUit, nietBesteld, vorigeAantallen, mijnId, school, beginVoorkeur, samenvatting,
+    mijnGroepen, gevonden, aantalLeden, schoolInstellingen, printInstellingen, profielVelden, controleerProfiel, nieuwProfiel, naamUit, nietBesteld, vorigeAantallen, mijnId, school, beginVoorkeur, samenvatting,
     standaardLevering, isoLokaal, controleer, opdracht, besteldZin, uitzonderingen, isPdf, grootte, nieuweOpdrachten,
   };
   if (typeof module !== "undefined") module.exports = KrijtjeAfdrukdienst;
