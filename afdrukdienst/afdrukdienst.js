@@ -51,7 +51,7 @@
 
   // Een pdf op de pagina loslaten = een nieuwe afdrukopdracht met dat bestand.
   // Is het venster al open, dan neemt dat het bestand zelf aan.
-  V.sleepvlak((f) => V.open({ blob: f }), () => aan && !document.querySelector(".kd-venster"));
+  V.sleepvlak((bestanden) => V.open({ bestanden }), () => aan && !document.querySelector(".kd-venster"));
 
   // "Nieuwe afdrukopdracht": de + in de zijbalk, en de knop als de lijst leeg is.
   document.addEventListener("click", (e) => {

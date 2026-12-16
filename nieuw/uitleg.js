@@ -178,7 +178,7 @@ const KrijtjeUitleg = (() => {
       stappen: [
         {
           kop: "Een afdrukopdracht op één scherm",
-          tekst: "De + opent één venster met alles samen: bestand, voor wie, printinstelling en leverdatum. Met de schakelaar Krijtje linksboven krijg je Smartschools eigen drie stappen terug.",
+          tekst: "De + opent één venster met alles samen: een of meer bestanden, voor wie, printinstelling en leverdatum. Met de schakelaar Krijtje linksboven krijg je Smartschools eigen drie stappen terug.",
           prent: {
             html: op(3, 8, `${t("Krijtje", "kn-vet")} <i class="kn-schakel is-aan"></i>`)
               + `<span id="a1-plus" class="kn-a kn-knop kn-plus" style="left:3%;top:32px">+</span>`

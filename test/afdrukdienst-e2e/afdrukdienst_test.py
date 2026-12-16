@@ -61,6 +61,7 @@ def main():
         # Aantal = het aantal leden; staat nog uit tot je aanvinkt.
         expect(rij("Wiskunde 4B").locator(".kd-aantal")).to_have_value("22")
         expect(rij("Wiskunde 4B").locator(".kd-aantal")).to_be_disabled()
+        expect(rij("Wiskunde 4B").locator(".kd-aantal")).to_have_css("color", "rgb(117, 117, 117)")  # grijs
         # De printinstelling: je standaard, met een samenvatting.
         sel = venster.locator(".kd-select")
         expect(sel).to_have_value(nep.PROFIELEN[1]["id"])
@@ -167,8 +168,10 @@ def main():
         expect(vlak).to_have_count(0)
         expect(venster.locator(".kd-bestand__naam")).to_have_text("Herhaling.pdf")
         expect(venster.locator(".kd-bestand")).to_have_class(re.compile("kd-bestand--klaar"))
-        # In het venster: loslaten op de achtergrond vervangt het bestand.
+        # In het venster: loslaten op de achtergrond voegt een bestand toe; weghalen kan.
         sleep(".kv-achter", "Herhaling versie 2.pdf")
+        expect(venster.locator(".kd-bestand__naam")).to_have_text(["Herhaling.pdf", "Herhaling versie 2.pdf"])
+        venster.locator(".kd-bestand__weg").first.click()
         expect(venster.locator(".kd-bestand__naam")).to_have_text("Herhaling versie 2.pdf")
         expect(info).to_contain_text("geüpload")
         pg.keyboard.press("Escape")
@@ -230,6 +233,17 @@ def main():
         zoekveld = venster.locator(".kd-zoek__veld")
         treffer = venster.locator(".kd-treffer")
         assert zoekveld.bounding_box()["y"] > rij("Wiskunde 10C").bounding_box()["y"]
+        # De tekst begint naast het vergrootglas, en de focusrand en de velden
+        # blijven van de rand van het scrollende deel (waar de schuifbalk staat).
+        assert zoekveld.evaluate("e => getComputedStyle(e).paddingLeft") == "28px"
+        pg.set_viewport_size({"width": 1280, "height": 480})
+        zoekveld.focus()
+        ruimte = zoekveld.evaluate("e => { const l = e.closest('.kv-lijf'), a = l.getBoundingClientRect(), b = e.getBoundingClientRect();"
+                                   " return [b.left - a.left, a.left + l.clientWidth - b.right, l.scrollWidth - l.clientWidth, l.scrollHeight - l.clientHeight]; }")
+        assert ruimte[0] >= 4 and ruimte[1] >= 4 and ruimte[2] == 0 and ruimte[3] > 0, ruimte
+        if prent:
+            pg.screenshot(path=prent.replace(".png", "-laag.png"))
+        pg.set_viewport_size({"width": 1280, "height": 860})
         zoekveld.fill("4b")
         expect(treffer).to_have_text(["4B", "LK 4B", "Wiskunde 4B"])  # klassen eerst
         # Enter kiest de eerste, en bestelt nooit.
@@ -314,6 +328,56 @@ def main():
         venster.locator(".btn--primary", has_text="Sluiten").click()
         pg.wait_for_load_state()
         print("ok  een nieuwe printinstelling maken en ermee bestellen")
+
+        # 13. Een klik ergens op de rij vinkt aan en weer uit, ook op het aantal dat nog uit staat.
+        plus.click()
+        for naam in ("Voor jezelf", "Wiskunde 4B"):
+            vak = rij(naam).locator("input[type=checkbox]")
+            for plek in (".kv-rij__naam", ".kd-vink"):
+                was = vak.is_checked()
+                rij(naam).locator(plek).click()
+                expect(vak).to_be_checked(checked=not was)
+        rij("Voor jezelf").locator("input[type=checkbox]").uncheck()
+        b = rij("Wiskunde 4B").locator(".kd-aantal").bounding_box()
+        pg.mouse.click(b["x"] + 20, b["y"] + b["height"] / 2)
+        expect(rij("Wiskunde 4B").locator("input[type=checkbox]")).to_be_checked()
+        pg.mouse.click(b["x"] + 20, b["y"] + b["height"] / 2)  # nu is het een gewoon veld
+        expect(rij("Wiskunde 4B").locator("input[type=checkbox]")).to_be_checked()
+        print("ok  heel de rij is aanklikbaar")
+
+        # 14. Meerdere bestanden: elk een eigen opdracht, en geen dubbele van een tweede poging.
+        drie = [bestand("Bundel 1.pdf"), bestand("Bundel 2.pdf"), bestand("Bundel 3.pdf")]
+        kiezer = venster.locator("input[type=file]")
+        kiezer.set_input_files([*drie, bestand("Notities.docx", "application/msword", b"PK")])
+        expect(fout).to_have_text("Notities.docx is geen pdf. De afdrukdienst neemt alleen pdf-bestanden.")
+        expect(venster.locator(".kd-bestand--klaar")).to_have_count(3)
+        expect(bestel).to_have_text("Bestellen (3 × 22 ex.)")
+        if prent:
+            venster.locator(".kv-lijf").evaluate("e => { e.scrollTop = 0; }")
+            pg.screenshot(path=prent.replace(".png", "-meer.png"))
+        voor = len(nep.BESTELD)
+        nep.WEIGER_NA[0] = voor + 1  # het tweede wordt geweigerd
+        bestel.click()
+        expect(fout).to_contain_text("weigerde de opdracht van Bundel 2.pdf")
+        expect(fout).to_contain_text("Wel besteld: Bundel 1.pdf.")
+        expect(bestel).to_have_text("Bestellen (2 × 22 ex.)")
+        assert len(nep.BESTELD) == voor + 1
+        nep.WEIGER_NA[0] = None
+        bestel.click()
+        expect(venster).to_contain_text("22 exemplaren van elk van deze 2 bestanden (22 voor Wiskunde 4B).")
+        expect(venster.locator(".kd-besteld li")).to_have_text(["Bundel 2.pdf", "Bundel 3.pdf"])
+        assert len(nep.BESTELD) == voor + 3
+        assert len({b["uploadDir"] for b in nep.BESTELD[voor:]}) == 3
+        venster.locator(".btn--primary", has_text="Sluiten").click()
+        pg.wait_for_load_state()
+        # Twee bestanden samen op de pagina loslaten.
+        pg.evaluate("""() => { const dt = new DataTransfer();
+          for (const n of ['A.pdf', 'B.pdf']) dt.items.add(new File(['%PDF'], n, { type: 'application/pdf' }));
+          for (const t of ['dragenter', 'drop']) document.querySelector('table').dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt })); }""")
+        expect(venster.locator(".kd-bestand__naam")).to_have_text(["A.pdf", "B.pdf"])
+        expect(venster.locator(".kd-bestand--klaar")).to_have_count(2)
+        pg.keyboard.press("Escape")
+        print("ok  meerdere bestanden: elk een opdracht, na een weigering alleen de rest")
 
         if prent:
             # Voor de README: alles ingevuld terwijl het bestand nog uploadt.

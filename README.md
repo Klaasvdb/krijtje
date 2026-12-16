@@ -168,7 +168,8 @@ onderwerp, deelnemers en tijd; zie `gesprekken/logica.js`.
     venster in drie stappen.
 - **Alles op één scherm**, in plaats van bestand, instellingen en ontvangers
   na elkaar:
-  - het **bestand** (een pdf). Het uploadt meteen; ondertussen vul je de rest in.
+  - het **bestand**, of meerdere tegelijk (pdf's). Ze uploaden meteen; ondertussen
+    vul je de rest in. Elk bestand wordt een eigen opdracht, met dezelfde keuzes.
     Het vak kleurt blauw tijdens het uploaden en groen als het binnen is,
     zoals bij Smartschool;
   - bovenaan **Voor jezelf**, met een aantal. Dat werkt ook zonder groep

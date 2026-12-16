@@ -50,3 +50,11 @@ body { font-family: "Open Sans", Arial, sans-serif; color: #262626; }
 .toolbar-buttons div { width: 30px; height: 28px; border-left: 1px solid #999; border-right: 1px solid #999; cursor: pointer; }
 .toolbar-buttons div.disabled div { opacity: .5; cursor: default; }
 .toolbar-buttons div div { background-position: center center; background-repeat: no-repeat; border: none; width: 28px; }
+
+/* Smartschools eigen regels voor invoervelden (css van het afdrukcentrum,
+   2026-12-16). Ze wegen zwaarder dan een enkele klasse van Krijtje. */
+[type=search] { -webkit-appearance: textfield; outline-offset: -2px; }
+[type=search]::-webkit-search-cancel-button, [type=search]::-webkit-search-decoration { -webkit-appearance: none; }
+.modern-ui input[type=text], .modern-ui input[type=number], .modern-ui input[type=search], .modern-ui select, .modern-ui textarea {
+  border: 1px solid #868686; padding: 2px 5px;
+}

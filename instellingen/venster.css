@@ -33,7 +33,9 @@
 .kv-kop .smsc-title--1 { margin: 0; line-height: 1.2; }
 .kv-kop .btn.btn--close.btn { font-size: 22px; line-height: 24px; color: var(--bp-text-secondary); }
 .kv-kop .btn.btn--close.btn:hover { color: var(--bp-text-primary); }
-.kv-lijf { display: flex; flex-direction: column; gap: var(--bp-space-300); min-height: 0; padding-bottom: var(--bp-space-400); overflow: auto; }
+/* Het scrollende deel loopt tot de rand van het venster: de schuifbalk staat
+   dan naast de velden, en een focusrand wordt niet afgesneden. */
+.kv-lijf { margin: 0 calc(-1 * var(--bp-space-600)); padding-left: var(--bp-space-600); padding-right: var(--bp-space-600); display: flex; flex-direction: column; gap: var(--bp-space-300); min-height: 0; padding-bottom: var(--bp-space-400); overflow: auto; }
 .kv-lijf > * { flex-shrink: 0; }
 .kv-voet {
   display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--bp-space-300);

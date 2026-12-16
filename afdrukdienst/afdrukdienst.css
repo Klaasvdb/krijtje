@@ -3,7 +3,6 @@
    extra nodig heeft, met dezelfde tokens. Voorvoegsel kd-. */
 
 .kd-venster { width: min(640px, calc(100vw - 32px)); }
-.kd-lijf { margin: 0; }
 .kd-lijf .smsc-title--3 { margin: var(--bp-space-200) 0 0; }
 .kd-lijf .smsc-title--3:first-child { margin-top: 0; }
 
@@ -31,11 +30,15 @@
 .kd-bestand__midden { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .kd-bestand__naam { font-weight: 600; overflow-wrap: anywhere; }
 .kd-bestand__info { color: var(--bp-text-secondary); font-size: 12px; }
-.kd-bestand__ander { flex-shrink: 0; }
+.kd-bestand__weg { flex-shrink: 0; }
+.kd-bestanden { display: flex; flex-direction: column; gap: var(--bp-space-200); }
+.kd-bestanden:empty { display: none; }
+.kd-bestand__nog { align-self: flex-start; }
+.kd-besteld { margin: 0; padding-left: 20px; }
 
 /* Voor wie: jezelf bovenaan, dan je Mijn groepen onder een eigen kop.
    Geen rooster: geen rand rond de lijst en geen lijnen tussen de rijen. */
-.kd-wie.kv-lijst { max-height: 320px; border: 0; border-radius: 0; }
+.kd-wie.kv-lijst { flex-shrink: 0; max-height: none; border: 0; border-radius: 0; }
 .kd-wie .kv-rij + .kv-rij { border-top: 0; }
 .kd-wie .kv-rij { padding-left: 0; padding-right: 2px; }
 .kd-rij { min-height: 30px; }
@@ -45,8 +48,6 @@
 
 /* Zoeken naar een andere klas, groep of leerling, onder je Mijn groepen. */
 .kd-zoek__gekozen .kv-rij { padding-left: 0; padding-right: 2px; border-top: 0; }
-.kd-invoer.kd-zoek__veld { padding-left: 28px; background-repeat: no-repeat; background-position: 6px center; background-size: 16px; }
-.kd-zoek__veld:focus-visible { outline: 2px solid var(--bp-focus-ring); outline-offset: 1px; }
 .kd-zoek__treffers {
   max-height: 190px; overflow: auto; margin-top: var(--bp-space-100);
   border: 1px solid var(--bp-border-default); border-radius: var(--bp-radius-100); background: var(--bp-surface-1);
@@ -74,14 +75,17 @@
   -webkit-mask: var(--kd-vink) center / 12px no-repeat; mask: var(--kd-vink) center / 12px no-repeat;
 }
 .kd-vink__vak:focus-visible + .kd-vink { outline: 2px solid var(--bp-focus-ring); outline-offset: 1px; }
-.kd-aantal, .kd-invoer, .kd-select {
+/* Drie klassen: Smartschools .modern-ui input[type=...] weegt zwaarder dan twee. */
+.kv-venster .kd-lijf .kd-aantal, .kv-venster .kd-lijf .kd-invoer, .kv-venster .kd-lijf .kd-select {
   box-sizing: border-box; padding: 4px 6px;
   border: 1px solid var(--bp-border-default); border-radius: var(--bp-radius-100);
   background: var(--bp-surface-1); font: inherit; font-weight: 400; color: inherit;
 }
 .kd-aantal { width: 64px; text-align: right; }
-.kd-aantal:disabled { color: var(--bp-text-secondary); }
+.kv-venster .kd-lijf .kd-aantal:disabled { color: var(--bp-text-secondary); pointer-events: none; }  /* een klik erop vinkt de rij aan */
 .kd-select, .kd-invoer { width: 100%; }
+.kv-venster .kd-lijf .kd-zoek__veld { padding-left: 28px; background-repeat: no-repeat; background-position: 6px center; background-size: 16px; }
+.kv-venster .kd-lijf .kd-zoek__veld:focus-visible { outline: 2px solid var(--bp-focus-ring); outline-offset: 1px; }
 .kd-inst-onder { display: flex; justify-content: space-between; gap: var(--bp-space-300); margin-top: calc(-1 * var(--bp-space-200)); }
 .kd-inst-nieuw { flex-shrink: 0; }
 

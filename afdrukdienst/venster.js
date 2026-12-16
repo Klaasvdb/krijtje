@@ -125,7 +125,7 @@
   // Zoals Smartschools eigen dropzone (@smartschool/dropzone, dropAreaBox):
   // tijdens het slepen een doorschijnend wit vlak over alles, een dikke blauwe
   // stippelrand en bovenaan een bubbeltje "... hier loslaten om te uploaden."
-  // `magNu()` zegt of dit vlak nu mag reageren; `opLos(file)` krijgt het bestand.
+  // `magNu()` zegt of dit vlak nu mag reageren; `opLos(files)` krijgt de bestanden.
   function sleepvlak(opLos, magNu = () => true) {
     let teller = 0, vlak = null;
     const bestanden = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes("Files");
@@ -151,8 +151,8 @@
         e.preventDefault();
         e.stopPropagation();
         weg();
-        const f = e.dataTransfer.files[0];
-        if (f) opLos(f);
+        const f = [...e.dataTransfer.files];
+        if (f.length) opLos(f);
       },
     };
     for (const [t, f] of Object.entries(op)) document.addEventListener(t, f, true);
@@ -163,7 +163,9 @@
 
   // Het vakje staat rechts; aangevinkt toont het Smartschools groene vink.
   // Het echte aanvinkvak blijft (onzichtbaar) voor toetsenbord en voorlezer.
+  let vakNr = 0;
   function vink(vak) {
+    vak.id = "kd-vak-" + ++vakNr;
     vak.classList.add("kd-vink__vak");
     const doos = el("span", "kd-vink");
     doos.setAttribute("aria-hidden", "true");
@@ -177,7 +179,7 @@
   }
   const ster = () => icoon("star_green");
 
-  // bron: niets (zelf een pdf kiezen), {naam, url} of {naam, blob}.
+  // bron: niets (zelf kiezen), {naam, url}, {naam, blob} of {bestanden: [File]}.
   function open(bron = {}) {
     if (document.querySelector(".kd-venster")) return;
     const achter = el("div", "kv-achter");
@@ -199,26 +201,28 @@
     achter.append(venster);
     document.body.append(achter);
 
-    let upl = null;          // {belofte, stop}
-    let bestand = null;      // File
+    // De bestanden, elk met zijn eigen upload en straks zijn eigen opdracht:
+    // {f, rij, upl: {belofte, stop}, klaar, besteld}.
+    let items = [];
     let besteld = false;
     const sluit = () => {
-      if (upl && !besteld) upl.stop();
+      items.forEach((i) => { if (!i.klaar) i.upl.stop(); });
       achter.remove();
       document.removeEventListener("keydown", opEscape, true);
       losLaten();
-      if (besteld && inAfdrukcentrum()) location.reload();  // de nieuwe opdracht in de lijst
+      if ((besteld || items.some((i) => i.besteld)) && inAfdrukcentrum()) location.reload();  // de nieuwe opdracht in de lijst
     };
     const opEscape = (e) => { if (e.key === "Escape" && achter.isConnected) { e.stopPropagation(); sluit(); } };
     document.addEventListener("keydown", opEscape, true);
     x.addEventListener("click", sluit);
     achter.addEventListener("mousedown", (e) => { if (e.target === achter) sluit(); });
 
-    // ---- het bestand ----
+    // ---- de bestanden ----
     lijf.append(el("h2", "smsc-title--3", "Bestand"));
     const kiezer = el("input");
     kiezer.type = "file";
     kiezer.accept = "application/pdf,.pdf";
+    kiezer.multiple = true;
     kiezer.hidden = true;
     const drop = el("div", "kd-drop");
     drop.tabIndex = 0;
@@ -226,22 +230,36 @@
     const dropIco = el("span", "kd-drop__ico");
     dropIco.style.backgroundImage = svg("arrow_green_upload/arrow_green_upload_16x16.svg");
     const dropTekst = el("span", "kd-drop__tekst");
-    dropTekst.append("Sleep een pdf naar hier om te uploaden of", el("span", "kd-drop__link", "klik hier"), "om een bestand te selecteren");
+    dropTekst.append("Sleep een of meer pdf's naar hier om te uploaden of", el("span", "kd-drop__link", "klik hier"), "om een bestand te selecteren");
     drop.append(dropIco, dropTekst);
-    const bestandRij = el("div", "kd-bestand");
-    bestandRij.hidden = true;
-    const bestandIco = el("span", "kd-bestand__ico");
-    bestandIco.style.backgroundImage = svg("mime_pdf/mime_pdf_24x24.svg");
-    const bestandNaam = el("span", "kd-bestand__naam");
-    const bestandInfo = el("span", "kd-bestand__info");
-    const balk = el("progress", "kv-voortgang kd-bestand__balk");
-    balk.max = 1;
-    const ander = el("button", "kv-link kd-bestand__ander", "Ander bestand");
-    ander.type = "button";
-    const midden = el("span", "kd-bestand__midden");
-    midden.append(bestandNaam, bestandInfo, balk);
-    bestandRij.append(bestandIco, midden, ander);
-    lijf.append(kiezer, drop, bestandRij);
+    const bestandLijst = el("div", "kd-bestanden");
+    const nogEen = el("button", "kv-link kd-bestand__nog", "Nog een bestand toevoegen");
+    nogEen.type = "button";
+    nogEen.hidden = true;
+    // Een pil per bestand: naam, stand, balk en een knop om het weg te halen.
+    function bestandRij(naam, stand) {
+      const rij = el("div", "kd-bestand");
+      const ico = el("span", "kd-bestand__ico");
+      ico.style.backgroundImage = svg("mime_pdf/mime_pdf_24x24.svg");
+      const info = el("span", "kd-bestand__info", stand);
+      const balk = el("progress", "kv-voortgang kd-bestand__balk");
+      balk.max = 1;
+      balk.hidden = true;
+      const weg = el("button", "kv-link kd-bestand__weg", "Weghalen");
+      weg.type = "button";
+      weg.setAttribute("aria-label", "Haal weg: " + naam);
+      const midden = el("span", "kd-bestand__midden");
+      midden.append(el("span", "kd-bestand__naam", naam), info, balk);
+      rij.append(ico, midden, weg);
+      bestandLijst.append(rij);
+      return { rij, info, balk, weg };
+    }
+    const toonBestanden = () => {
+      const iets = bestandLijst.childElementCount > 0;
+      drop.hidden = iets;
+      nogEen.hidden = !iets;
+    };
+    lijf.append(kiezer, drop, bestandLijst, nogEen);
 
     // ---- voor wie ----
     lijf.append(el("h2", "smsc-title--3", "Voor wie"));
@@ -254,6 +272,7 @@
     mijAantal.type = "number"; mijAantal.min = "1"; mijAantal.max = "9999"; mijAantal.value = "1";
     mijAantal.setAttribute("aria-label", "Exemplaren voor jezelf");
     mijRij.append(el("span", "kd-ico"), el("span", "kv-rij__naam kd-rij__naam--mij", "Voor jezelf"), mijAantal, el("span", "kv-rij__info", "ex."), ...vink(mijVak));
+    mijRij.htmlFor = mijVak.id;
     lijst.append(mijRij);
     // Mijn groepen, met de groene ster zoals in Smartschools personenkiezer.
     const groepKop = el("h3", "smsc-title--3 kd-groepkop");
@@ -272,7 +291,7 @@
     zoekVeld.autocomplete = "off";
     zoekVeld.placeholder = "Zoek een andere klas, groep of leerling";
     zoekVeld.setAttribute("aria-label", zoekVeld.placeholder);
-    zoekVeld.style.backgroundImage = svg("find/find_16x16.svg");
+    zoekVeld.style.backgroundImage = svg("search_dark/search_dark_16x16.svg");
     const treffers = el("div", "kd-zoek__treffers");
     treffers.hidden = true;
     treffers.setAttribute("aria-live", "polite");
@@ -339,51 +358,55 @@
     const tel = () => {
       const k = keuze();
       const n = (k.voorMij ? +k.aantalMij || 0 : 0) + k.groepen.reduce((t, g) => t + (+g.aantal || 0), 0);
-      bestel.textContent = n ? `Bestellen (${n} ex.)` : "Bestellen";
+      const b = items.filter((i) => !i.besteld).length;
+      bestel.textContent = n ? `Bestellen (${b > 1 ? b + " × " : ""}${n} ex.)` : "Bestellen";
     };
     mijAantal.disabled = !mijVak.checked;
     mijVak.addEventListener("change", () => { mijAantal.disabled = !mijVak.checked; bewaar("kd-voor-mij", mijVak.checked ? "1" : "0"); tel(); });
     lijf.addEventListener("input", tel);
 
-    const kies = (f) => {
-      if (!f) return;
-      if (!L.isPdf(f.name, f.type)) { fout.textContent = `${f.name} is geen pdf. De afdrukdienst neemt alleen pdf-bestanden.`; return; }
-      fout.textContent = "";
-      if (upl) upl.stop();
-      bestand = f;
-      drop.hidden = true;
-      bestandRij.hidden = false;
-      bestandNaam.textContent = f.name;
-      bestandInfo.textContent = L.grootte(f.size) + " · Bezig met uploaden...";
-      bestandRij.classList.remove("kd-bestand--klaar");
-      bestandRij.classList.add("kd-bestand--bezig");
-      balk.hidden = false;
-      balk.value = 0;
-      const deze = upload(f, (p) => { balk.value = p; });
-      upl = deze;
-      deze.belofte.then(() => {
-        if (upl !== deze) return;
-        bestandInfo.textContent = L.grootte(f.size) + " · geüpload";
-        bestandRij.classList.replace("kd-bestand--bezig", "kd-bestand--klaar");
-        balk.hidden = true;
-      }, (e) => {
-        if (upl !== deze || e.message === "gestopt") return;
-        bestandInfo.textContent = L.grootte(f.size);
-        bestandRij.classList.remove("kd-bestand--bezig");
-        balk.hidden = true;
-        fout.textContent = "Uploaden mislukt: " + e.message + ". Kies het bestand opnieuw.";
-        upl = null;
-        bestand = null;
-        drop.hidden = false;
-        bestandRij.hidden = true;
-      });
+    const haalWeg = (item) => {
+      if (!item.klaar) item.upl.stop();
+      items = items.filter((i) => i !== item);
+      item.rij.remove();
+      toonBestanden();
+      tel();
     };
-    kiezer.addEventListener("change", () => { kies(kiezer.files[0]); kiezer.value = ""; });
+    const kies = (bestanden) => {
+      fout.textContent = "";
+      const geenPdf = [];
+      for (const f of bestanden) {
+        if (!L.isPdf(f.name, f.type)) { geenPdf.push(f.name); continue; }
+        // Twee keer hetzelfde bestand gekozen is een vergissing, geen dubbele bestelling.
+        if (items.some((i) => i.f.name === f.name && i.f.size === f.size && i.f.lastModified === f.lastModified)) continue;
+        const { rij, info, balk, weg } = bestandRij(f.name, L.grootte(f.size) + " · Bezig met uploaden...");
+        rij.classList.add("kd-bestand--bezig");
+        balk.hidden = false;
+        balk.value = 0;
+        const item = { f, rij, info, weg, upl: upload(f, (p) => { balk.value = p; }), klaar: false, besteld: false };
+        items.push(item);
+        weg.addEventListener("click", () => { haalWeg(item); (items.length ? nogEen : drop).focus(); });
+        item.upl.belofte.then(() => {
+          item.klaar = true;
+          info.textContent = L.grootte(f.size) + " · geüpload";
+          rij.classList.replace("kd-bestand--bezig", "kd-bestand--klaar");
+          balk.hidden = true;
+        }, (e) => {
+          if (!items.includes(item) || !achter.isConnected) return;
+          haalWeg(item);
+          fout.textContent = `Uploaden van ${f.name} mislukt: ${e.message}. Kies het bestand opnieuw.`;
+        });
+      }
+      if (geenPdf.length) fout.textContent = `${geenPdf.join(", ")} ${geenPdf.length === 1 ? "is geen pdf" : "zijn geen pdf's"}. De afdrukdienst neemt alleen pdf-bestanden.`;
+      toonBestanden();
+      tel();
+    };
+    kiezer.addEventListener("change", () => { kies([...kiezer.files]); kiezer.value = ""; });
     drop.addEventListener("click", () => kiezer.click());
     drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); kiezer.click(); } });
-    ander.addEventListener("click", () => kiezer.click());
+    nogEen.addEventListener("click", () => kiezer.click());
     // Heel het scherm neemt een pdf aan, zolang het nog niet besteld is.
-    const losLaten = sleepvlak((f) => kies(f), () => !besteld && !bestel.disabled);
+    const losLaten = sleepvlak(kies, () => !besteld && !bestel.disabled);
 
     // Voorkeuren.
     const toonInst = () => {
@@ -493,6 +516,8 @@
       aantal.type = "number"; aantal.min = "1"; aantal.max = "9999"; aantal.disabled = !aan;
       aantal.setAttribute("aria-label", "Exemplaren voor " + g.naam);
       rij.append(icoon(g.icoon || "star_green"), el("span", "kv-rij__naam", g.naam), aantal, el("span", "kv-rij__info", "ex."), ...vink(vak));
+      // Zonder dit hoort een klik op de rij bij het aantal, het eerste veld erin.
+      rij.htmlFor = vak.id;
       vak.addEventListener("change", () => {
         aantal.disabled = !vak.checked;
         if (vak.checked && !aantal.value) aantal.value = "1";
@@ -578,7 +603,7 @@
       const k = keuze();
       const inst = L.printInstellingen(k.voorkeur, toegelaten);
       k.ontbreekt = inst.ontbreekt;
-      const probleem = !profiel.hidden ? "Bewaar eerst je nieuwe printinstelling, of kies Niet bewaren." : !bestand ? "Kies eerst een pdf." : !ik ? "Kon je gebruikers-id niet uit de pagina lezen." : L.controleer(k);
+      const probleem = !profiel.hidden ? "Bewaar eerst je nieuwe printinstelling, of kies Niet bewaren." : !items.some((i) => !i.besteld) ? "Kies eerst een pdf." : !ik ? "Kon je gebruikers-id niet uit de pagina lezen." : L.controleer(k);
       if (probleem) { fout.textContent = probleem; return; }
       if (misschienBesteld && !confirm("Misschien is deze opdracht al besteld: het afdrukcentrum toont een nieuwe opdracht sinds je dit venster opende. Toch nog eens bestellen?")) return;
       fout.textContent = "";
@@ -587,20 +612,45 @@
       bestel.disabled = true;
       annuleer.disabled = true;
       bestel.textContent = "Wachten op de upload...";
+      const vrij = () => {
+        alles.forEach((x) => { x.disabled = false; });
+        mijAantal.disabled = !mijVak.checked;
+        groepen.forEach((g) => { g.aantal.disabled = !g.vak.checked; });
+        sel.disabled = !voorkeuren.length;
+        bestel.disabled = false;
+        annuleer.disabled = false;
+        tel();
+      };
+      const teGaan = items.filter((i) => !i.besteld);
+      // Eerst alles binnen: mislukt er een upload, dan is er nog niets besteld.
+      try { await Promise.all(teGaan.map((i) => i.upl.belofte)); } catch (_) {
+        if (achter.isConnected) vrij();  // de foutzin staat er al, zie kies()
+        return;
+      }
+      let nu = null;  // het bestand dat nu besteld wordt
       try {
-        const uploadDir = await upl.belofte;
-        bestel.textContent = "Bestellen...";
-        const antwoord = await post(`${PC}/print-jobs/`, L.opdracht({
-          instellingen: L.printInstellingen(k.voorkeur, toegelaten || await schoolInstellingen()).lijst, uploadDir, levering: k.levering, opmerking: opm.value.trim(),
-          ik, voorMij: k.voorMij, aantalMij: k.aantalMij, groepen: k.groepen,
-        }));
-        const redenen = L.uitzonderingen(antwoord);
-        if (L.nietBesteld(antwoord)) throw Object.assign(new Error(redenen.join(" ")), { geweigerd: true });
+        const { lijst: instellingen } = L.printInstellingen(k.voorkeur, toegelaten || await schoolInstellingen());
+        const redenen = [];
+        for (const item of teGaan) {
+          nu = item;
+          bestel.textContent = teGaan.length > 1 ? `Bestellen... (${teGaan.indexOf(item) + 1} van ${teGaan.length})` : "Bestellen...";
+          const antwoord = await post(`${PC}/print-jobs/`, L.opdracht({
+            instellingen, uploadDir: await item.upl.belofte, levering: k.levering, opmerking: opm.value.trim(),
+            ik, voorMij: k.voorMij, aantalMij: k.aantalMij, groepen: k.groepen,
+          }));
+          const r = L.uitzonderingen(antwoord);
+          if (L.nietBesteld(antwoord)) throw Object.assign(new Error(r.join(" ")), { geweigerd: true });
+          item.besteld = true;
+          item.info.textContent = "Besteld";
+          item.weg.remove();
+          for (const z of r) if (!redenen.includes(z)) redenen.push(z);
+        }
         besteld = true;
         lijf.replaceChildren();
         lijf.append(el("h2", "smsc-title--3", "Besteld"));
         const wanneer = k.levering.toLocaleString("nl-BE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-        lijf.append(el("p", "", L.besteldZin({ naam: bestand.name, ...k }) + ` Te leveren ${wanneer}.`));
+        lijf.append(el("p", "", L.besteldZin({ naam: teGaan.length > 1 ? `elk van deze ${teGaan.length} bestanden` : teGaan[0].f.name, ...k }) + ` Te leveren ${wanneer}.`));
+        if (teGaan.length > 1) { const ul = el("ul", "kd-besteld"); ul.append(...teGaan.map((i) => el("li", "", i.f.name))); lijf.append(ul); }
         if (!inAfdrukcentrum()) {
           const a = el("a", "kv-link", "Bekijk in het afdrukcentrum");
           a.href = "/printing-center";
@@ -614,44 +664,37 @@
         voet.replaceChildren(ok);
         ok.focus();
       } catch (err) {
-        fout.textContent = err.geweigerd ? "Het afdrukcentrum weigerde de opdracht, er is niets besteld. " + err.message
-          : "Bestellen mislukt: " + err.message + ". Er is niets besteld, tenzij het afdrukcentrum het anders zegt.";
+        const al = items.filter((i) => i.besteld);
+        const wat = teGaan.length > 1 && nu ? " van " + nu.f.name : "";
+        fout.textContent = err.geweigerd ? `Het afdrukcentrum weigerde de opdracht${wat}, er is ${wat ? "voor dat bestand " : ""}niets besteld. ${err.message}`
+          : `Bestellen${wat} mislukt: ${err.message}. Er is ${wat ? "voor dat bestand " : ""}niets besteld, tenzij het afdrukcentrum het anders zegt.`;
         // Viel de verbinding weg na het bestellen? Kijk of er intussen een
-        // opdracht bijkwam; dan niet zomaar een tweede.
-        if (!err.message.startsWith("upload") && err.message !== "gestopt") {
-          const nu = await json(`${PC}/print-jobs/`).catch(() => null);
-          if (L.nieuweOpdrachten(await bijOpenen, nu).length) {
-            misschienBesteld = true;
-            fout.textContent = "Bestellen gaf een fout (" + err.message + "), maar in het afdrukcentrum staat een nieuwe opdracht sinds je dit venster opende: misschien is ze toch besteld. Kijk de lijst na voor je opnieuw bestelt.";
-          }
+        // opdracht bijkwam (buiten die van hier); dan niet zomaar een tweede.
+        const lijstNu = err.geweigerd ? null : await json(`${PC}/print-jobs/`).catch(() => null);
+        if (L.nieuweOpdrachten(await bijOpenen, lijstNu).length > al.length) {
+          misschienBesteld = true;
+          fout.textContent = `Bestellen${wat} gaf een fout (${err.message}), maar in het afdrukcentrum staat een nieuwe opdracht sinds je dit venster opende: misschien is ze toch besteld. Kijk de lijst na voor je opnieuw bestelt.`;
         }
-        alles.forEach((x) => { x.disabled = false; });
-        mijAantal.disabled = !mijVak.checked;
-        groepen.forEach((g) => { g.aantal.disabled = !g.vak.checked; });
-        sel.disabled = !voorkeuren.length;
-        bestel.disabled = false;
-        annuleer.disabled = false;
-        if (err.message.startsWith("upload") || err.message === "gestopt") { drop.hidden = false; bestandRij.hidden = true; bestand = null; upl = null; }
-        tel();
+        if (al.length) fout.textContent += ` Wel besteld: ${al.map((i) => i.f.name).join(", ")}. Bestellen doet nu alleen de rest.`;
+        vrij();
       }
     });
 
     tel();
-    if (bron.blob) {
-      kies(bron.blob instanceof File && !bron.naam ? bron.blob : new File([bron.blob], bron.naam || "document.pdf", { type: bron.blob.type }));
+    if (bron.bestanden) kies(bron.bestanden);
+    else if (bron.blob) {
+      kies([bron.blob instanceof File && !bron.naam ? bron.blob : new File([bron.blob], bron.naam || "document.pdf", { type: bron.blob.type })]);
     } else if (bron.url) {
-      drop.hidden = true;
-      bestandRij.hidden = false;
-      bestandNaam.textContent = bron.naam || "document";
-      bestandInfo.textContent = "Bestand ophalen...";
-      balk.hidden = true;
-      haalBestand(bron.url, bron.naam).then(kies, (e) => {
-        drop.hidden = false;
-        bestandRij.hidden = true;
+      const wacht = bestandRij(bron.naam || "document", "Bestand ophalen...");
+      wacht.weg.remove();
+      toonBestanden();
+      haalBestand(bron.url, bron.naam).then((f) => { wacht.rij.remove(); if (achter.isConnected) kies([f]); }, (e) => {
+        wacht.rij.remove();
+        toonBestanden();
         fout.textContent = "Kon het bestand niet ophalen: " + e.message;
-      }).then(() => { if (!bestand) { drop.hidden = false; bestandRij.hidden = true; } });
+      });
     }
-    setTimeout(() => (bron.url || bron.blob ? (mijAantal.disabled ? mijVak : mijAantal) : drop).focus(), 0);
+    setTimeout(() => (bron.url || bron.blob || bron.bestanden ? (mijAantal.disabled ? mijVak : mijAantal) : drop).focus(), 0);
   }
 
 

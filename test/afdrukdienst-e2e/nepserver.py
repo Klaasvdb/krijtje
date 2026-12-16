@@ -67,6 +67,7 @@ UPLOADS: dict[str, list] = {}
 SELECTIES: list[str] = []
 TRAAG = [0.0]  # seconden dat een upload duurt; een test zet dit hoger
 AAN = ["true"]
+WEIGER_NA = [None]  # weiger een opdracht als er al zoveel besteld zijn
 UITZONDERING = [None]  # (code, besteld) bij het plaatsen
 FOUT_NA_BESTELLEN = [False]  # bestelt wel, maar antwoordt met een fout (verbinding weg)
 
@@ -80,7 +81,7 @@ def svg(naam):
         "briefcase": '<path d="M2 8h20v13H2z" fill="#a5682a"/><path d="M8 8V4h8v4" fill="none" stroke="#a5682a" stroke-width="2"/>',
         "users2": '<circle cx="8" cy="8" r="4" fill="#3c8ad8"/><circle cx="16" cy="8" r="4" fill="#7ab648"/><path d="M2 21c0-9 12-9 12 0zM11 21c0-9 12-9 12 0z" fill="#8aa"/>',
         "user1": '<circle cx="12" cy="8" r="5" fill="#e3b58f"/><path d="M3 22c0-11 18-11 18 0z" fill="#3c8ad8"/>',
-        "find": '<circle cx="10" cy="10" r="6" fill="none" stroke="#777" stroke-width="3"/><path d="M15 15l6 6" stroke="#777" stroke-width="3"/>',
+        "search_dark": '<circle cx="10" cy="10" r="6" fill="none" stroke="#777" stroke-width="3"/><path d="M15 15l6 6" stroke="#777" stroke-width="3"/>',
         "checkmark": '<path d="M2 13l3-3 4 4L19 4l3 3L9 20z" fill="#57d31a"/>',
         "arrow_green_upload": '<path d="M12 2l8 9h-5v7H9v-7H4z" fill="#4caf2a"/><path d="M4 20h16v2H4z" fill="#4caf2a"/>',
     }
@@ -101,7 +102,7 @@ PAGINA = """<!doctype html><html><head><meta charset="utf-8"><title>Afdrukcentru
 .header__title {{ margin: 8px 0; }}
 table {{ border-collapse: collapse; width: 100%; }} td, th {{ text-align: left; padding: 8px; border-bottom: 1px solid var(--bp-border-default); }}
 .nep-smsc {{ position: fixed; inset: 15% 25%; background: #fff; box-shadow: var(--bp-shadow-overlay); padding: 24px; }}</style>
-</head><body><div class="nep-top">Voorbeeldschool · Afdrukcentrum</div>
+</head><body class="modern-ui"><div class="nep-top">Voorbeeldschool · Afdrukcentrum</div>
 <div id="smscMain" class="smscMain overview"><div role="toolbar" class="nep-zij"><div data-key="add"><button aria-label="Afdrukopdracht">+</button></div></div>
 <div class="overview__main"><div class="overview__header"><h1 class="header__title smsc-title--1">Afdrukcentrum</h1></div>
 <table><tr><th>Bestand</th><th>Status</th><th>Eigenaar</th><th>Datum</th></tr>
@@ -197,6 +198,8 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._z(nieuw, status=201)
         if pad == "/printing-center/api/v1/print-jobs/":
             body = json.loads(lijf)
+            if WEIGER_NA[0] == len(BESTELD):
+                return self._z({"printJobs": [], "exceptions": {"0": {"languageCode": "invalid_print_setting_value"}}})
             if UITZONDERING[0]:
                 code, toch = UITZONDERING[0]
                 if toch:
