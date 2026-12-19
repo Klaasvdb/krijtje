@@ -207,6 +207,62 @@ function laatsteVerstuurd(berichten) {
   return [...berichten].reverse().find((b) => b.box !== "draft" && b.box !== "scheduled") || berichten[berichten.length - 1];
 }
 
-const DradenLogica = { maakDraden, normOnderwerp, deelnemers, GAT_DAGEN, datumGroep, naamSleutel, rolVan, bevatVraag, ingepland, eersteIngepland, lijstDatum, laatsteVerstuurd };
+// ---------- bijwerken zonder alles opnieuw ----------
+//
+// Smartschool geeft per aanroep vijftig berichten, geen paging. Verversen is
+// daarom: de nieuwste vijftig opnieuw vragen (op datum, aflopend) en die
+// samenvoegen met wat er al was. Wat nieuwer is dan de oudste van die
+// vijftig en er niet meer bij staat, is weg (verwijderd, verplaatst,
+// verstuurd uit Gepland); wat ouder is, blijft. Een pagina met minder dan
+// vijftig is de hele map. Deelt een volle pagina niets met wat er was, dan
+// kunnen er meer dan vijftig nieuwe zijn: `gat`, en dan moet de map opnieuw
+// diep gelezen worden.
+const sleutelVan = (b) => b.box + b.id + b.map;
+function voegSamen(oud, pagina, grootte = 50) {
+  const nieuw = new Set(pagina.map(sleutelVan));
+  const vol = pagina.length >= grootte;
+  const grens = vol ? pagina.reduce((m, b) => (String(b.datum || "") < m ? String(b.datum || "") : m), "\uffff") : null;
+  const blijft = vol ? oud.filter((b) => !nieuw.has(sleutelVan(b)) && !(String(b.datum || "") > grens)) : [];
+  const gat = vol && oud.length > 0 && !oud.some((b) => nieuw.has(sleutelVan(b)));
+  return { berichten: [...blijft, ...pagina], gat };
+}
+
+// ---------- onthouden in het tabblad ----------
+//
+// De koppen van wat al binnen is, in sessionStorage: ga je in hetzelfde
+// tabblad terug naar Berichten, dan staat de lijst er meteen en wordt alleen
+// het nieuwste ververst. Alleen koppen (geen inhoud van berichten), alleen dit
+// tabblad, weg als je het sluit. `wie` is de naam uit de pagina: meldt een
+// ander zich aan in hetzelfde tabblad, dan wordt het niet gebruikt.
+const GEHEUGEN_VERSIE = 1;
+const GEHEUGEN_UREN = 12;
+const VELDEN = ["id", "box", "map", "van", "foto", "onderwerp", "datum", "ongelezen", "bijlage", "beantwoord", "doorgestuurd", "vlag", "antwoordbaar", "ontvangersGelezen"];
+function naarGeheugen({ wie, nu, mappen, rollen }) {
+  const uit = { v: GEHEUGEN_VERSIE, wie, tijd: Number(nu), mappen: {}, rollen: [] };
+  for (const [k, st] of mappen) {
+    if (!st.berichten.length) continue;
+    uit.mappen[k] = { diep: !!st.diep, berichten: st.berichten.map((b) => Object.fromEntries(VELDEN.filter((v) => b[v] !== undefined).map((v) => [v, b[v]]))) };
+  }
+  for (const [k, r] of rollen || []) if (r && r.rol && r.rol !== "onbekend") uit.rollen.push([k, r]);
+  return JSON.stringify(uit);
+}
+// Geeft {mappen: {sleutel: {diep, berichten}}, rollen: [[k, r]]}, of null.
+function uitGeheugen(tekst, wie, nu) {
+  if (!tekst || !wie) return null;
+  try {
+    const g = JSON.parse(tekst);
+    if (!g || g.v !== GEHEUGEN_VERSIE || g.wie !== wie || !g.mappen) return null;
+    const leeftijd = Number(nu) - Number(g.tijd);
+    if (!(leeftijd >= 0 && leeftijd < GEHEUGEN_UREN * 36e5)) return null;
+    return { mappen: g.mappen, rollen: Array.isArray(g.rollen) ? g.rollen : [] };
+  } catch (_) {
+    return null;
+  }
+}
+
+const DradenLogica = {
+  maakDraden, normOnderwerp, deelnemers, GAT_DAGEN, datumGroep, naamSleutel, rolVan, bevatVraag, ingepland, eersteIngepland, lijstDatum, laatsteVerstuurd,
+  voegSamen, sleutelVan, naarGeheugen, uitGeheugen,
+};
 if (typeof module !== "undefined") module.exports = DradenLogica;
 if (typeof globalThis !== "undefined") globalThis.DradenLogica = DradenLogica;

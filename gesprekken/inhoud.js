@@ -25,7 +25,8 @@
   if (!mappenEl || !mappenTd || document.getElementById("sd-schakel")) return;
   globalThis.KrijtjeNieuw?.("gesprekken");
 
-  const { maakDraden, datumGroep, rolVan, bevatVraag, ingepland, eersteIngepland, lijstDatum, laatsteVerstuurd } = globalThis.DradenLogica;
+  const { maakDraden, datumGroep, rolVan, bevatVraag, ingepland, eersteIngepland, lijstDatum, laatsteVerstuurd,
+    voegSamen, sleutelVan, naarGeheugen, uitGeheugen } = globalThis.DradenLogica;
 
   // ---------- de dispatcher ----------
 
@@ -249,7 +250,11 @@
   const staat = {
     aan: false,
     map: null,
-    perMap: new Map(),  // mapSleutel -> {berichten: Map, diep: bool, bezig: Promise}
+    // mapSleutel -> {berichten: Map, vers, diep, rij, bezig, stap, stappen}:
+    // vers = de nieuwste vijftig zijn gelezen sinds openen of verversen;
+    // diep = ook de oudere (de andere sorteringen); rij = de aanroepen voor
+    // deze map, een na een.
+    perMap: new Map(),
     draden: [],
     gekozen: null,
     open: new Set(),   // berichten die je openklapte (of die ongelezen waren)
@@ -267,10 +272,52 @@
   } catch (_) { /* leeg */ }
   const BIJLAGEN = "__bijlagen"; // staat.gekozen voor het bijlagenoverzicht
 
+  // Een map die je in dit tabblad al las, begint met wat toen binnen was
+  // (zie geheugen hieronder); ververst wordt ze daarna toch.
   function mapStaat(map) {
     const k = mapSleutel(map);
-    if (!staat.perMap.has(k)) staat.perMap.set(k, { berichten: new Map(), diep: false, bezig: null });
+    if (!staat.perMap.has(k)) {
+      const g = geheugen().mappen[k];
+      delete geheugen().mappen[k];
+      const berichten = new Map((g ? g.berichten : []).map((b) => [sleutelVan(b), b]));
+      staat.perMap.set(k, { berichten, vers: false, diep: !!(g && g.diep), rij: null, bezig: 0, stap: 0, stappen: 0 });
+    }
     return staat.perMap.get(k);
+  }
+
+  // ---------- onthouden in dit tabblad ----------
+  //
+  // De koppen (geen inhoud) in sessionStorage, zodat Berichten in hetzelfde
+  // tabblad meteen klaarstaat. Weg als je het tabblad sluit; een ander die
+  // zich in dit tabblad aanmeldt, krijgt het niet (en het wordt gewist).
+  const GEHEUGEN = "sd-geheugen";
+  let geheugenStaat = null;
+  function geheugen() {
+    if (geheugenStaat) return geheugenStaat;
+    let tekst = null;
+    try { tekst = sessionStorage.getItem(GEHEUGEN); } catch (_) { /* geen opslag */ }
+    const g = uitGeheugen(tekst, eigenNaam(), Date.now());
+    if (tekst && !g) { try { sessionStorage.removeItem(GEHEUGEN); } catch (_) { /* leeg */ } }
+    geheugenStaat = g || { mappen: {}, rollen: [] };
+    for (const [k, r] of geheugenStaat.rollen) if (!rollen.has(k)) rollen.set(k, r);
+    return geheugenStaat;
+  }
+  let bewaarKlok = null;
+  function onthoud() {
+    clearTimeout(bewaarKlok);
+    bewaarKlok = setTimeout(() => {
+      if (!eigenNaam()) return;
+      const mappen = [...staat.perMap].map(([k, st]) => [k, { diep: st.diep, berichten: [...st.berichten.values()] }]);
+      try { sessionStorage.setItem(GEHEUGEN, naarGeheugen({ wie: eigenNaam(), nu: Date.now(), mappen, rollen })); } catch (_) {
+        // Te groot voor sessionStorage: dan liever niets dan een half geheugen.
+        try { sessionStorage.removeItem(GEHEUGEN); } catch (_) { /* leeg */ }
+      }
+    }, 1500);
+  }
+  function vergeet() {
+    clearTimeout(bewaarKlok);
+    geheugenStaat = { mappen: {}, rollen: [] };
+    try { sessionStorage.removeItem(GEHEUGEN); } catch (_) { /* leeg */ }
   }
 
   function herbereken() {
@@ -1181,8 +1228,8 @@
         b.beantwoord = true;
         vak.replaceChildren(el("div", "sd-antwoord__ok", "Verstuurd."));
         // Je antwoord staat nu in Verzonden; haal die op zodat het in het gesprek komt.
-        staat.perMap.delete(mapSleutel(VERZONDEN));
-        setTimeout(() => { laadMap(VERZONDEN).then(() => { vernieuw(); tekenGesprek(); }); }, 800);
+        // Alleen de nieuwste vijftig van Verzonden: daar staat het bovenaan.
+        setTimeout(() => { mapStaat(VERZONDEN).vers = false; laadNieuwste(VERZONDEN).then(() => { vernieuw(); tekenGesprek(); }); }, 800);
       } catch (e) {
         fout.textContent = "Niet verstuurd: " + e.message;
         stuur.disabled = annuleer.disabled = veld.disabled = false;
@@ -1372,13 +1419,13 @@
       await commando("quickmove messages", { boxType: "inbox", boxID: id, msgID: b.id, toBoxType: "inbox", toBoxID: doel.id });
       // De tellers van Smartschool volgen een ongelezen bericht.
       if (b.ongelezen) { teller(b, -1); teller({ map: mapSleutel(doel) }, +1); }
+      haalWeg([b]);
     }
-    // Wat waar staat is veranderd: beide mappen opnieuw lezen.
-    const bronnen = new Set(te.map((b) => b.map));
-    for (const k of [...bronnen, mapSleutel(doel)]) staat.perMap.delete(k);
+    // Uit de bron zijn ze al weg; de doelmap ververst, en wordt op de
+    // achtergrond opnieuw doorlopen voor een ouder bericht dat erbij kwam.
     statusEl.textContent = `${te.length} ${te.length === 1 ? "bericht" : "berichten"} verplaatst naar ${doel.naam}.`;
     staat.gekozen = null;
-    toonMap(staat.map, true);
+    ververs({ ouder: [doel] });
   }
 
   // Een gesprek naar een map slepen.
@@ -1603,11 +1650,20 @@
   function conceptBewerken(b) {
     opstelVenster(`/?module=Messages&file=composeMessage&boxType=draft&composeType=5&msgID=${b.id}`, plekVoor(b));
   }
-  function opnieuwLezen() {
-    staat.perMap.clear();
+  // Na archiveren of verwijderen: weg uit hun map, en verversen. `ouder`:
+  // mappen waar ze naartoe gingen, voor een ouder bericht dat niet bij de
+  // nieuwste vijftig staat.
+  function opnieuwLezen(weg, ouder = []) {
+    haalWeg(weg);
     staat.gekozen = null;
-    toonMap(staat.map, true);
+    ververs({ ouder });
   }
+  // Waar archiveren naartoe gaat: de map Archief, als die zo heet; anders
+  // weten we het niet en lopen we de eigen mappen opnieuw door.
+  const archiefMappen = () => {
+    const a = handmatig().filter((m) => /archie[fv]/i.test(m.naam));
+    return a.length ? a : handmatig();
+  };
 
   async function archiveer(berichten) {
     const te = berichten.filter((b) => b.box === "inbox");
@@ -1624,7 +1680,10 @@
       const n = Array.isArray(j.success) ? j.success.length : te.length;
       te.filter((b) => b.ongelezen).forEach((b) => teller(b, -1));
       statusEl.textContent = `${n} ${n === 1 ? "bericht" : "berichten"} gearchiveerd.`;
-      opnieuwLezen();
+      // `success` is een lijst ids; is ze iets anders, dan rekenen we op alle.
+      const ids = Array.isArray(j.success) && j.success.every((x) => typeof x !== "object") ? j.success.map(String) : null;
+      const gelukt = ids ? te.filter((b) => ids.includes(String(b.id))) : te;
+      opnieuwLezen(gelukt, archiefMappen());
     } catch (e) { statusEl.textContent = "Archiveren mislukt: " + e.message; }
   }
 
@@ -1646,7 +1705,7 @@
       if (b.ongelezen) teller(b, -1);
     }
     statusEl.textContent = `${berichten.length} ${berichten.length === 1 ? "bericht" : "berichten"} verwijderd.`;
-    opnieuwLezen();
+    opnieuwLezen(berichten);
   }
 
   async function markeer(berichten, kleur) {
@@ -1777,9 +1836,11 @@
     const n = staat.draden.length;
     let tekst = n === 1 ? "1 gesprek" : `${n} gesprekken`;
     if (bezig) {
-      const deel = mappen.reduce((som, st) => som + (st.diep ? 1 : st.stappen ? st.stap / st.stappen : 0), 0) / mappen.length;
+      // Per map de helft voor de nieuwste vijftig, de helft voor de oudere.
+      const deel = mappen.reduce((som, st) => som + (st.vers ? 0.5 : 0) +
+        (st.diep ? 0.5 : st.stappen ? 0.5 * st.stap / st.stappen : 0), 0) / mappen.length;
       const pct = Math.min(99, Math.round(deel * 100));
-      tekst += ` · oudere berichten laden, ${pct}%`;
+      tekst += mappen.every((st) => st.vers) ? ` · oudere berichten laden, ${pct}%` : ` · nieuwste berichten laden, ${pct}%`;
       laadbalk.hidden = false;
       laadbalk.firstChild.style.width = pct + "%";
       laadbalk.title = "Het archief, je mappen en Verzonden komen nog binnen. Wat je aanklikt, gaat voor.";
@@ -1794,11 +1855,9 @@
     herkies();
     tekenLijst();
     zetStatus();
+    onthoud();
   }
 
-  // Een map laden: eerst de nieuwste vijftig (meteen in beeld), dan de andere
-  // sorteringen een voor een, op de achtergrond. Niet allemaal tegelijk: dat
-  // is geen manier om met de server van de school om te gaan.
   // Een concept hoort bij zijn gesprek via zijn ontvangers, zoals een bericht
   // in Verzonden. De lijst van In ontwerp noemt alleen jezelf; de ontvangers
   // staan in het concept zelf. Op de achtergrond, met dezelfde aanroep als bij
@@ -1815,59 +1874,125 @@
     vernieuw();
   }
 
-  function laadMap(map, opnieuw) {
+  // ---------- laden ----------
+  //
+  // Smartschool geeft vijftig berichten per aanroep, zonder paging, en doet
+  // de aanroepen van een sessie een voor een. Daarom:
+  //   1. eerst breed: van elke map de nieuwste vijftig, op datum. Dan staan
+  //      alle recente gesprekken heel in beeld, ook met hun antwoorden uit
+  //      Verzonden en je eigen mappen;
+  //   2. dan diep: de andere sorteringen, map na map, voor oudere berichten.
+  //      Op de achtergrond; wat je aanklikt, gaat voor.
+  // Verversen (na versturen, met de knop) vraagt alleen de nieuwste vijftig
+  // opnieuw en voegt ze samen met wat er al is (voegSamen in logica.js).
+
+  const PAGINA = 50;
+
+  // De aanroepen voor een map, een na een: verversen en dieper lezen lopen
+  // nooit tegelijk voor dezelfde map. Een fout houdt de rij niet op.
+  function inRij(st, werk) {
+    st.bezig++;
+    st.rij = (st.rij || Promise.resolve()).then(werk)
+      .catch((e) => { statusEl.textContent = "Fout: " + e.message; })
+      .finally(() => { st.bezig--; vernieuw(); });
+    return st.rij;
+  }
+
+  function laadNieuwste(map) {
     const st = mapStaat(map);
-    if (opnieuw) { st.berichten.clear(); st.diep = false; }
-    // Al volledig binnen: een vervulde belofte en geen null, want wie wacht
-    // (toonMap) moet gewoon verder kunnen. Een null hier liet het wisselen van
-    // map stuklopen zodra die map al als achtergrond geladen was.
-    if (st.bezig) return st.bezig;
-    if (st.diep) return Promise.resolve();
-    st.bezig = (async () => {
-      const voeg = (lijst) => { for (const b of lijst) st.berichten.set(b.box + b.id + b.map, b); };
-      try {
-        st.stap = 0; st.stappen = 1;
-        // De eerste vijftig van de map die je bekijkt, wacht je op; al de rest
-        // is achtergrond en laat wat je aanklikt voorgaan.
-        const getoond = () => staat.map && mapSleutel(staat.map) === mapSleutel(map);
-        const eerste = await koppen(map, "date", "desc", !getoond());
-        voeg(eerste);
-        st.stap = 1;
-        // Minder dan vijftig: dan is de map in een keer binnen, en de andere
-        // sorteringen geven niets nieuws. Scheelt negen aanroepen per kleine map.
-        const rest = eerste.length < 50 ? [] : SORTERINGEN.slice(1);
-        st.stappen = 1 + rest.length;
-        vernieuw();
+    return inRij(st, async () => {
+      if (st.vers) return;
+      // De map die je bekijkt, wacht je op; de andere zijn achtergrond.
+      const getoond = staat.map && mapSleutel(staat.map) === mapSleutel(map);
+      const pagina = await koppen(map, "date", "desc", !getoond);
+      // De ontvangers die Krijtje bij een concept of gepland bericht invulde,
+      // blijven staan; na verversen worden ze opnieuw gelezen (herlees).
+      for (const b of pagina) {
+        const o = st.berichten.get(sleutelVan(b));
+        if (o && o.ontvangersGelezen) { b.van = b.van || o.van; b.ontvangersGelezen = !st.herlees; }
+      }
+      const r = voegSamen([...st.berichten.values()], pagina, PAGINA);
+      st.berichten = new Map(r.berichten.map((b) => [sleutelVan(b), b]));
+      st.herlees = false;
+      // Minder dan vijftig: de hele map is binnen, dieper lezen geeft niets.
+      if (pagina.length < PAGINA) st.diep = true;
+      else if (r.gat) st.diep = false;
+      st.vers = true;
+    });
+  }
+
+  // De andere sorteringen brengen oudere berichten. Alleen erbij, niets eruit:
+  // wat weg is, haalt laadNieuwste of een eigen actie (archiveren, ...) weg.
+  function laadOuder(map) {
+    const st = mapStaat(map);
+    return inRij(st, async () => {
+      if (!st.diep) {
+        const rest = SORTERINGEN.slice(1);
+        st.stap = 0; st.stappen = rest.length;
         for (const [f, r] of rest) {
-          voeg(await koppen(map, f, r, true));
+          for (const b of await koppen(map, f, r, true)) {
+            const k = sleutelVan(b);
+            const o = st.berichten.get(k);
+            st.berichten.set(k, o && o.ontvangersGelezen ? { ...b, van: o.van || b.van, ontvangersGelezen: true } : b);
+          }
           st.stap++;
           vernieuw();
         }
         st.diep = true;
-        if (map.type === "draft" || map.type === "scheduled") await conceptOntvangers(st);
-      } catch (e) {
-        statusEl.textContent = "Fout: " + e.message;
-      } finally {
-        st.bezig = null;
-        vernieuw();
       }
-    })();
-    return st.bezig;
+      if (map.type === "draft" || map.type === "scheduled") await conceptOntvangers(st);
+    });
   }
 
-  function toonMap(map, opnieuw) {
+  async function laadAlles(map) {
+    staat.laden = (staat.laden || 0) + 1;
+    zetStatus();
+    try {
+      const alle = [map, ...contextVan(map)];
+      for (const m of alle) await laadNieuwste(m);
+      for (const m of alle) await laadOuder(m);
+    } finally {
+      staat.laden--;
+      if (!staat.laden) herkies();
+      zetStatus();
+    }
+  }
+
+  // Verversen: van elke map opnieuw de nieuwste vijftig. `ouder`: mappen
+  // waar een ouder bericht naartoe kan zijn gegaan (verplaatsen, archiveren);
+  // die worden op de achtergrond ook opnieuw diep doorlopen.
+  function ververs({ ouder = [] } = {}) {
+    for (const st of staat.perMap.values()) st.vers = false;
+    for (const m of ouder) mapStaat(m).diep = false;
+    // Een concept of gepland bericht kan intussen andere ontvangers hebben.
+    for (const k of [...inhoudCache.keys()]) if (/^(draft|scheduled)/.test(k)) inhoudCache.delete(k);
+    for (const m of [CONCEPTEN, ingeplandeMap()]) mapStaat(m).herlees = true;
+    laadAlles(staat.map);
+  }
+
+  // Alles opnieuw, zoals in een nieuw tabblad (Shift+klik op Vernieuwen).
+  function allesOpnieuw() {
+    vergeet();
+    staat.perMap.clear();
+    inhoudCache.clear();
+    staat.gekozen = null;
+    toonMap(staat.map);
+  }
+
+  // Berichten die Krijtje zelf wegzette (verplaatst, gearchiveerd,
+  // verwijderd), meteen uit hun map halen: niet wachten op het verversen.
+  function haalWeg(berichten) {
+    for (const b of berichten) staat.perMap.get(b.map)?.berichten.delete(sleutelVan(b));
+  }
+
+  function toonMap(map) {
     if (!map) return;
     const anders = !staat.map || mapSleutel(staat.map) !== mapSleutel(map);
     staat.map = map;
     $(".sd-maptitel").textContent = map.naam;
     if (anders) { staat.gekozen = null; staat.zoek = ""; $(".sd-zoek").value = ""; tekenGesprek(); }
-    if (opnieuw) inhoudCache.clear();
     vernieuw();
-    // Eerst de map zelf, dan de rest van de gesprekken, een map tegelijk.
-    staat.laden = (staat.laden || 0) + 1;
-    laadMap(map, opnieuw)
-      .then(async () => { for (const m of contextVan(map)) await laadMap(m, opnieuw); })
-      .finally(() => { staat.laden--; if (!staat.laden) herkies(); zetStatus(); });
+    laadAlles(map);
   }
 
   // ---------- bediening ----------
@@ -1892,10 +2017,15 @@
   // een bericht in Verzonden.
   document.addEventListener("krijtje:opsteller-dicht", () => {
     if (!staat.aan) return;
-    staat.perMap.delete(mapSleutel(VERZONDEN));
-    toonMap(staat.map, true);
+    ververs();
   });
-  $(".sd-ververs").addEventListener("click", () => { staat.netGelezen.clear(); toonMap(staat.map, true); });
+  // Vernieuwen haalt het nieuwste op; met Shift alles opnieuw, zoals in een
+  // nieuw tabblad.
+  $(".sd-ververs").title = "Opnieuw ophalen (Shift+klik: alles opnieuw inlezen)";
+  $(".sd-ververs").addEventListener("click", (e) => {
+    staat.netGelezen.clear();
+    if (e.shiftKey) allesOpnieuw(); else ververs();
+  });
   $(".sd-zoek").addEventListener("input", (e) => { staat.zoek = e.target.value; tekenLijst(); herteken(); });
   // Het bijlagenoverzicht volgt de lijst: wie filtert, ziet de bijlagen mee veranderen.
   function herteken() { if (staat.gekozen === BIJLAGEN) tekenGesprek(); }

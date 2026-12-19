@@ -165,3 +165,56 @@ console.log("gesprekken: alle tests geslaagd");
   assert.ok(!bevatVraag("Bedankt voor je bericht.\nOp 3 dec. schreef Bo: kan dat?"));
   console.log("datumkoppen en rol: alle tests geslaagd");
 }
+
+// ---------- verversen en onthouden ----------
+{
+  const { voegSamen, naarGeheugen, uitGeheugen } = require("../gesprekken/logica.js");
+  // Koppen zoals koppen() in inhoud.js ze maakt uit "message list".
+  const k = (id, datum, extra = {}) => ({ id, box: "inbox", map: "inbox_0", van: "Bo Mertens", onderwerp: "x", datum, ...extra });
+  const dag = (i) => `2026-12-${String(i).padStart(2, "0")} 10:00`;
+  const ids = (r) => r.berichten.map((b) => b.id).sort((a, b) => a - b);
+
+  // Een kleine map (minder dan vijftig): de nieuwe pagina is de hele map.
+  let r = voegSamen([k(1, dag(1)), k(2, dag(2)), k(3, dag(3))], [k(1, dag(1)), k(3, dag(3)), k(4, dag(4))]);
+  assert.deepEqual(ids(r), [1, 3, 4], "verwijderd bericht 2 is weg, nieuw bericht 4 erbij");
+  assert.equal(r.gat, false);
+
+  // Een grote map, met grootte 3 om het kort te houden: ouder dan de pagina
+  // blijft, wat nieuwer is en ontbreekt, is weg.
+  const oud = [k(1, dag(1)), k(2, dag(2)), k(3, dag(3)), k(4, dag(4)), k(5, dag(5))];
+  r = voegSamen(oud, [k(6, dag(6)), k(5, dag(5)), k(3, dag(3))], 3);
+  assert.deepEqual(ids(r), [1, 2, 3, 5, 6], "4 verdween tussen de nieuwste, 1 en 2 zijn ouder dan de pagina");
+  assert.equal(r.gat, false);
+
+  // Een volle pagina zonder één bekend bericht: misschien meer nieuwe dan
+  // er op een pagina passen.
+  r = voegSamen(oud, [k(8, dag(8)), k(7, dag(7)), k(6, dag(6))], 3);
+  assert.equal(r.gat, true);
+  assert.deepEqual(ids(r), [1, 2, 3, 4, 5, 6, 7, 8]);
+
+  // Vers uit de pagina wint: gelezen, beantwoord.
+  r = voegSamen([k(1, dag(1), { ongelezen: true })], [k(1, dag(1), { ongelezen: false, beantwoord: true })]);
+  assert.equal(r.berichten.length, 1);
+  assert.equal(r.berichten[0].ongelezen, false);
+  assert.equal(r.berichten[0].beantwoord, true);
+
+  // Onthouden: heen en terug, alleen de koppen, en alleen voor wie het schreef.
+  const nu = new Date(2026, 11, 19, 10, 0);
+  const tekst = naarGeheugen({
+    wie: "An Peeters", nu,
+    mappen: [["inbox_0", { diep: true, berichten: [k(1, dag(1), { bezigGelezen: true, html: "<p>inhoud</p>" })] }], ["outbox_0", { diep: false, berichten: [] }]],
+    rollen: [["inbox1", { rol: "aan", anderen: 0, vraag: true }], ["inbox2", { rol: "onbekend" }]],
+  });
+  assert.ok(!tekst.includes("inhoud"), "geen inhoud van berichten");
+  const g = uitGeheugen(tekst, "An Peeters", new Date(2026, 11, 19, 11, 0));
+  assert.deepEqual(Object.keys(g.mappen), ["inbox_0"], "een lege map wordt niet bewaard");
+  assert.equal(g.mappen.inbox_0.diep, true);
+  assert.deepEqual(g.mappen.inbox_0.berichten[0], k(1, dag(1)));
+  assert.deepEqual(g.rollen, [["inbox1", { rol: "aan", anderen: 0, vraag: true }]]);
+  assert.equal(uitGeheugen(tekst, "Bo Mertens", nu), null, "een ander in hetzelfde tabblad");
+  assert.equal(uitGeheugen(tekst, "", nu), null, "naam niet te lezen");
+  assert.equal(uitGeheugen(tekst, "An Peeters", new Date(2026, 11, 20, 10, 0)), null, "te oud");
+  assert.equal(uitGeheugen("{kapot", "An Peeters", nu), null);
+  assert.equal(uitGeheugen(null, "An Peeters", nu), null);
+  console.log("verversen en onthouden: alle tests geslaagd");
+}

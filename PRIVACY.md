@@ -36,11 +36,16 @@ server van Krijtje, geen analyse, geen reclame en geen tracking.
   bij Alles als één PDF);
 - welke lesuren al een aanwezigheidsvraag kregen, voor vandaag;
 - de nummers (geen inhoud) van berichten die je bij Gesprekken als "hoeft geen
-  antwoord" wegklikte.
+  antwoord" wegklikte;
+- zolang het Smartschool-tabblad open is: de koppen van je berichten bij
+  Gesprekken (afzender of ontvangers, onderwerp, datum, gelezen of niet; geen
+  inhoud), zodat Berichten meteen klaarstaat als je in dat tabblad terugkomt.
+  Ze zijn weg als je het tabblad sluit.
 
 De schakelaars en het adres van je school staan in de opslag van de extensie,
-die alleen Krijtje kan lezen. De kleine standen (sortering, breedte, ...) en de
-berichtnummers staan in de opslag van Smartschool in je browser.
+die alleen Krijtje kan lezen. De kleine standen (sortering, breedte, ...), de
+berichtnummers en de koppen van het tabblad staan in de opslag van Smartschool
+in je browser.
 
 Verwijder je Krijtje, dan verdwijnt dit allemaal.
 
