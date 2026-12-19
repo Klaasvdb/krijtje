@@ -39,6 +39,17 @@ Een browserextensie met extra's voor leerkrachten in Smartschool.
   - Een antwoord dat je nog aan het schrijven bent, staat in zijn gesprek met
     het label **Concept** en een knop **Verder schrijven**.
   - Per onderwerp, het nieuwste gesprek bovenaan.
+- **Inlezen**: Smartschool geeft vijftig berichten per keer, en een voor een.
+  - Eerst komen van elke map de nieuwste vijftig: na een paar seconden staan
+    alle recente gesprekken heel in beeld. Daarna de oudere, op de achtergrond;
+    wat je aanklikt, gaat voor.
+  - **Vernieuwen** (en na versturen of het sluiten van het opstelvenster) haalt
+    alleen de nieuwste vijftig per map opnieuw op; wat elders verwijderd of
+    verplaatst werd, valt eruit. **Shift+klik** op Vernieuwen leest alles opnieuw in.
+  - Ga je in hetzelfde tabblad terug naar Berichten, dan staat de lijst er
+    meteen en wordt alleen het nieuwste opgehaald. Krijtje onthoudt daarvoor de
+    koppen (afzender, onderwerp, datum, geen inhoud) in dat tabblad; sluit je
+    het, dan zijn ze weg.
 
 **Lezen**
 
@@ -709,7 +720,12 @@ pagina (`krijtje:…`). Elk script van de pagina kan die ook sturen.
 - **Waar het blijft**: alleen in het geheugen van het tabblad, zolang je kijkt.
   De aanwezigheidsmelding houdt de leerlingen van het lopende lesuur (namen en
   reden van afwezigheid) bij in `chrome.storage.session`: in het geheugen van de
-  browser, weg als je hem sluit.
+  browser, weg als je hem sluit. Gesprekken houdt de koppen van je berichten
+  (afzender of ontvangers, onderwerp, datum, gelezen of niet; geen inhoud) bij
+  in de `sessionStorage` van dat Smartschool-tabblad, zodat Berichten meteen
+  klaarstaat als je terugkomt: weg als je het tabblad sluit, hoogstens twaalf
+  uur gebruikt, en niet getoond aan iemand anders die zich in hetzelfde
+  tabblad aanmeldt (dan wordt het gewist).
 - **Wat bewaard wordt**: in `chrome.storage.local` je schakelaars, het adres
   van je school, welke lesuren vandaag al een vraag kregen, en bij Reserveren
   je favoriete en dichtgeklapte categorieën. In de `localStorage` van
@@ -719,8 +735,8 @@ pagina (`krijtje:…`). Elk script van de pagina kan die ook sturen.
 - **Wie erbij kan**:
   - `chrome.storage` kan alleen Krijtje zelf lezen, geen andere extensie en
     geen website.
-  - De `localStorage` van Smartschool kan Smartschool zelf lezen, en elke
-    andere extensie die op Smartschool mag.
+  - De `localStorage` en `sessionStorage` van Smartschool kan Smartschool zelf
+    lezen, en elke andere extensie die op Smartschool mag.
   - Iedereen die aan je computer kan met je aanmelding, kan alles: dat geldt
     voor Smartschool zelf net zo.
 - **Naar buiten**: niets. Krijtje praat alleen met `*.smartschool.be`. Het
